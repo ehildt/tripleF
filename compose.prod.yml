@@ -1,29 +1,27 @@
 # Production stack for tripleF (3F).
 #
-# Builds and runs the prod-optimized server + memory + dashboard from the
-# workspace-aware root Dockerfile (targets: server-production,
-# memory-production, dashboard-production). The dashboard-production image
-# ships the compiled static assets behind nginx, which proxies /api and
-# /socket.io to the server and /memory-api to the memory app.
+# Every application builds independently from its own directory. The
+# dashboard-production image ships compiled static assets behind nginx,
+# which proxies /api and /socket.io to the server and /memory-api to memory.
 #
 # Infra services (postgres, rustfs, keydb) are expected to be running on the
-# shared `triplef` network — e.g. `docker compose -f infra.compose.yml up -d`.
+# shared triplef network — e.g. `docker compose -f infra.compose.yml up -d`.
 #
 # Usage:
 #   docker compose -f compose.prod.yml up -d --build
 #
-# Networking note: the dev `./server/.env` points at `localhost`, but inside
-# the container network the infra is reached by service name (postgres, keydb,
-# rustfs). The `environment:` overrides below retarget those hosts. The
+# Networking note: development env files can point at localhost, but inside
+# the container network infra is reached by service name (postgres, keydb,
+# rustfs). The environment overrides below retarget those hosts. The
 # POSTGRES_URL defaults reuse the local infra credentials from
 # infra.compose.yml — replace them with real production secrets for a real
-# deployment (e.g. via a top-level `.env` used at `compose` invocation time).
+# deployment (e.g. via a top-level .env used at Compose invocation time).
 
 services:
   server:
     container_name: server
     build:
-      context: .
+      context: ./apps/server
       dockerfile: Dockerfile
       target: server-production
     restart: on-failure
@@ -31,7 +29,6 @@ services:
       - ./apps/server/.env
     environment:
       NODE_ENV: production
-      # Retarget localhost → container service names.
       POSTGRES_URL: postgresql://${POSTGRES_USER:-triplef}:${POSTGRES_PASSWORD:-triplef}@postgres:5432/${POSTGRES_DB:-triplef}
       BULLMQ_HOST: keydb
       OBJECT_STORAGE_ENDPOINT: http://rustfs:9000
@@ -46,7 +43,7 @@ services:
   memory:
     container_name: memory
     build:
-      context: .
+      context: ./apps/memory
       dockerfile: Dockerfile
       target: memory-production
     restart: on-failure
@@ -65,7 +62,7 @@ services:
   dashboard:
     container_name: dashboard
     build:
-      context: .
+      context: ./apps/dashboard
       dockerfile: Dockerfile
       target: dashboard-production
     restart: on-failure

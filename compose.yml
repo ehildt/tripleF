@@ -1,42 +1,32 @@
-# Local development stack. All services share one image (target: local)
-# and one dependency state: the repository root is bind-mounted at /repo,
-# so the workspace install performed once by the one-shot `deps` service
-# is used identically by host tooling and both dev servers — no more
-# conflicting node_modules/lockfile regimes.
+# Local development stack. Each application builds from its own directory
+# and owns its dependencies and image. Only source files and runtime
+# configuration are bind-mounted; image-installed node_modules stay intact.
 services:
-  deps:
-    container_name: deps
-    image: triplef-local
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: local
-    user: "1000:1000"
-    working_dir: /repo
-    entrypoint: ["pnpm", "install", "--frozen-lockfile", "--prefer-offline"]
-    volumes:
-      - ./:/repo
-    networks:
-      - triplef
-
   server:
     container_name: server
-    image: triplef-local
-    user: "1000:1000"
+    image: triplef-server-local
+    build:
+      context: ./apps/server
+      dockerfile: Dockerfile
+      target: server-development
     init: true
     restart: on-failure
-    working_dir: /repo/apps/server
-    entrypoint: ["pnpm", "start:dev"]
     depends_on:
-      deps:
-        condition: service_completed_successfully
       memory:
         condition: service_started
     environment:
       NODE_OPTIONS: --max-old-space-size=2048
       MEMORY_URL: http://memory:3400
     volumes:
-      - ./:/repo
+      - ./apps/server/src:/app/src
+      - ./apps/server/prisma:/app/prisma
+      - ./apps/server/nest-cli.json:/app/nest-cli.json:ro
+      - ./apps/server/tsconfig.json:/app/tsconfig.json:ro
+      - ./apps/server/tsconfig.build.json:/app/tsconfig.build.json:ro
+      - ./apps/server/shims.d.ts:/app/shims.d.ts:ro
+      - ./apps/server/prisma.config.ts:/app/prisma.config.ts:ro
+      - ./apps/server/.env:/app/.env:ro
+      - ./apps/server/.env.prisma:/app/.env.prisma:ro
     env_file:
       - ./apps/server/.env
     ports:
@@ -48,20 +38,26 @@ services:
 
   memory:
     container_name: memory
-    image: triplef-local
-    user: "1000:1000"
+    image: triplef-memory-local
+    build:
+      context: ./apps/memory
+      dockerfile: Dockerfile
+      target: memory-development
     init: true
     restart: on-failure
-    working_dir: /repo/apps/memory
-    entrypoint: ["pnpm", "start:dev"]
-    depends_on:
-      deps:
-        condition: service_completed_successfully
     environment:
       NODE_OPTIONS: --max-old-space-size=2048
       PORT: 3400
     volumes:
-      - ./:/repo
+      - ./apps/memory/src:/app/src
+      - ./apps/memory/prisma:/app/prisma
+      - ./apps/memory/nest-cli.json:/app/nest-cli.json:ro
+      - ./apps/memory/tsconfig.json:/app/tsconfig.json:ro
+      - ./apps/memory/tsconfig.build.json:/app/tsconfig.build.json:ro
+      - ./apps/memory/shims.d.ts:/app/shims.d.ts:ro
+      - ./apps/memory/prisma.config.ts:/app/prisma.config.ts:ro
+      - ./apps/memory/.env:/app/.env:ro
+      - ./apps/memory/.env.prisma:/app/.env.prisma:ro
     env_file:
       - ./apps/memory/.env
     ports:
@@ -73,22 +69,31 @@ services:
 
   dashboard:
     container_name: dashboard
-    image: triplef-local
-    user: "1000:1000"
+    image: triplef-dashboard-local
+    build:
+      context: ./apps/dashboard
+      dockerfile: Dockerfile
+      target: dashboard-development
     init: true
     restart: on-failure
-    working_dir: /repo/apps/dashboard
-    entrypoint: ["pnpm", "dev", "--host", "0.0.0.0", "--port", "5173"]
     depends_on:
-      deps:
-        condition: service_completed_successfully
       server:
         condition: service_started
     environment:
       NODE_OPTIONS: --max-old-space-size=1024
       VITE_MEMORY_PROXY_TARGET: http://memory:3400
     volumes:
-      - ./:/repo
+      - ./apps/dashboard/src:/app/src
+      - ./apps/dashboard/public:/app/public
+      - ./apps/dashboard/index.html:/app/index.html:ro
+      - ./apps/dashboard/vite.config.ts:/app/vite.config.ts:ro
+      - ./apps/dashboard/app-version.ts:/app/app-version.ts:ro
+      - ./apps/dashboard/postcss.config.mjs:/app/postcss.config.mjs:ro
+      - ./apps/dashboard/tsconfig.json:/app/tsconfig.json:ro
+      - ./apps/dashboard/tsconfig.app.json:/app/tsconfig.app.json:ro
+      - ./apps/dashboard/tsconfig.node.json:/app/tsconfig.node.json:ro
+      - ./apps/dashboard/types.d.ts:/app/types.d.ts:ro
+      - ./apps/dashboard/.env:/app/.env:ro
     env_file:
       - ./apps/dashboard/.env
     ports:

@@ -3,6 +3,7 @@ import { watch } from 'vue';
 import { fetchConversation } from '@/api/conversations.api';
 import { useConversationPersistence } from '@/components/chat/composables/use-conversation-persistence';
 import { useConversationSession } from '@/components/chat/shared/composables/use-conversation-session';
+import { useToast } from '@/composables/use-toast/use-toast';
 import { i18n } from '@/i18n/i18n';
 import type {
   Conversation,
@@ -51,6 +52,7 @@ export function useConversationCatalog(): ConversationCatalog {
   const conversationStore = useConversationStore();
   const conversationSession = useConversationSession();
   const persistence = useConversationPersistence();
+  const toast = useToast();
 
   function activateRestoredConversation(
     conversation: Conversation | undefined,
@@ -288,18 +290,42 @@ export function useConversationCatalog(): ConversationCatalog {
   }
 
   function toggleConversationType(conversationStoreId: string): Promise<void> {
-    const apply = (conversation: Conversation) => {
+    const apply = async (conversation: Conversation): Promise<void> => {
+      const previousType = conversation.type;
       const nextType =
-        conversation.type === 'temporary' ? 'persistent' : 'temporary';
+        previousType === 'temporary' ? 'persistent' : 'temporary';
       conversationStore.setConversationType(conversationStoreId, nextType);
-      if (nextType === 'persistent') {
-        void persistence.removeConversationLocally(conversation.conversationId);
-      } else {
-        void persistence.deletePersistentConversation(
-          conversation.conversationId,
+
+      // Write the destination before removing the surviving source copy. If
+      // the destination rejects, the original type and durable copy remain.
+      try {
+        await persistence.persistConversation(conversation, true);
+      } catch {
+        conversationStore.setConversationType(
+          conversationStoreId,
+          previousType,
         );
+        toast.error(i18n.global.t('toast.conversationTypeChangeFailed'));
+        return;
       }
-      return persistence.persistConversation(conversation);
+
+      try {
+        if (nextType === 'persistent') {
+          await persistence.removeConversationLocally(
+            conversation.conversationId,
+            true,
+          );
+        } else {
+          await persistence.deletePersistentConversation(
+            conversation.conversationId,
+            true,
+          );
+        }
+      } catch {
+        // The destination is already durable, so retain the new type. Any
+        // duplicate source copy is reconciled during the next bootstrap.
+        toast.error(i18n.global.t('toast.conversationTypeChangeFailed'));
+      }
     };
     const current = conversationStore.getConversation(conversationStoreId);
     if (current?.loaded) return apply(current);
