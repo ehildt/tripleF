@@ -21,18 +21,31 @@ const SESSION_ID = getPersistentSocketSessionId();
 interface PersistenceOperation {
   run: () => Promise<unknown>;
   coalesceSave: boolean;
+  coalesceKey: string;
+  requireSuccess?: boolean;
   onError?: (error: unknown) => void;
 }
 
+interface PersistenceWaiter {
+  resolve: () => void;
+  reject: (error: unknown) => void;
+  requireSuccess: boolean;
+  onError?: (error: unknown) => void;
+}
+
+interface QueuedPersistenceOperation extends PersistenceOperation {
+  waiters: PersistenceWaiter[];
+}
+
 interface PersistenceChannel {
-  pending: PersistenceOperation[];
+  pending: QueuedPersistenceOperation[];
   tail: Promise<void>;
 }
 
 /** One ordered channel per stable conversation id, shared by every caller. */
 const channels = new Map<string, PersistenceChannel>();
 
-function reportLocalFailure(action: string, error: unknown): void {
+function reportPersistenceFailure(action: string, error: unknown): void {
   console.warn(`Failed to ${action}:`, error);
 }
 
@@ -44,8 +57,16 @@ async function drainConversationWrites(
     const operation = channel.pending.shift()!;
     try {
       await operation.run();
+      for (const waiter of operation.waiters) waiter.resolve();
     } catch (error) {
-      operation.onError?.(error);
+      for (const waiter of operation.waiters) {
+        waiter.onError?.(error);
+        if (waiter.requireSuccess) {
+          waiter.reject(error);
+        } else {
+          waiter.resolve();
+        }
+      }
     }
   }
   if (channels.get(conversationId) === channel) {
@@ -57,31 +78,57 @@ function enqueueConversationWrite(
   conversationId: string,
   operation: PersistenceOperation,
 ): Promise<void> {
+  let resolve!: () => void;
+  let reject!: (error: unknown) => void;
+  const result = new Promise<void>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  // Strict writes can be awaited by workflows, while fire-and-forget callers
+  // must not produce unhandled rejections when they intentionally ignore it.
+  void result.catch(() => undefined);
+
+  const queued: QueuedPersistenceOperation = {
+    ...operation,
+    waiters: [
+      {
+        resolve,
+        reject,
+        requireSuccess: operation.requireSuccess ?? false,
+        onError: operation.onError,
+      },
+    ],
+  };
   const existing = channels.get(conversationId);
   if (existing) {
     const last = existing.pending.at(-1);
-    if (operation.coalesceSave && last?.coalesceSave) {
-      existing.pending[existing.pending.length - 1] = operation;
+    if (
+      operation.coalesceSave &&
+      last?.coalesceSave &&
+      operation.coalesceKey === last.coalesceKey
+    ) {
+      queued.waiters.unshift(...last.waiters);
+      existing.pending[existing.pending.length - 1] = queued;
     } else {
-      existing.pending.push(operation);
+      existing.pending.push(queued);
     }
-    return existing.tail;
+    return result;
   }
 
   const channel: PersistenceChannel = {
-    pending: [operation],
+    pending: [queued],
     tail: Promise.resolve(),
   };
   channels.set(conversationId, channel);
   channel.tail = drainConversationWrites(conversationId, channel);
-  return channel.tail;
+  return result;
 }
 
 async function loadTemporaryConversations(): Promise<PersistedConversation[]> {
   try {
     return await temporaryConversationsDb.temporaryConversations.toArray();
   } catch (error) {
-    reportLocalFailure('load temporary conversations', error);
+    reportPersistenceFailure('load temporary conversations', error);
     return [];
   }
 }
@@ -91,9 +138,18 @@ interface ConversationPersistence {
   loadTemporaryConversation: (
     conversationId: string,
   ) => Promise<PersistedConversation | undefined>;
-  persistConversation: (conversation: Conversation) => Promise<void>;
-  removeConversationLocally: (conversationId: string) => Promise<void>;
-  deletePersistentConversation: (conversationId: string) => Promise<void>;
+  persistConversation: (
+    conversation: Conversation,
+    requireSuccess?: boolean,
+  ) => Promise<void>;
+  removeConversationLocally: (
+    conversationId: string,
+    requireSuccess?: boolean,
+  ) => Promise<void>;
+  deletePersistentConversation: (
+    conversationId: string,
+    requireSuccess?: boolean,
+  ) => Promise<void>;
   whenConversationPersistenceSettled: (conversationId: string) => Promise<void>;
 }
 
@@ -105,19 +161,27 @@ export function useConversationPersistence(): ConversationPersistence {
     const now = Date.now();
     const retentionMs = retentionMinutes * 60 * 1000;
     const persistent: Conversation[] = [];
+    const persistentConversationIds = new Set<string>();
     try {
       const snapshots = await fetchConversations(SESSION_ID);
       for (const snapshot of snapshots) {
         if (snapshot.type !== 'persistent') continue;
         persistent.push(fromConversationSnapshot(snapshot));
+        persistentConversationIds.add(snapshot.conversationId);
       }
     } catch {
       // Offline — the persistent list stays empty.
     }
 
     const temporary: Conversation[] = [];
-    const expiredIds: string[] = [];
+    const prunableLocalIds: string[] = [];
     for (const persisted of await loadTemporaryConversations()) {
+      // A successful pin makes the server copy authoritative. This also
+      // cleans up a stale local row if its follow-up local deletion failed.
+      if (persistentConversationIds.has(persisted.conversationId)) {
+        prunableLocalIds.push(persisted.conversationId);
+        continue;
+      }
       if (
         isTemporaryConversationExpired(
           persisted.type,
@@ -126,16 +190,19 @@ export function useConversationPersistence(): ConversationPersistence {
           retentionMs,
         )
       ) {
-        expiredIds.push(persisted.conversationId);
+        prunableLocalIds.push(persisted.conversationId);
       } else {
         temporary.push(fromPersistedConversation(persisted));
       }
     }
-    if (expiredIds.length) {
+    if (prunableLocalIds.length) {
       void temporaryConversationsDb.temporaryConversations
-        .bulkDelete(expiredIds)
+        .bulkDelete(prunableLocalIds)
         .catch((error: unknown) => {
-          reportLocalFailure('prune expired temporary conversations', error);
+          reportPersistenceFailure(
+            'prune superseded or expired temporary conversations',
+            error,
+          );
         });
     }
 
@@ -150,7 +217,10 @@ export function useConversationPersistence(): ConversationPersistence {
       .catch(() => undefined);
   }
 
-  function persistConversation(conversation: Conversation): Promise<void> {
+  function persistConversation(
+    conversation: Conversation,
+    requireSuccess = false,
+  ): Promise<void> {
     // Capture a plain snapshot synchronously: later reactive mutations must
     // not change this write, and Dexie must never receive Vue proxies.
     const content = toPersistedConversation(conversation);
@@ -159,6 +229,8 @@ export function useConversationPersistence(): ConversationPersistence {
     const type = conversation.type;
     return enqueueConversationWrite(conversation.conversationId, {
       coalesceSave: true,
+      coalesceKey: `save:${type}`,
+      requireSuccess,
       run: async () => {
         if (type === 'persistent') {
           await saveConversation(
@@ -169,32 +241,42 @@ export function useConversationPersistence(): ConversationPersistence {
           );
           return;
         }
-        try {
-          await temporaryConversationsDb.temporaryConversations.put(content);
-        } catch (error) {
-          reportLocalFailure('persist temporary conversation', error);
-        }
+        await temporaryConversationsDb.temporaryConversations.put(content);
       },
+      onError: (error) =>
+        reportPersistenceFailure(`persist ${type} conversation`, error),
     });
   }
 
-  function removeConversationLocally(conversationId: string): Promise<void> {
+  function removeConversationLocally(
+    conversationId: string,
+    requireSuccess = false,
+  ): Promise<void> {
     return enqueueConversationWrite(conversationId, {
       coalesceSave: false,
+      coalesceKey: 'delete-local',
+      requireSuccess,
       run: async () => {
         await temporaryConversationsDb.temporaryConversations.delete(
           conversationId,
         );
       },
       onError: (error) =>
-        reportLocalFailure('remove temporary conversation', error),
+        reportPersistenceFailure('remove temporary conversation', error),
     });
   }
 
-  function deletePersistentConversation(conversationId: string): Promise<void> {
+  function deletePersistentConversation(
+    conversationId: string,
+    requireSuccess = false,
+  ): Promise<void> {
     return enqueueConversationWrite(conversationId, {
       coalesceSave: false,
+      coalesceKey: 'delete-server',
+      requireSuccess,
       run: () => deleteConversation(SESSION_ID, conversationId),
+      onError: (error) =>
+        reportPersistenceFailure('delete persistent conversation', error),
     });
   }
 
