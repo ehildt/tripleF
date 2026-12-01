@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
   removeSubscriptionByEventRoom: vi.fn(),
   closeRoom: vi.fn(),
   closeEvent: vi.fn(),
+  toastError: vi.fn(),
 }));
 
 vi.mock('@/stores/chat/conversation/conversation.store', () => ({
@@ -35,17 +36,13 @@ vi.mock('@/stores/chat/conversation/conversation.store', () => ({
       return state.conversations;
     },
     getConversation: () => state.target,
+    setSubscriptions: state.setSubscriptions,
     deleteConversationContext: state.deleteConversationContext,
   }),
 }));
 vi.mock('@/components/chat/composables/use-conversation-catalog', () => ({
   useConversationCatalog: () => ({
     loadConversationForWrite: state.loadConversationForWrite,
-  }),
-}));
-vi.mock('@/components/chat/composables/use-conversation-configuration', () => ({
-  useConversationConfiguration: () => ({
-    setSubscriptions: state.setSubscriptions,
   }),
 }));
 vi.mock('@/components/chat/composables/use-conversation-persistence', () => ({
@@ -80,6 +77,9 @@ vi.mock('@/composables/use-socket/use-socket', () => ({
     closeRoom: state.closeRoom,
     closeEvent: state.closeEvent,
   }),
+}));
+vi.mock('@/composables/use-toast/use-toast', () => ({
+  useToast: () => ({ error: state.toastError }),
 }));
 vi.mock('./use-socket-subscriptions', () => ({
   useSocketSubscriptions: () => ({
@@ -133,12 +133,15 @@ describe('useDeleteConversation', () => {
 
     expect(state.closeRoom).toHaveBeenCalledWith('e', 'r');
     expect(state.closeEvent).toHaveBeenCalledWith('e');
-    expect(state.setSubscriptions).toHaveBeenCalledWith('c1', []);
+    expect(state.setSubscriptions).not.toHaveBeenCalled();
     expect(state.deleteConversationContext).toHaveBeenCalledWith(
       'c1',
       'context-1',
     );
-    expect(state.removeConversationLocally).toHaveBeenCalledWith('context-1');
+    expect(state.removeConversationLocally).toHaveBeenCalledWith(
+      'context-1',
+      true,
+    );
     expect(state.clearMergeSelection).toHaveBeenCalledWith('c1');
     expect(state.setActiveConversationId).toHaveBeenCalledWith(null);
     expect(state.clearPendingFiles).toHaveBeenCalledWith({
@@ -200,11 +203,23 @@ describe('useDeleteConversation', () => {
     );
     expect(state.deletePersistentConversation).toHaveBeenCalledWith(
       'context-1',
+      true,
     );
   });
 
   it('persists a record that retains another context', async () => {
-    const target = conversation();
+    const target = conversation({
+      exchanges: [
+        {
+          id: 'remaining',
+          role: 'user',
+          content: 'Remain',
+          status: 'done',
+          timestamp: 1,
+          conversationId: 'other-context',
+        },
+      ],
+    });
     state.target = target;
     state.conversations = [target];
     state.deleteConversationContext.mockReturnValue({
@@ -215,9 +230,35 @@ describe('useDeleteConversation', () => {
 
     await useDeleteConversation().deleteConversation(target.id);
 
-    expect(state.persistConversation).toHaveBeenCalledWith(target);
+    expect(state.persistConversation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 'c1',
+        exchanges: target.exchanges,
+        subscriptions: [],
+      }),
+      true,
+    );
+    expect(state.setSubscriptions).toHaveBeenCalledWith('c1', []);
     expect(state.setActiveConversationId).not.toHaveBeenCalled();
     expect(state.removeConversationLocally).not.toHaveBeenCalled();
+  });
+
+  it('keeps visible and socket state when durable deletion fails', async () => {
+    const target = conversation();
+    state.target = target;
+    state.conversations = [target];
+    state.removeConversationLocally.mockRejectedValueOnce(
+      new Error('delete failed'),
+    );
+
+    await useDeleteConversation().deleteConversation(target.id);
+
+    expect(state.deleteConversationContext).not.toHaveBeenCalled();
+    expect(state.closeRoom).not.toHaveBeenCalled();
+    expect(state.closeEvent).not.toHaveBeenCalled();
+    expect(state.setActiveConversationId).not.toHaveBeenCalled();
+    expect(state.clearPendingFiles).not.toHaveBeenCalled();
+    expect(state.toastError).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing for an unknown conversation', async () => {

@@ -75,9 +75,12 @@ class ConversationExchangeDto {
   @IsNumber()
   inputTokenDelta?: number;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: true,
+  })
   @IsOptional()
-  activity?: string;
+  activity?: Record<string, unknown>;
 
   @ApiPropertyOptional({
     description:
@@ -95,6 +98,17 @@ class ConversationExchangeDto {
   @IsOptional()
   @IsBoolean()
   included?: boolean;
+
+  @ApiPropertyOptional({ type: [String] })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  mergeOrigin?: string[];
+
+  @ApiPropertyOptional({ example: 'req-merged' })
+  @IsOptional()
+  @IsString()
+  mergedInto?: string;
 
   @ApiPropertyOptional({
     type: 'array',
@@ -128,7 +142,17 @@ class ConversationExchangeDto {
     example: [{ name: 'a.png', hash: 'abc123' }],
   })
   @IsOptional()
+  @IsArray()
   images?: Array<Record<string, unknown>>;
+
+  @ApiPropertyOptional({
+    type: 'array',
+    items: { type: 'object' },
+    example: [{ name: 'notes.txt', hash: 'doc123' }],
+  })
+  @IsOptional()
+  @IsArray()
+  documents?: Array<Record<string, unknown>>;
 
   @ApiPropertyOptional({
     description:
@@ -217,6 +241,11 @@ class ConversationContentDto {
   @IsOptional()
   @IsArray()
   uploadedImages?: Array<Record<string, unknown>>;
+
+  @ApiPropertyOptional({ type: 'array', items: { type: 'object' } })
+  @IsOptional()
+  @IsArray()
+  uploadedDocuments?: Array<Record<string, unknown>>;
 
   @ApiPropertyOptional({
     type: 'object',

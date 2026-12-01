@@ -2,6 +2,7 @@ import type {
   ConversationSubscription,
   Exchange,
   SavedFileInfo,
+  UploadedDocument,
   UploadedImage,
 } from '../stores/chat/conversation/conversation.model';
 
@@ -20,6 +21,7 @@ export interface ConversationContent {
   exchanges: Exchange[];
   savedFileInfos?: SavedFileInfo[];
   uploadedImages?: UploadedImage[];
+  uploadedDocuments?: UploadedDocument[];
   imageSelectionSnapshot?: Record<string, boolean>;
   subscriptions?: ConversationSubscription[];
   createdAt?: number;

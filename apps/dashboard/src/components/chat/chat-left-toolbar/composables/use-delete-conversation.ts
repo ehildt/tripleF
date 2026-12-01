@@ -1,30 +1,32 @@
 import { deleteUploadedObject } from '@/api/object-storage.api';
 import { useConversationCatalog } from '@/components/chat/composables/use-conversation-catalog';
-import { useConversationConfiguration } from '@/components/chat/composables/use-conversation-configuration';
 import { useConversationPersistence } from '@/components/chat/composables/use-conversation-persistence';
 import { useConversationSession } from '@/components/chat/shared/composables/use-conversation-session';
 import { usePendingAttachments } from '@/components/chat/shared/composables/use-pending-attachments';
 import { useSocket } from '@/composables/use-socket/use-socket';
+import { useToast } from '@/composables/use-toast/use-toast';
+import { i18n } from '@/i18n/i18n';
 import type {
   Conversation,
   UploadedImage,
 } from '@/stores/chat/conversation/conversation.model';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
 import { hasUploadedImageReference } from '@/stores/chat/conversation/helpers/has-uploaded-image-reference.helper';
+import { partitionConversationContext } from '@/stores/chat/conversation/helpers/partition-conversation-context.helper';
 import { useMergeSelectionStore } from '@/stores/chat/conversation/merge-selection/merge-selection.store';
 
 import { isSocketEventInUse } from '../shared/helpers/is-socket-event-in-use.helper';
 import { isSocketShared } from '../shared/helpers/is-socket-shared.helper';
 import { useSocketSubscriptions } from './use-socket-subscriptions';
 
-/** Delete a conversation context after leaving its sockets and storage. */
+/** Delete durable conversation state, then release its unreferenced resources. */
 export function useDeleteConversation() {
   const conversationStore = useConversationStore();
   const conversationSession = useConversationSession();
   const mergeSelectionStore = useMergeSelectionStore();
   const catalog = useConversationCatalog();
-  const configuration = useConversationConfiguration();
   const persistence = useConversationPersistence();
+  const toast = useToast();
   const { clearPendingFiles } = usePendingAttachments();
   const socketStore = useSocket();
   const { subscriptions, removeSubscriptionByEventRoom } =
@@ -92,17 +94,48 @@ export function useDeleteConversation() {
     const conversation = conversationStore.getConversation(id);
     if (!conversation) return;
 
-    leaveConversationSockets(conversation);
-    void configuration.setSubscriptions(id, []);
-
     const loaded = await catalog.loadConversationForWrite(id);
     if (!loaded) return;
     const serverConversationId = loaded.conversationId;
+    const partition = partitionConversationContext(
+      loaded,
+      serverConversationId,
+    );
+    const recordRemoved = partition.exchanges.length === 0;
+
+    try {
+      if (recordRemoved) {
+        await persistence.removeConversationLocally(serverConversationId, true);
+        if (loaded.type === 'persistent') {
+          await persistence.deletePersistentConversation(
+            serverConversationId,
+            true,
+          );
+        }
+      } else {
+        const remainingConversation: Conversation = {
+          ...loaded,
+          exchanges: partition.exchanges,
+          uploadedImages: partition.uploadedImages,
+          subscriptions: [],
+        };
+        await persistence.persistConversation(remainingConversation, true);
+      }
+    } catch {
+      // Durable deletion failed before any visible or socket state changed.
+      toast.error(i18n.global.t('toast.conversationDeleteFailed'));
+      return;
+    }
+
     const result = conversationStore.deleteConversationContext(
       id,
       serverConversationId,
     );
     if (!result) return;
+    leaveConversationSockets(loaded);
+    if (!result.recordRemoved) {
+      conversationStore.setSubscriptions(id, []);
+    }
     mergeSelectionStore.clearMergeSelection(id);
     if (
       result.recordRemoved &&
@@ -118,15 +151,6 @@ export function useDeleteConversation() {
       serverConversationId,
       result.removedImages,
     );
-
-    if (result.recordRemoved) {
-      void persistence.removeConversationLocally(serverConversationId);
-      if (result.conversationType === 'persistent') {
-        void persistence.deletePersistentConversation(serverConversationId);
-      }
-    } else {
-      await persistence.persistConversation(loaded);
-    }
 
     clearPendingFiles({
       parentConversationId: id,

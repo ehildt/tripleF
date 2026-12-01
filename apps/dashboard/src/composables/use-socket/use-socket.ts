@@ -191,58 +191,78 @@ function stopListening() {
 }
 
 function closeEvent(eventName: string) {
-  if (connectedEvents.value.has(eventName)) {
-    const listener = eventListeners.get(eventName);
-    if (listener) {
-      socket.value!.off(eventName, listener);
-      eventListeners.delete(eventName);
+  pendingEvents.delete(eventName);
+  for (let index = pendingRooms.length - 1; index >= 0; index -= 1) {
+    if (pendingRooms[index].eventName === eventName) {
+      pendingRooms.splice(index, 1);
     }
+  }
 
-    const rooms = connectedRooms.value.get(eventName);
-    if (rooms) {
+  const listener = eventListeners.get(eventName);
+  if (listener) {
+    socket.value?.off(eventName, listener);
+    eventListeners.delete(eventName);
+  }
+
+  const rooms = connectedRooms.value.get(eventName);
+  if (rooms) {
+    if (socket.value?.connected) {
       rooms.forEach((roomId) => {
         socket.value!.emit('leave', roomId);
       });
-      connectedRooms.value.delete(eventName);
     }
-
-    connectedEvents.value.delete(eventName);
-    bumpSubscription();
-
-    addSocketDebugEntryCallback?.(
-      makeDebugEntry({
-        endpoint: `socket.io:${eventName}`,
-        method: 'UNLISTEN',
-        status: 'success',
-        direction: 'request',
-        conversationId: socketId.value || undefined,
-      }),
-    );
+    connectedRooms.value.delete(eventName);
   }
+
+  const hadActiveSubscription =
+    connectedEvents.value.delete(eventName) ||
+    listener !== undefined ||
+    !!rooms;
+  if (!hadActiveSubscription) return;
+
+  bumpSubscription();
+  addSocketDebugEntryCallback?.(
+    makeDebugEntry({
+      endpoint: `socket.io:${eventName}`,
+      method: 'UNLISTEN',
+      status: 'success',
+      direction: 'request',
+      conversationId: socketId.value || undefined,
+    }),
+  );
 }
 
 function closeRoom(eventName: string, roomId: string) {
-  const rooms = connectedRooms.value.get(eventName);
-  if (rooms && rooms.has(roomId)) {
-    socket.value!.emit('leave', roomId);
-    rooms.delete(roomId);
-
-    if (rooms.size === 0) {
-      connectedRooms.value.delete(eventName);
+  for (let index = pendingRooms.length - 1; index >= 0; index -= 1) {
+    const pending = pendingRooms[index];
+    if (pending.eventName === eventName && pending.roomId === roomId) {
+      pendingRooms.splice(index, 1);
     }
-    bumpSubscription();
-    addSocketDebugEntryCallback?.(
-      makeDebugEntry({
-        endpoint: `socket.io:${eventName}:room:${roomId}`,
-        method: 'LEAVE',
-        status: 'success',
-        direction: 'request',
-        event: eventName,
-        roomId: roomId,
-        conversationId: socketId.value || undefined,
-      }),
-    );
   }
+
+  const rooms = connectedRooms.value.get(eventName);
+  if (!rooms?.has(roomId)) return;
+
+  if (socket.value?.connected) {
+    socket.value.emit('leave', roomId);
+  }
+  rooms.delete(roomId);
+
+  if (rooms.size === 0) {
+    connectedRooms.value.delete(eventName);
+  }
+  bumpSubscription();
+  addSocketDebugEntryCallback?.(
+    makeDebugEntry({
+      endpoint: `socket.io:${eventName}:room:${roomId}`,
+      method: 'LEAVE',
+      status: 'success',
+      direction: 'request',
+      event: eventName,
+      roomId: roomId,
+      conversationId: socketId.value || undefined,
+    }),
+  );
 }
 
 function joinRoom(roomId: string, eventName: string) {
@@ -267,7 +287,14 @@ function joinRoom(roomId: string, eventName: string) {
       }),
     );
   } else {
-    pendingRooms.push({ roomId, eventName });
+    if (
+      !pendingRooms.some(
+        (pending) =>
+          pending.eventName === eventName && pending.roomId === roomId,
+      )
+    ) {
+      pendingRooms.push({ roomId, eventName });
+    }
   }
 }
 
