@@ -1,12 +1,18 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const socketLifecycle = vi.hoisted(() => ({
+  handlers: new Map<string, (...args: unknown[]) => void>(),
+}));
+
 vi.mock('socket.io-client', () => ({
   // A fresh socket per init call — tests mutate `connected`, so a shared
   // instance would leak state between tests.
   io: vi.fn(() => ({
     connected: true,
     id: 'socket-123',
-    on: vi.fn(),
+    on: vi.fn((eventName: string, listener: (...args: unknown[]) => void) => {
+      socketLifecycle.handlers.set(eventName, listener);
+    }),
     off: vi.fn(),
     emit: vi.fn(),
     connect: vi.fn(),
@@ -130,5 +136,26 @@ describe('useSocket', () => {
     socket.closeEvent('harness');
     expect(socket.connectedEvents.value.has('harness')).toBe(false);
     expect(socket.connectedRooms.value.has('harness')).toBe(false);
+  });
+
+  it('cleans pending rooms and events before they can reconnect', () => {
+    const socket = useSocket();
+    socket.initSocket();
+    socket.socket.value!.connected = false;
+    socket.listenToEvent('pending-room');
+    socket.joinRoom('room-pending', 'pending-room');
+    socket.listenToEvent('pending-event');
+    socket.joinRoom('event-pending', 'pending-event');
+
+    socket.closeRoom('pending-room', 'room-pending');
+    socket.closeEvent('pending-event');
+    socket.socket.value!.connected = true;
+    socketLifecycle.handlers.get('connect')?.();
+
+    expect(socket.connectedEvents.value.has('pending-room')).toBe(true);
+    expect(socket.connectedRooms.value.has('pending-room')).toBe(false);
+    expect(socket.connectedEvents.value.has('pending-event')).toBe(false);
+    expect(socket.connectedRooms.value.has('pending-event')).toBe(false);
+    socket.closeEvent('pending-room');
   });
 });

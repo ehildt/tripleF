@@ -153,6 +153,40 @@ describe('useConversationPersistence', () => {
     expect(temporaryConversationsMock.table.put).toHaveBeenCalledTimes(2);
   });
 
+  it('does not coalesce across storage types and rejects strict failed saves', async () => {
+    const persistence = useConversationPersistence();
+    const conversation = createConversation('Local snapshot', {
+      conversationId: 'conversion-order',
+    });
+    let finishLocalWrite!: () => void;
+    temporaryConversationsMock.table.put.mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          finishLocalWrite = () => resolve(conversation.conversationId);
+        }),
+    );
+    mockedSaveConversation.mockRejectedValueOnce(new Error('save failed'));
+
+    const localWrite = persistence.persistConversation(conversation, true);
+    conversation.type = 'persistent';
+    const serverWrite = persistence.persistConversation(conversation, true);
+    conversation.type = 'temporary';
+    conversation.title = 'Surviving local snapshot';
+    const survivingWrite = persistence.persistConversation(conversation, true);
+
+    finishLocalWrite();
+    await localWrite;
+    await expect(serverWrite).rejects.toThrow('save failed');
+    await survivingWrite;
+
+    expect(mockedSaveConversation).toHaveBeenCalledTimes(1);
+    expect(temporaryConversationsMock.table.put).toHaveBeenCalledTimes(2);
+    expect(
+      temporaryConversationsMock.table.snapshot()[conversation.conversationId]
+        .title,
+    ).toBe('Surviving local snapshot');
+  });
+
   it('loads persistent stubs and only unexpired temporary conversations', async () => {
     const persistence = useConversationPersistence();
     const now = 10_000_000;
@@ -207,6 +241,33 @@ describe('useConversationPersistence', () => {
     expect(loaded[1].loaded).toBe(false);
     expect(temporaryConversationsMock.table.bulkDelete).toHaveBeenCalledWith([
       'temporary-expired',
+    ]);
+  });
+
+  it('prefers a persistent server copy over its stale local copy', async () => {
+    const persistence = useConversationPersistence();
+    const local = toPersistedConversation(
+      createConversation('Stale local', { conversationId: 'shared-id' }),
+    );
+    await temporaryConversationsMock.table.put(local);
+    mockedFetchConversations.mockResolvedValue([
+      {
+        id: 'shared-id',
+        conversationId: 'shared-id',
+        type: 'persistent',
+      } as never,
+    ]);
+
+    const loaded = await persistence.loadConversations(60);
+
+    expect(loaded).toHaveLength(1);
+    expect(loaded[0]).toMatchObject({
+      conversationId: 'shared-id',
+      type: 'persistent',
+      loaded: false,
+    });
+    expect(temporaryConversationsMock.table.bulkDelete).toHaveBeenCalledWith([
+      'shared-id',
     ]);
   });
 

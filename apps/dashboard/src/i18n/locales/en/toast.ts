@@ -31,6 +31,8 @@ export default {
   deleteFailed: "Couldn't delete the job",
   payloadUpdated: 'Payload saved',
   payloadUpdateFailed: "Couldn't save the payload",
+  conversationTypeChangeFailed: "Couldn't change the conversation storage",
+  conversationDeleteFailed: "Couldn't delete the conversation",
   failedRemoveFile: "Couldn't remove the uploaded file",
   unsupportedFileType: "Couldn't use {name} — that file type isn't supported",
   failedReadFile: "Couldn't read {name}",

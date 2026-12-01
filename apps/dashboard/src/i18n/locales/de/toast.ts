@@ -34,6 +34,9 @@ export default {
   deleteFailed: 'Der Job konnte nicht gelöscht werden',
   payloadUpdated: 'Payload gespeichert',
   payloadUpdateFailed: 'Der Payload konnte nicht gespeichert werden',
+  conversationTypeChangeFailed:
+    'Der Speicherort des Chats konnte nicht geändert werden',
+  conversationDeleteFailed: 'Der Chat konnte nicht gelöscht werden',
   failedRemoveFile: 'Die hochgeladene Datei konnte nicht entfernt werden',
   unsupportedFileType:
     '{name} konnte nicht verwendet werden — dieser Dateityp wird nicht unterstützt',

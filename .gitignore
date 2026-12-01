@@ -22,6 +22,6 @@ storybook-static
 Modelfile 
 .agents
 
-# Nested workspace lockfiles (root pnpm-lock.yaml is the source of truth)
-apps/*/pnpm-lock.yaml
+# Apps own standalone lockfiles for their isolated container builds.
+# Published workspace libraries remain covered by the root lockfile.
 packages/*/pnpm-lock.yaml

@@ -23,6 +23,12 @@ const persistence = vi.hoisted(() => ({
   deletePersistentConversation: vi.fn(async () => {}),
 }));
 
+const toast = vi.hoisted(() => ({ error: vi.fn() }));
+
+vi.mock('@/composables/use-toast/use-toast', () => ({
+  useToast: () => toast,
+}));
+
 vi.mock('./use-conversation-persistence', () => ({
   useConversationPersistence: () => persistence,
 }));
@@ -247,18 +253,47 @@ describe('useConversationCatalog', () => {
   it('moves pin destinations through explicit persistence barriers', async () => {
     const catalog = useConversationCatalog();
     const conversation = catalog.createNewConversation('temporary');
+    const operations: string[] = [];
+    persistence.persistConversation.mockImplementation(async () => {
+      operations.push('save-destination');
+    });
+    persistence.removeConversationLocally.mockImplementation(async () => {
+      operations.push('remove-local');
+    });
+    persistence.deletePersistentConversation.mockImplementation(async () => {
+      operations.push('delete-server');
+    });
 
     await catalog.toggleConversationType(conversation.id);
     expect(conversation.type).toBe('persistent');
     expect(persistence.removeConversationLocally).toHaveBeenCalledWith(
       conversation.conversationId,
+      true,
     );
+    expect(operations).toEqual(['save-destination', 'remove-local']);
 
+    operations.length = 0;
     await catalog.toggleConversationType(conversation.id);
     expect(conversation.type).toBe('temporary');
     expect(persistence.deletePersistentConversation).toHaveBeenCalledWith(
       conversation.conversationId,
+      true,
     );
+    expect(operations).toEqual(['save-destination', 'delete-server']);
+  });
+
+  it('retains the temporary type and source when the persistent save fails', async () => {
+    const catalog = useConversationCatalog();
+    const conversation = catalog.createNewConversation('temporary');
+    persistence.persistConversation.mockRejectedValueOnce(
+      new Error('save failed'),
+    );
+
+    await catalog.toggleConversationType(conversation.id);
+
+    expect(conversation.type).toBe('temporary');
+    expect(persistence.removeConversationLocally).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledTimes(1);
   });
 
   it('persists active bookmarks through the catalog watcher', async () => {
