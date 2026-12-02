@@ -30,32 +30,44 @@ export function usePlaylistCatalog(): PlaylistCatalogControls {
     playlistMutationCount += 1;
   }
 
-  async function loadPlaylists(): Promise<void> {
+  async function fetchAndApplyPlaylists(
+    mutationAtStart: number,
+  ): Promise<void> {
+    try {
+      const fetched = await fetchAllPlaylists(SESSION_ID);
+      if (playlistMutationCount !== mutationAtStart) return;
+      playlistStore.replacePlaylists(fetched.map(mapPlaylistSnapshot));
+    } catch (error) {
+      console.error('Playlist loading failed', error);
+    }
+  }
+
+  async function clearPlaylistFetch(request: Promise<void>): Promise<void> {
+    try {
+      await request;
+    } catch {
+      // The caller observes the original request rejection.
+    }
+    if (playlistsFetchInFlight === request) playlistsFetchInFlight = null;
+  }
+
+  function loadPlaylists(): Promise<void> {
     if (playlistsFetchInFlight) return playlistsFetchInFlight;
     const mutationAtStart = playlistMutationCount;
-    const request = fetchAllPlaylists(SESSION_ID)
-      .then((fetched) => {
-        if (playlistMutationCount !== mutationAtStart) return;
-        playlistStore.replacePlaylists(fetched.map(mapPlaylistSnapshot));
-      })
-      .catch((error: unknown) => {
-        console.error('Playlist loading failed', error);
-      })
-      .finally(() => {
-        if (playlistsFetchInFlight === request) {
-          playlistsFetchInFlight = null;
-        }
-      });
+    const request = fetchAndApplyPlaylists(mutationAtStart);
     playlistsFetchInFlight = request;
+    void clearPlaylistFetch(request);
     return request;
   }
 
-  function persistPlaylist(playlist: Playlist): void {
-    savePlaylistApi(SESSION_ID, playlist.name, playlist.videos).catch(() => {
+  async function persistPlaylist(playlist: Playlist): Promise<void> {
+    try {
+      await savePlaylistApi(SESSION_ID, playlist.name, playlist.videos);
+    } catch {
       toast.error(
         i18n.global.t('toast.couldNotSavePlaylist', { name: playlist.name }),
       );
-    });
+    }
   }
 
   function selectPlaylist(name: string): boolean {
@@ -70,27 +82,42 @@ export function usePlaylistCatalog(): PlaylistCatalogControls {
     const playlist = playlistStore.createPlaylist(name);
     if (!playlist) return null;
     markMutation();
-    persistPlaylist(playlist);
+    void persistPlaylist(playlist);
     return playlist;
+  }
+
+  async function persistRename(
+    oldName: string,
+    newName: string,
+  ): Promise<void> {
+    try {
+      await renamePlaylistApi(SESSION_ID, oldName, newName);
+    } catch {
+      toast.error(
+        i18n.global.t('toast.couldNotRenamePlaylist', { name: oldName }),
+      );
+    }
   }
 
   function renamePlaylist(oldName: string, newName: string): boolean {
     if (!playlistStore.renamePlaylist(oldName, newName)) return false;
     markMutation();
-    renamePlaylistApi(SESSION_ID, oldName, newName.trim()).catch(() => {
-      toast.error(
-        i18n.global.t('toast.couldNotRenamePlaylist', { name: oldName }),
-      );
-    });
+    void persistRename(oldName, newName.trim());
     return true;
+  }
+
+  async function persistDelete(name: string): Promise<void> {
+    try {
+      await deletePlaylistApi(SESSION_ID, name);
+    } catch {
+      toast.error(i18n.global.t('toast.couldNotDeletePlaylist', { name }));
+    }
   }
 
   function deletePlaylist(name: string): boolean {
     if (!playlistStore.deletePlaylist(name)) return false;
     markMutation();
-    deletePlaylistApi(SESSION_ID, name).catch(() => {
-      toast.error(i18n.global.t('toast.couldNotDeletePlaylist', { name }));
-    });
+    void persistDelete(name);
     return true;
   }
 
@@ -101,7 +128,7 @@ export function usePlaylistCatalog(): PlaylistCatalogControls {
     const playlist = playlistStore.importPlaylist(name, videos);
     if (!playlist) return null;
     markMutation();
-    persistPlaylist(playlist);
+    void persistPlaylist(playlist);
     return playlist;
   }
 
@@ -109,7 +136,7 @@ export function usePlaylistCatalog(): PlaylistCatalogControls {
     if (!playlistStore.addVideoToActivePlaylist(video)) return false;
     markMutation();
     const active = playlistStore.activePlaylist;
-    if (active) persistPlaylist(active);
+    if (active) void persistPlaylist(active);
     return true;
   }
 
@@ -117,7 +144,7 @@ export function usePlaylistCatalog(): PlaylistCatalogControls {
     if (!playlistStore.removeVideoFromActivePlaylist(videoUrl)) return false;
     markMutation();
     const active = playlistStore.activePlaylist;
-    if (active) persistPlaylist(active);
+    if (active) void persistPlaylist(active);
     return true;
   }
 

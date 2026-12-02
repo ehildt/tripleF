@@ -23,6 +23,16 @@ describe('selectStepHistory', () => {
     expect(result.mode).toBe('full');
   });
 
+  it('retains a long design transcript for explicit vault authoring', () => {
+    const messages = Array.from({ length: 10 }, (_, i) => user(i));
+    const result = selectStepHistory({
+      messages,
+      template: 'product',
+      preserveFullHistory: true,
+    });
+    expect(result).toEqual({ messages, mode: 'full' });
+  });
+
   it('returns the latest user message for long conversations', () => {
     const messages = Array.from({ length: 10 }, (_, i) => user(i));
     const result = selectStepHistory({ messages, template: 'product' });

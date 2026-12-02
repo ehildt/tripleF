@@ -20,6 +20,7 @@ import type {
   AssistantCompletedData,
   AssistantDeltaData,
   AssistantFailedData,
+  AssistantObsidianWorkingNoteData,
   AssistantToolCallData,
 } from '@/types/assistant-socket-event.model';
 import type {
@@ -60,6 +61,8 @@ function isTerminalAssistantExchange(exchange: Exchange | undefined): boolean {
 /** Own harness envelope reduction and its conversation/stream side effects. */
 export function useHarnessEvents(): HarnessEvents {
   const conversationStore = useConversationStore();
+  const modelsStore = useModelsStore();
+  const toast = useToast();
   const { notifyChatResponse } = useChatResponseActivity();
   const configuration = useConversationConfiguration();
   const exchanges = useConversationExchanges();
@@ -175,7 +178,6 @@ export function useHarnessEvents(): HarnessEvents {
   }
 
   function ensureConversationNumCtx(conversation: Conversation): void {
-    const modelsStore = useModelsStore();
     if (conversation.numCtx || !conversation.model) return;
     const numCtx = modelsStore.maxNumCtxForModel(conversation.model);
     if (numCtx) {
@@ -394,7 +396,7 @@ export function useHarnessEvents(): HarnessEvents {
       (envelope.data as AssistantFailedData)?.reason ??
       'An unexpected error occurred';
     // Preserve the provider's actionable failure text and existing status path.
-    useToast().error(String(reason));
+    toast.error(String(reason));
     for (const conversation of targetConversations(eventName)) {
       const exchange = ensureAssistantExchange(conversation, requestId);
       if (!exchange) continue;
@@ -427,6 +429,27 @@ export function useHarnessEvents(): HarnessEvents {
     if (cancelled) notifyChatResponse();
   }
 
+  /** Adopt or clear the explicit working note without touching autonomy. */
+  function handleObsidianWorkingNote(
+    eventName: string,
+    requestId: string,
+    envelope: SocketEvent,
+  ): void {
+    const data = envelope.data as AssistantObsidianWorkingNoteData;
+    const targets = data.conversationId
+      ? conversationStore.conversations.filter(
+          (conversation) => conversation.conversationId === data.conversationId,
+        )
+      : targetConversations(eventName).filter((conversation) =>
+          findAssistantExchange(conversation, requestId),
+        );
+    for (const conversation of targets) {
+      void configuration.patchConversation(conversation.id, {
+        obsidianWorkingNotePath: data.path ?? undefined,
+      });
+    }
+  }
+
   /** Route one parsed v1 envelope by its type and request correlation id. */
   function handleHarnessEvent(eventName: string, data: unknown): void {
     const envelope = parseSocketEvent(data);
@@ -440,6 +463,9 @@ export function useHarnessEvents(): HarnessEvents {
         break;
       case 'harness:tool-call':
         handleToolCall(eventName, requestId, envelope);
+        break;
+      case 'harness:obsidian-working-note':
+        handleObsidianWorkingNote(eventName, requestId, envelope);
         break;
       case 'harness:delta':
         handleDelta(eventName, requestId, envelope);

@@ -137,7 +137,7 @@ describe('ToolSelectionService', () => {
     );
     const result = await (tools.fakeTool as any).execute({ input: 'x' });
 
-    expect(fakeExecute).toHaveBeenCalledWith({ input: 'x' });
+    expect(fakeExecute).toHaveBeenCalledWith({ input: 'x' }, undefined);
     expect(fakeSummarize).toHaveBeenCalledWith({
       results: [{ source: 'test' }],
     });

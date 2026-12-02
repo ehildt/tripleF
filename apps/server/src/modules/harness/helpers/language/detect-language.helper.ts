@@ -7,8 +7,13 @@ import { type LanguageIdentifier, loadModule } from 'cld3-asm';
  */
 let identifierPromise: Promise<LanguageIdentifier> | undefined;
 
+async function createIdentifier(): Promise<LanguageIdentifier> {
+  const factory = await loadModule();
+  return factory.create(0, 1000);
+}
+
 function getIdentifier(): Promise<LanguageIdentifier> {
-  identifierPromise ??= loadModule().then((factory) => factory.create(0, 1000));
+  identifierPromise ??= createIdentifier();
   return identifierPromise;
 }
 

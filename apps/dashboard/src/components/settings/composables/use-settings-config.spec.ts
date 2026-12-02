@@ -44,7 +44,10 @@ const baseSnapshot = {
   },
 };
 
-function mockFetchByUrl(configOverrides?: Record<string, unknown>) {
+function mockFetchByUrl(
+  configOverrides?: Record<string, unknown>,
+  serverOverrides?: Record<string, unknown>,
+) {
   return vi.fn(async (input: unknown, init?: { method?: string }) => {
     const url = String(input);
     if (url.includes('/api/v1/configs/')) {
@@ -70,6 +73,7 @@ function mockFetchByUrl(configOverrides?: Record<string, unknown>) {
       status: 200,
       json: async () => ({
         ...baseSnapshot,
+        ...serverOverrides,
         serper: { ...baseSnapshot.serper },
       }),
     };
@@ -108,6 +112,23 @@ describe('useSettingsConfig', () => {
     const web = config.value?.serper.web;
     expect(web?.enabled).toBe(false);
     expect(web?.results).toBe(3);
+  });
+
+  it('keeps the server Obsidian URL when a session override is blank', async () => {
+    const obsidian = {
+      enabled: false,
+      baseUrl: 'https://server-default.test:27124',
+      vaultFolder: 'tripleF',
+      requestTimeoutMs: 5000,
+    };
+    vi.stubGlobal(
+      'fetch',
+      mockFetchByUrl({ obsidian: { baseUrl: '' } }, { obsidian }),
+    );
+    const { config, refreshConfig } = useSettingsConfig();
+    await refreshConfig();
+
+    expect(config.value?.obsidian.baseUrl).toBe(obsidian.baseUrl);
   });
 
   it('toggles provider enabled state and patches the server', async () => {

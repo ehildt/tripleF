@@ -157,6 +157,14 @@ export function usePausablePlayer(
     playerElement.value = el instanceof HTMLElement ? el : null;
   }
 
+  async function playDirectVideo(el: HTMLVideoElement): Promise<void> {
+    try {
+      await el.play();
+    } catch {
+      // Browsers may reject programmatic playback without user activation.
+    }
+  }
+
   /** Direct <video> elements report play state through native events. */
   function attachDirectVideoListeners(el: HTMLVideoElement) {
     const onPlay = () => reportPlaying(true);
@@ -168,7 +176,7 @@ export function usePausablePlayer(
     el.addEventListener('ended', onNativeEnded);
     registerControls({
       play: () => {
-        el.play().catch(() => undefined);
+        void playDirectVideo(el);
       },
       pause: () => el.pause(),
     });

@@ -204,19 +204,15 @@ export class MediaUrlValidatorService {
         (resolve) => {
           const stream = response.data as NodeJS.ReadableStream;
 
-          const tryParse = () => {
+          const tryParse = async (): Promise<void> => {
             if (chunks.length === 0) return;
             const buffer = Buffer.concat(chunks);
-            sharp(buffer)
-              .metadata()
-              .then((meta) => {
-                if (meta.width && meta.height) {
-                  resolve(meta);
-                } else {
-                  resolve(undefined);
-                }
-              })
-              .catch(() => resolve(undefined));
+            try {
+              const meta = await sharp(buffer).metadata();
+              resolve(meta.width && meta.height ? meta : undefined);
+            } catch {
+              resolve(undefined);
+            }
           };
 
           stream.on('data', (chunk: Buffer) => {
@@ -226,15 +222,17 @@ export class MediaUrlValidatorService {
               (
                 stream as NodeJS.ReadableStream & { destroy?: () => void }
               ).destroy?.();
-              tryParse();
+              void tryParse();
             }
           });
 
-          stream.on('end', () => tryParse());
+          stream.on('end', () => {
+            void tryParse();
+          });
           stream.on('error', () => resolve(undefined));
           stream.on('close', () => {
             // If 'end' never fired, still attempt a parse.
-            if (total < maxProbeBytes) tryParse();
+            if (total < maxProbeBytes) void tryParse();
           });
         },
       );

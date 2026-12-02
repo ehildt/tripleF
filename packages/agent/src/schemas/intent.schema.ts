@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 import { DEFAULT_MEDIA_COUNT } from './constants/media-counts.constant.js';
-import { TOOL_NAMES, VARIANT_NAMES } from './helpers/tools/tool-registry.constant.js';
+import { ALL_TOOL_NAMES, VARIANT_NAMES } from './helpers/tools/tool-registry.constant.js';
 
 export const DEFAULT_VARIANT_ID = 'default';
 
@@ -71,7 +71,7 @@ export const IntentSchema = z.object({
       'Selected prompt variant for the template. Use "default" unless the user explicitly asks for a specific style.',
     ),
 
-  tools: z.array(z.enum(TOOL_NAMES)).describe('List of tool names the model decided to invoke.'),
+  tools: z.array(z.enum(ALL_TOOL_NAMES)).describe('List of tool names the model decided to invoke.'),
 
   getDate: z
     .boolean()

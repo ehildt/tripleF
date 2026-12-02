@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SocketIOService } from '@triplef/socketio';
 
-import { HARNESS_EVENT_TYPES } from '../../harness/helpers/emit-harness-event.helper.js';
+import { HARNESS_EVENT_TYPES } from '../../harness/constants/harness-event-types.constant.js';
 import { HarnessQueueService } from '../../harness/services/harness-queue.service.js';
 import { buildSocketEvent } from '../helpers/build-socket-event.helper.js';
 
@@ -14,7 +14,7 @@ export class SocketIOEventsService implements OnModuleInit {
     private readonly harnessQueueService: HarnessQueueService,
   ) {}
 
-  onModuleInit() {
+  onModuleInit(): void {
     this.setupConnectionHandlers();
   }
 

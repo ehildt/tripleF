@@ -312,11 +312,7 @@ export class EncyclopediaSelectService {
     // Heat tracking (fire-and-forget): the probe's surfaced chunks count as
     // retrievals — Lane A (the turn's own documents) does not.
     if (this.overrides.getHeatTrackingEnabled()) {
-      void this.repository.incrementHeat(top).catch((error) => {
-        this.logger.warn(
-          `Heat write failed: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      });
+      void this.trackProbeRetrieval(top);
     }
 
     // Snippets surface as-is; content chunks expand into contiguous passages.
@@ -364,5 +360,17 @@ export class EncyclopediaSelectService {
     ).map(mapPassageToChunk);
 
     return [...passages, ...snippets];
+  }
+
+  private async trackProbeRetrieval(
+    hits: readonly EncyclopediaChunkHit[],
+  ): Promise<void> {
+    try {
+      await this.repository.incrementHeat(hits);
+    } catch (error) {
+      this.logger.warn(
+        `Heat write failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 }

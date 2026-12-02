@@ -8,14 +8,15 @@
  * capabilities). Enabling an integration without credentials opens its
  * drawer instead of flipping the switch.
  */
+import { useObsidianAvailability } from '@/components/chat/composables/use-obsidian-availability';
 import SettingsSection from '@/components/settings/shared/ui/settings-section/SettingsSection.vue';
 import SlideOver from '@/components/shared/ui/slide-over/SlideOver.vue';
 
-import { useSettingsConfig } from '../composables/use-settings-config';
 import BrightDataSection from './bright-data-section/BrightDataSection.vue';
-import { useIntegrationsDrawer } from './composables/use-integrations-drawer';
+import { useIntegrationsSection } from './composables/use-integrations-section';
 import EodhdSection from './eodhd-section/EodhdSection.vue';
 import IntegrationTile from './integration-tile/IntegrationTile.vue';
+import ObsidianSection from './obsidian-section/ObsidianSection.vue';
 import SerperSection from './serper-section/SerperSection.vue';
 import SourcesPanel from './sources-panel/SourcesPanel.vue';
 import YoutubeSection from './youtube-section/YoutubeSection.vue';
@@ -25,72 +26,36 @@ import {
 } from './endpoint-max-results.constant';
 
 const {
+  settings,
+  tiles,
+  drawerIntegration,
+  isDrawerOpen,
+  drawerTitle,
+  closeIntegration,
+  onDrawerClosed,
+  toggleIntegration,
+  handleOpenIntegration,
+  handleUpdateResults,
+  handleZoneChange,
+  handleSourcesPatch,
+  handleSourcesReset,
+  handleObsidianPatch,
+  handleObsidianToggle,
+  handleObsidianReset,
+  handleObsidianApiKey,
+} = useIntegrationsSection();
+
+const {
   config,
   isLoading,
   hasError,
   resetProvider,
-  patchConfig,
-  toggleProviderEnabled,
   toggleEndpoint,
-  updateEndpointResults,
   updateApiKey,
-} = useSettingsConfig();
+} = settings;
 
-const {
-  tiles,
-  drawerIntegration,
-  drawerOpen,
-  drawerTitle,
-  openIntegration,
-  closeIntegration,
-  onDrawerClosed,
-  toggleIntegration,
-} = useIntegrationsDrawer(config, toggleProviderEnabled);
-
-function handleUpdateResults(
-  provider: 'serper' | 'brightData' | 'youtube' | 'eodhd',
-  maxResults: number | Record<string, number>,
-  { name, value }: { name: string; value: string },
-) {
-  updateEndpointResults(
-    provider,
-    name,
-    value,
-    typeof maxResults === 'number' ? maxResults : (maxResults[name] ?? 200),
-  );
-}
-
-function handleZoneChange(zone: 'serpZone' | 'unlockerZone', value: string) {
-  if (!config.value) return;
-  // Optimistic local echo — the session-overrides merge keeps it on refresh.
-  config.value.brightData[zone] = value;
-  patchConfig('brightData', zone, value);
-}
-
-function handleSourcesPatch({
-  key,
-  value,
-}: {
-  key: string;
-  value: string[] | number;
-}) {
-  // Optimistic local echo — the session-overrides merge keeps it on refresh.
-  if (config.value?.sources && (key === 'preferred' || key === 'blocked')) {
-    config.value.sources[key] = value as string[];
-  }
-  if (config.value?.sources && key === 'imageTaskReferenceCount') {
-    config.value.sources.imageTaskReferenceCount = value as number;
-  }
-  patchConfig('sources', key, value);
-}
-
-/** Reset just one source list (preferred or blocked) to empty. */
-function handleSourcesReset(key: 'preferred' | 'blocked') {
-  if (config.value?.sources) {
-    config.value.sources[key] = [];
-  }
-  patchConfig('sources', key, []);
-}
+const { status: obsidianStatus, refresh: refreshObsidian } =
+  useObsidianAvailability();
 </script>
 
 <template>
@@ -100,80 +65,94 @@ function handleSourcesReset(key: 'preferred' | 'blocked') {
         v-for="tile in tiles"
         :key="tile.meta.id"
         :icon="tile.meta.icon"
+        :icon-svg="tile.meta.iconSvg"
         :name="tile.name"
         :description="tile.description"
-        :enabled="tile.enabled"
-        :configured="tile.configured"
+        :is-enabled="tile.isEnabled"
+        :is-configured="tile.isConfigured"
+        :state-tone="tile.stateTone"
         :toggle-title="tile.toggleTitle"
         :open-label="tile.openLabel"
-        @open="openIntegration(tile.meta.id)"
+        @open="handleOpenIntegration(tile.meta.id)"
         @toggle="toggleIntegration(tile.meta.id)"
       />
     </div>
-
-    <SlideOver
-      :open="drawerOpen"
-      :title="drawerTitle"
-      :close-title="$t('common.close')"
-      @close="closeIntegration"
-      @closed="onDrawerClosed"
-    >
-      <SerperSection
-        v-if="config && drawerIntegration === 'serper'"
-        :config="config.serper"
-        :update-api-key="(k) => updateApiKey('serper', k)"
-        :endpoint-max-results="SERPER_ENDPOINT_MAX_RESULTS"
-        @toggle-endpoint="toggleEndpoint('serper', $event)"
-        @update-results="
-          handleUpdateResults('serper', SERPER_ENDPOINT_MAX_RESULTS, $event)
-        "
-        @reset="resetProvider('serper')"
-      />
-
-      <BrightDataSection
-        v-else-if="config && drawerIntegration === 'brightData'"
-        :config="config.brightData"
-        :update-api-key="(k) => updateApiKey('brightData', k)"
-        :endpoint-max-results="BRIGHT_DATA_ENDPOINT_MAX_RESULTS"
-        @toggle-endpoint="toggleEndpoint('brightData', $event)"
-        @update-results="
-          handleUpdateResults(
-            'brightData',
-            BRIGHT_DATA_ENDPOINT_MAX_RESULTS,
-            $event,
-          )
-        "
-        @reset="resetProvider('brightData')"
-        @zone-change="handleZoneChange($event.zone, $event.value)"
-      />
-
-      <YoutubeSection
-        v-else-if="config && drawerIntegration === 'youtube'"
-        :config="config.youtube"
-        :update-api-key="(k) => updateApiKey('youtube', k)"
-        @toggle-endpoint="toggleEndpoint('youtube', $event)"
-        @update-results="handleUpdateResults('youtube', 200, $event)"
-        @reset="resetProvider('youtube')"
-      />
-
-      <EodhdSection
-        v-else-if="config && drawerIntegration === 'eodhd'"
-        :config="config.eodhd"
-        :update-api-key="(k) => updateApiKey('eodhd', k)"
-        @toggle-endpoint="toggleEndpoint('eodhd', $event)"
-        @update-results="handleUpdateResults('eodhd', 1000, $event)"
-        @reset="resetProvider('eodhd')"
-      />
-
-      <!-- Preferred / blocked content domains (dynamic source config) -->
-      <SourcesPanel
-        v-else-if="config && drawerIntegration === 'sources'"
-        :sources="config.sources"
-        @patch="handleSourcesPatch($event)"
-        @reset="handleSourcesReset($event)"
-      />
-    </SlideOver>
   </SettingsSection>
+
+  <!-- API-key saves and resets refresh the grid without discarding open forms. -->
+  <SlideOver
+    :open="isDrawerOpen"
+    :title="drawerTitle"
+    :close-title="$t('common.close')"
+    @close="closeIntegration"
+    @closed="onDrawerClosed"
+  >
+    <SerperSection
+      v-if="config && drawerIntegration === 'serper'"
+      :config="config.serper"
+      :update-api-key="(k) => updateApiKey('serper', k)"
+      :endpoint-max-results="SERPER_ENDPOINT_MAX_RESULTS"
+      @toggle-endpoint="toggleEndpoint('serper', $event)"
+      @update-results="
+        handleUpdateResults('serper', SERPER_ENDPOINT_MAX_RESULTS, $event)
+      "
+      @reset="resetProvider('serper')"
+    />
+
+    <BrightDataSection
+      v-if="config && drawerIntegration === 'brightData'"
+      :config="config.brightData"
+      :update-api-key="(k) => updateApiKey('brightData', k)"
+      :endpoint-max-results="BRIGHT_DATA_ENDPOINT_MAX_RESULTS"
+      @toggle-endpoint="toggleEndpoint('brightData', $event)"
+      @update-results="
+        handleUpdateResults(
+          'brightData',
+          BRIGHT_DATA_ENDPOINT_MAX_RESULTS,
+          $event,
+        )
+      "
+      @reset="resetProvider('brightData')"
+      @zone-change="handleZoneChange"
+    />
+
+    <YoutubeSection
+      v-if="config && drawerIntegration === 'youtube'"
+      :config="config.youtube"
+      :update-api-key="(k) => updateApiKey('youtube', k)"
+      @toggle-endpoint="toggleEndpoint('youtube', $event)"
+      @update-results="handleUpdateResults('youtube', 200, $event)"
+      @reset="resetProvider('youtube')"
+    />
+
+    <EodhdSection
+      v-if="config && drawerIntegration === 'eodhd'"
+      :config="config.eodhd"
+      :update-api-key="(k) => updateApiKey('eodhd', k)"
+      @toggle-endpoint="toggleEndpoint('eodhd', $event)"
+      @update-results="handleUpdateResults('eodhd', 1000, $event)"
+      @reset="resetProvider('eodhd')"
+    />
+
+    <ObsidianSection
+      v-if="config && drawerIntegration === 'obsidian'"
+      :config="config.obsidian"
+      :status="obsidianStatus"
+      :update-api-key="handleObsidianApiKey"
+      @toggle-enabled="handleObsidianToggle"
+      @patch="handleObsidianPatch"
+      @reset="handleObsidianReset"
+      @test="refreshObsidian(true)"
+    />
+
+    <!-- Preferred / blocked content domains (dynamic source config) -->
+    <SourcesPanel
+      v-if="config && drawerIntegration === 'sources'"
+      :sources="config.sources"
+      @patch="handleSourcesPatch"
+      @reset="handleSourcesReset"
+    />
+  </SlideOver>
 </template>
 
 <style scoped>

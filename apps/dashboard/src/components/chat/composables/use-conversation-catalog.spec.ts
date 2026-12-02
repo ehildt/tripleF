@@ -5,7 +5,7 @@ import { effectScope } from 'vue';
 import { fetchConversation } from '@/api/conversations.api';
 import { useConversationSession } from '@/components/chat/shared/composables/use-conversation-session';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
-import { createConversation } from '@/stores/chat/conversation/helpers/create-conversation.helper';
+import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
 import { toPersistedConversation } from '@/stores/chat/conversation/helpers/to-persisted-conversation.helper';
 import type { MergedConversation } from '@/types/conversation.model';
 

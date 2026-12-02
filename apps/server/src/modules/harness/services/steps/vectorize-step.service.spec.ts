@@ -34,6 +34,10 @@ describe('VectorizeStepService', () => {
           toolResults: [
             { toolName: 'serperWebSearch', result: 'a result' },
             { toolName: 'memory-partition-recall', result: 'a memory hit' },
+            {
+              toolName: 'obsidianReadNote',
+              result: { content: 'private vault body' },
+            },
           ],
         } as HarnessContext['outputs'],
       }),
@@ -55,6 +59,8 @@ describe('VectorizeStepService', () => {
       .gathered;
     expect(gathered).toContain('serperWebSearch');
     expect(gathered).not.toContain('memory-partition-recall');
+    expect(gathered).not.toContain('obsidianReadNote');
+    expect(gathered).not.toContain('private vault body');
   });
 
   it('suppresses the assistant side on pure-chat turns (no gathered data, no files)', async () => {

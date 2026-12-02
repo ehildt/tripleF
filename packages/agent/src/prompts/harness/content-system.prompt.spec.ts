@@ -68,6 +68,21 @@ describe('buildContentSystemPrompt', () => {
     expect(prompt).toContain('PRECEDENCE (ABSOLUTE)');
   });
 
+  it('grounds Obsidian responses in authoritative operation outcomes', () => {
+    const prompt = buildContentSystemPrompt({
+      template: 'text',
+      tools: ['obsidianCreateNote'],
+      requiredKeys: [],
+      optionalKeys: [],
+      isImageTask: false,
+    });
+
+    expect(prompt).toContain('OBSIDIAN OPERATION RESULTS block is authoritative');
+    expect(prompt).toContain('Never ask permission to repeat a successful operation');
+    expect(prompt).toContain('A Wikilink or planned path is not proof of creation');
+    expect(prompt).toContain('describe the result as partial');
+  });
+
   it('injects variant instructions when provided', () => {
     const prompt = buildContentSystemPrompt({
       template: 'article',

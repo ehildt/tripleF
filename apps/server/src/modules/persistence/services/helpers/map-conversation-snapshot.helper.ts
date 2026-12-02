@@ -1,9 +1,14 @@
 import type { ConversationSnapshot } from '../conversation.service.types.js';
 
+/** Latest conversation-ledger row accepted by the snapshot mapper. */
 type ConversationTurnRow = {
+  /** Server-owned conversation identifier. */
   conversationId: string;
+  /** Display title stored on the latest turn. */
   title?: string | null;
+  /** Last mutation time stored on the latest turn. */
   updatedAt?: Date;
+  /** Serialized conversation content containing snapshot overrides. */
   content: unknown;
 };
 
@@ -22,6 +27,12 @@ export function mapConversationSnapshot(
     roomId: content.roomId as string | undefined,
     numCtx: content.numCtx as string | undefined,
     stream: content.stream as boolean | undefined,
+    ...(typeof content.obsidianAutoSave === 'boolean'
+      ? { obsidianAutoSave: content.obsidianAutoSave }
+      : {}),
+    ...(typeof content.obsidianWorkingNotePath === 'string'
+      ? { obsidianWorkingNotePath: content.obsidianWorkingNotePath }
+      : {}),
     subscriptions: content.subscriptions as
       ConversationSnapshot['subscriptions'] | undefined,
     contextUsagePercent:

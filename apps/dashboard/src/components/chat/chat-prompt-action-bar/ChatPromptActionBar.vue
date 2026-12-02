@@ -15,6 +15,7 @@ import FileInput from './file-input/FileInput.vue';
 import PromptActions from './prompt-actions/PromptActions.vue';
 import PromptInput from './prompt-input/PromptInput.vue';
 import PromptMenu from './prompt-menu/PromptMenu.vue';
+import ObsidianMenu from './source-tags-strip/obsidian-menu/ObsidianMenu.vue';
 import SourcesMenu from './source-tags-strip/sources-menu/SourcesMenu.vue';
 import SourceTagsStrip from './source-tags-strip/SourceTagsStrip.vue';
 import ViewMenu from './source-tags-strip/view-menu/ViewMenu.vue';
@@ -66,19 +67,22 @@ const {
   scrollMode,
   toggleScrollMode,
   scrollModeTitle,
-  sourceMenuCollapsed,
+  isSourceMenuCollapsed,
   toggleSourceMenuCollapsed,
   sourceMenuToggleTitle,
-  sourceMenuAlwaysShow,
-  viewMenuCollapsed,
+  shouldSourceMenuAlwaysShow,
+  isViewMenuCollapsed,
   toggleViewMenuCollapsed,
   viewMenuToggleTitle,
-  viewMenuAlwaysShow,
+  shouldViewMenuAlwaysShow,
   sectionToggles,
   presentationToggles,
   currentThinkValue,
   currentContextSizeValue,
   hasNoModelSelected,
+  obsidianState,
+  obsidianTitle,
+  activateObsidian,
 } = useChatPromptActionBar();
 
 // KeepAlive caches Chat across tab switches, so the mount-only fetch in the
@@ -90,27 +94,38 @@ onActivated(refresh);
 <template>
   <div class="chat-prompt-action-bar panel-glow">
     <SourceTagsStrip
-      v-if="sourceTags.length || eodhdState?.available || sectionToggles.length"
+      v-if="
+        sourceTags.length ||
+        eodhdState?.available ||
+        sectionToggles.length ||
+        obsidianState !== 'hidden'
+      "
     >
       <SourcesMenu
         v-if="sourceTags.length || eodhdState?.available"
         :source-tags="sourceTags"
         :eodhd-state="eodhdState"
         :eodhd-toggle-title="eodhdToggleTitle"
-        :collapsed="sourceMenuCollapsed"
-        :always-show="sourceMenuAlwaysShow"
+        :collapsed="isSourceMenuCollapsed"
+        :always-show="shouldSourceMenuAlwaysShow"
         :toggle-title="sourceMenuToggleTitle"
         @toggle="toggleSourceMenuCollapsed"
         @toggle-source="toggleSource"
         @toggle-eodhd="toggleEodhd"
+      />
+      <ObsidianMenu
+        v-if="obsidianState !== 'hidden'"
+        :state="obsidianState"
+        :title="obsidianTitle"
+        @activate="activateObsidian"
       />
       <ViewMenu
         :scroll-mode="scrollMode"
         :scroll-mode-title="scrollModeTitle"
         :section-toggles="sectionToggles"
         :presentation-toggles="presentationToggles"
-        :collapsed="viewMenuCollapsed"
-        :always-show="viewMenuAlwaysShow"
+        :collapsed="isViewMenuCollapsed"
+        :always-show="shouldViewMenuAlwaysShow"
         :toggle-title="viewMenuToggleTitle"
         @toggle="toggleViewMenuCollapsed"
         @toggle-scroll-mode="toggleScrollMode"
@@ -159,7 +174,6 @@ onActivated(refresh);
 
 <style scoped>
 .chat-prompt-action-bar {
-  margin-top: 1.5rem;
   position: relative;
   display: flex;
   align-items: flex-start;

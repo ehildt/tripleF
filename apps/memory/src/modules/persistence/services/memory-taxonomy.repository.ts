@@ -32,7 +32,7 @@ interface MemoryTaxonomyAliasRow {
   /** Who recorded the alias (minting source: model snap, user rename/merge). */
   source: string;
   /** Fuzzy-snap score when the alias came from a fuzzy match. */
-  score?: number;
+  score?: number | null;
   /** When the alias entered the ledger. */
   createdAt: Date;
 }
@@ -94,18 +94,18 @@ export class MemoryTaxonomyRepository implements OnModuleInit, OnModuleDestroy {
     private readonly _config: PostgresConfig,
   ) {}
 
-  get prisma() {
+  get prisma(): PrismaClient {
     return this._prisma as PrismaClient;
   }
 
-  async onModuleInit() {
+  async onModuleInit(): Promise<void> {
     const adapter = new PrismaPg({
       connectionString: this._config.url,
     });
     this._prisma = new PrismaClient({ adapter });
   }
 
-  async onModuleDestroy() {
+  async onModuleDestroy(): Promise<void> {
     await this._prisma?.$disconnect();
     this._prisma = null;
   }

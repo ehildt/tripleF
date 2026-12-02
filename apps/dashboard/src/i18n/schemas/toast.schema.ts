@@ -21,6 +21,7 @@ export const toastSchema = z.object({
   failedResetProviderConfig: z.string(),
   apiKeySaved: z.string(),
   failedSaveApiKey: z.string(),
+  failedSaveOllamaHost: z.string(),
   retried: z.string(),
   retryFailed: z.string(),
   jobArchived: z.string(),
@@ -54,6 +55,12 @@ export const toastSchema = z.object({
   modelNoImages: z.string(),
   previewFailed: z.string(),
   serperBrightDataRedundant: z.string(),
+  failedUpdateObsidian: z.string(),
+  obsidianUnreachable: z.string(),
+  obsidianUnauthorized: z.string(),
+  obsidianTlsError: z.string(),
+  obsidianUnsupported: z.string(),
+  obsidianInvalidResponse: z.string(),
   modelRequired: z.string(),
 });
 

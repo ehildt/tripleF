@@ -239,6 +239,53 @@ describe('buildFinalMessagesForSanitize message assembly', () => {
     expect(messages[1].content).toBe('hello');
   });
 
+  it('keeps redacted Obsidian outcomes visible when research references are selected', () => {
+    const ctx = ctxWithMessages();
+    const messages = buildFinalMessagesForSanitize(
+      ctx,
+      [],
+      [
+        {
+          toolName: 'obsidianCreateNote',
+          result: {
+            ok: true,
+            created: true,
+            path: 'tripleF/Plan.md',
+            version: 'private-revision',
+            content: 'private note body',
+          },
+        },
+        {
+          toolName: 'obsidianUpdateNote',
+          result: {
+            ok: false,
+            code: 'revision_conflict',
+            path: 'tripleF/Other.md',
+            message: 'internal request detail',
+            status: 412,
+          },
+        },
+      ],
+      [],
+      [],
+      [],
+      [],
+      { considered: 4, selected: 1 },
+    );
+
+    const outcome = messages.find((message) =>
+      String(message.content).includes('[OBSIDIAN OPERATION RESULTS'),
+    );
+    const content = String(outcome?.content);
+    expect(content).toContain('tripleF/Plan.md');
+    expect(content).toContain('"created":true');
+    expect(content).toContain('tripleF/Other.md');
+    expect(content).toContain('"code":"revision_conflict"');
+    expect(content).not.toContain('private-revision');
+    expect(content).not.toContain('private note body');
+    expect(content).not.toContain('internal request detail');
+  });
+
   it('builds a tool context message with media instructions and deduped images', () => {
     const ctx = ctxWithMessages();
     const messages = buildFinalMessagesForSanitize(

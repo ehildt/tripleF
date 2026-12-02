@@ -1,7 +1,14 @@
-import { computed } from 'vue';
+import {
+  computed,
+  onActivated,
+  onDeactivated,
+  onMounted,
+  onUnmounted,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useModelCatalog } from '@/components/app/composables/use-model-catalog';
+import { useToast } from '@/composables/use-toast/use-toast';
 import { useAssistantResponseSettingsStore } from '@/stores/chat/assistant-response-settings/assistant-response-settings.store';
 import type { ScrollMode } from '@/stores/chat/chat-navigation-settings/chat-navigation-settings.model';
 import { useChatNavigationSettingsStore } from '@/stores/chat/chat-navigation-settings/chat-navigation-settings.store';
@@ -10,11 +17,16 @@ import { useModelsStore } from '@/stores/models/models.store';
 
 import { useChatContextSize } from '../../composables/use-chat-context-size';
 import { useChatConversation } from '../../composables/use-chat-conversation';
+import { useConversationCatalog } from '../../composables/use-conversation-catalog';
+import { useConversationConfiguration } from '../../composables/use-conversation-configuration';
+import { useObsidianAvailability } from '../../composables/use-obsidian-availability';
 import { useSearchEngineAvailability } from '../../composables/use-search-engine-availability';
+import { resolveObsidianControlState } from '../source-tags-strip/obsidian-menu/resolve-obsidian-control-state.helper';
 import { mapPresentationToggle } from './helpers/map-presentation-toggle.helper';
 import { mapSectionToggle } from './helpers/map-section-toggle.helper';
 import { mapSourceTag } from './helpers/map-source-tag.helper';
 import { SEARCH_SOURCE_META } from './search-source-meta.constant';
+import type { ChatPromptActionBarSurface } from './use-chat-prompt-action-bar.types';
 import {
   PRESENTATION_SWITCH_KEYS,
   PRESENTATION_TOGGLES,
@@ -25,20 +37,31 @@ import {
  * The prompt action bar's own derived presentation surface: display
  * derivations, the model capability checks, the localized titles, and the
  * bar-level store toggles (scroll mode, menu collapse, section/presentation
- * visibility). The raw bindings the bar's controls need — the prompt draft,
- * the think/context/dropdown surfaces, the search-engine toggles, and the
+ * visibility), and the Obsidian control workflow and lifecycle. The raw
+ * bindings the bar's other controls need — the prompt draft, the
+ * think/context/dropdown surfaces, the search-engine toggles, and the
  * file picker — are bound by ChatPromptActionBar.vue directly from their
- * source composables; this composable imports only what it derives from
- * (conversation, context defaults, search-engine state) and never re-exports
- * those members unchanged.
+ * source composables; this composable resolves its own dependencies and
+ * never re-exports those members unchanged.
  */
-export function useChatPromptActionBar() {
+export function useChatPromptActionBar(): ChatPromptActionBarSurface {
   const { t } = useI18n();
   const assistantResponseSettingsStore = useAssistantResponseSettingsStore();
   const chatNavigationSettingsStore = useChatNavigationSettingsStore();
   const promptMenuSettingsStore = usePromptMenuSettingsStore();
   const modelCatalog = useModelCatalog();
   const modelsStore = useModelsStore();
+  const conversationCatalog = useConversationCatalog();
+  const conversationConfiguration = useConversationConfiguration();
+  const toast = useToast();
+  const {
+    config: obsidianConfig,
+    status: obsidianStatus,
+    isLoaded: isObsidianLoaded,
+    refresh: refreshObsidian,
+    startPolling: startObsidianPolling,
+    stopPolling: stopObsidianPolling,
+  } = useObsidianAvailability();
 
   const { conversationId, conversation, selectedModelObj } =
     useChatConversation();
@@ -56,7 +79,7 @@ export function useChatPromptActionBar() {
 
   /** Vision capability; models without reported capabilities are allowed
    * until their details load, matching the chat model-sync semantics. */
-  const supportsVision = computed(
+  const isVisionSupported = computed(
     () => selectedModelObj.value?.capabilities?.includes('vision') ?? true,
   );
 
@@ -97,28 +120,28 @@ export function useChatPromptActionBar() {
       : t('common.scrollModeNative'),
   );
 
-  const sourceMenuCollapsed = computed(() =>
+  const isSourceMenuCollapsed = computed(() =>
     promptMenuSettingsStore.getSourceMenuCollapsed(
       conversationId.value,
       'sources',
     ),
   );
 
-  const viewMenuCollapsed = computed(() =>
+  const isViewMenuCollapsed = computed(() =>
     promptMenuSettingsStore.getSourceMenuCollapsed(
       conversationId.value,
       'view',
     ),
   );
 
-  const sourceMenuAlwaysShow = computed(() =>
+  const shouldSourceMenuAlwaysShow = computed(() =>
     promptMenuSettingsStore.getSourceMenuAlwaysShow(
       conversationId.value,
       'sources',
     ),
   );
 
-  const viewMenuAlwaysShow = computed(() =>
+  const shouldViewMenuAlwaysShow = computed(() =>
     promptMenuSettingsStore.getSourceMenuAlwaysShow(
       conversationId.value,
       'view',
@@ -129,7 +152,7 @@ export function useChatPromptActionBar() {
     promptMenuSettingsStore.setSourceMenuCollapsed(
       conversationId.value,
       'sources',
-      !sourceMenuCollapsed.value,
+      !isSourceMenuCollapsed.value,
     );
   }
 
@@ -137,18 +160,18 @@ export function useChatPromptActionBar() {
     promptMenuSettingsStore.setSourceMenuCollapsed(
       conversationId.value,
       'view',
-      !viewMenuCollapsed.value,
+      !isViewMenuCollapsed.value,
     );
   }
 
   const sourceMenuToggleTitle = computed(() =>
-    sourceMenuCollapsed.value
+    isSourceMenuCollapsed.value
       ? t('common.expandSection')
       : t('common.collapseSection'),
   );
 
   const viewMenuToggleTitle = computed(() =>
-    viewMenuCollapsed.value
+    isViewMenuCollapsed.value
       ? t('common.expandSection')
       : t('common.collapseSection'),
   );
@@ -187,7 +210,7 @@ export function useChatPromptActionBar() {
   );
 
   const fileSelectTitle = computed(() =>
-    !supportsVision.value
+    !isVisionSupported.value
       ? t('common.fileSelectNoImages')
       : t('common.selectFiles'),
   );
@@ -227,6 +250,63 @@ export function useChatPromptActionBar() {
       : t('common.eodhdDisabled'),
   );
 
+  const obsidianState = computed(() =>
+    resolveObsidianControlState({
+      config: obsidianConfig.value,
+      status: obsidianStatus.value,
+      loaded: isObsidianLoaded.value,
+      autoSave: conversation.value?.obsidianAutoSave ?? false,
+    }),
+  );
+
+  const obsidianTitle = computed(() => {
+    switch (obsidianState.value) {
+      case 'grey':
+        return t(
+          obsidianConfig.value?.enabled
+            ? 'common.obsidianIncomplete'
+            : 'common.obsidianDisabled',
+        );
+      case 'red':
+        return t('common.obsidianRetry');
+      case 'yellow':
+        return t('common.obsidianEnableAutonomy');
+      case 'green':
+        return t('common.obsidianDisableAutonomy');
+      default:
+        return '';
+    }
+  });
+
+  async function activateObsidian(): Promise<void> {
+    if (obsidianState.value === 'red') {
+      await refreshObsidian(true);
+      return;
+    }
+
+    if (obsidianState.value !== 'yellow' && obsidianState.value !== 'green')
+      return;
+
+    const targetConversation =
+      conversation.value ?? conversationCatalog.ensureConversation();
+
+    try {
+      await conversationConfiguration.patchConversation(targetConversation.id, {
+        obsidianAutoSave: obsidianState.value === 'yellow',
+      });
+    } catch {
+      toast.error(t('toast.failedUpdateObsidian'));
+    }
+  }
+
+  onMounted(startObsidianPolling);
+  onActivated(() => {
+    startObsidianPolling();
+    void refreshObsidian();
+  });
+  onDeactivated(stopObsidianPolling);
+  onUnmounted(stopObsidianPolling);
+
   return {
     onPromptFocus,
     fileSelectTitle,
@@ -238,18 +318,21 @@ export function useChatPromptActionBar() {
     scrollMode,
     toggleScrollMode,
     scrollModeTitle,
-    sourceMenuCollapsed,
+    isSourceMenuCollapsed,
     toggleSourceMenuCollapsed,
     sourceMenuToggleTitle,
-    sourceMenuAlwaysShow,
-    viewMenuCollapsed,
+    shouldSourceMenuAlwaysShow,
+    isViewMenuCollapsed,
     toggleViewMenuCollapsed,
     viewMenuToggleTitle,
-    viewMenuAlwaysShow,
+    shouldViewMenuAlwaysShow,
     sectionToggles,
     presentationToggles,
     currentThinkValue,
     currentContextSizeValue,
     hasNoModelSelected,
+    obsidianState,
+    obsidianTitle,
+    activateObsidian,
   };
 }

@@ -27,7 +27,7 @@ function makeService() {
 describe('OllamaOverridesService', () => {
   it('falls back to the env config when nothing is persisted', async () => {
     const { service } = makeService();
-    await service.onApplicationBootstrap();
+    await service.onModuleInit();
 
     expect(service.getConfig()).toEqual({
       host: 'http://127.0.0.1:11434/api',
@@ -39,12 +39,12 @@ describe('OllamaOverridesService', () => {
     const { service, repository, cipher } = makeService();
     repository.findAll.mockResolvedValue([
       {
-        provider: 'ollama',
+        provider: 'memoryOllama',
         values: { host: 'http://ollama:11434', apiKey: 'encrypted-key' },
       },
     ]);
 
-    await service.onApplicationBootstrap();
+    await service.onModuleInit();
 
     expect(cipher.decrypt).toHaveBeenCalledWith('encrypted-key');
     expect(service.getConfig()).toEqual({
@@ -53,20 +53,37 @@ describe('OllamaOverridesService', () => {
     });
   });
 
+  it('does not restore the server Ollama override', async () => {
+    const { service, repository } = makeService();
+    repository.findAll.mockResolvedValue([
+      {
+        provider: 'ollama',
+        values: { host: 'http://server-only:11434', apiKey: 'server-key' },
+      },
+    ]);
+
+    await service.onModuleInit();
+
+    expect(service.getConfig()).toEqual({
+      host: 'http://127.0.0.1:11434/api',
+      apiKey: 'env-key',
+    });
+  });
+
   it('re-encrypts the api key when it was written with a retired key', async () => {
     const { service, repository, cipher } = makeService();
     repository.findAll.mockResolvedValue([
       {
-        provider: 'ollama',
+        provider: 'memoryOllama',
         values: { apiKey: 'old-encrypted' },
       },
     ]);
     cipher.needsReEncryption.mockReturnValue(true);
 
-    await service.onApplicationBootstrap();
+    await service.onModuleInit();
 
     expect(repository.upsert).toHaveBeenCalledWith(
-      'ollama',
+      'memoryOllama',
       expect.objectContaining({ apiKey: 'enc:old-encrypted' }),
     );
   });
@@ -75,7 +92,7 @@ describe('OllamaOverridesService', () => {
     const { service, repository } = makeService();
     repository.findAll.mockRejectedValue(new Error('db down'));
 
-    await service.onApplicationBootstrap();
+    await service.onModuleInit();
 
     expect(service.getConfig().host).toBe('http://127.0.0.1:11434/api');
   }, 30_000);
@@ -93,7 +110,7 @@ describe('OllamaOverridesService', () => {
       apiKey: 'new-key',
     });
     expect(repository.upsert).toHaveBeenCalledWith(
-      'ollama',
+      'memoryOllama',
       expect.objectContaining({
         host: 'http://ollama:11434',
         apiKey: 'enc:new-key',
@@ -109,7 +126,7 @@ describe('OllamaOverridesService', () => {
 
     expect(service.getConfig().apiKey).toBe('env-key');
     expect(repository.upsert).not.toHaveBeenCalledWith(
-      'ollama',
+      'memoryOllama',
       expect.objectContaining({ apiKey: expect.any(String) }),
     );
   });
@@ -129,7 +146,7 @@ describe('OllamaOverridesService', () => {
     const config = service.resetConfig();
 
     expect(config.host).toBe('http://127.0.0.1:11434/api');
-    expect(repository.deleteByProvider).toHaveBeenCalledWith('ollama');
+    expect(repository.deleteByProvider).toHaveBeenCalledWith('memoryOllama');
   });
 
   it('masks the api key in the masked config', async () => {
@@ -147,6 +164,6 @@ describe('OllamaOverridesService', () => {
     service.updateConfig({ apiKey: 'secret' });
     service.updateConfig({ apiKey: '' });
 
-    expect(repository.deleteByProvider).toHaveBeenCalledWith('ollama');
+    expect(repository.deleteByProvider).toHaveBeenCalledWith('memoryOllama');
   });
 });

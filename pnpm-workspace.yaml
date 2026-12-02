@@ -15,10 +15,11 @@ allowBuilds:
   '@scarf/scarf': true
   '@swc/core': true
   esbuild: true
-  fastify-socket.io: true
   msgpackr-extract: true
   prisma: true
   vue-demi: true
 
 minimumReleaseAge: 0
 # minimumReleaseAgeExclude:
+
+sharedWorkspaceLockfile: false

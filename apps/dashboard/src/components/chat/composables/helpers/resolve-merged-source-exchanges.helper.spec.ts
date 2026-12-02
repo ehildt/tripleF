@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createConversation } from '@/stores/chat/conversation/helpers/create-conversation.helper';
+import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
 
 import { resolveMergedSourceExchanges } from './resolve-merged-source-exchanges.helper';
 

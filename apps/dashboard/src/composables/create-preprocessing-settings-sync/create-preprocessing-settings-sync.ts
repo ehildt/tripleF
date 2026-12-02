@@ -44,14 +44,25 @@ export function createPreprocessingSettingsSync(
     if (globalResult.status === 'rejected') throw globalResult.reason;
   }
 
+  async function runQueuedSave(snapshot: PreprocessingSettings): Promise<void> {
+    await saveQueue;
+    await persistSettings(snapshot);
+  }
+
+  async function settleSaveQueue(request: Promise<void>): Promise<void> {
+    try {
+      await request;
+    } catch (error) {
+      console.error('Preprocessing settings sync failed', error);
+    }
+  }
+
   function enqueueSave(snapshot: PreprocessingSettings): void {
-    const request = saveQueue.then(() => persistSettings(snapshot));
+    const request = runQueuedSave(snapshot);
     latestSavePromise = request;
     // Keep the ordered queue usable after failure while retaining the original
     // rejection for an explicit preview flush to observe.
-    saveQueue = request.catch((error: unknown) => {
-      console.error('Preprocessing settings sync failed', error);
-    });
+    saveQueue = settleSaveQueue(request);
   }
 
   function savePendingSettings(): void {

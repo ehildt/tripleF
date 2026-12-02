@@ -23,6 +23,7 @@ export default {
   failedResetProviderConfig: "Couldn't reset the provider config",
   apiKeySaved: 'API key saved',
   failedSaveApiKey: "Couldn't save the API key",
+  failedSaveOllamaHost: "Couldn't save the Ollama host",
   retried: 'Retried {count} job | Retried {count} jobs',
   retryFailed: "Couldn't retry the job",
   jobArchived: 'Job archived',
@@ -60,5 +61,16 @@ export default {
   previewFailed: "Couldn't generate the preview",
   serperBrightDataRedundant:
     'Serper and Bright Data both search Google, so running both doubles your cost. Keep both and split the tools between them.',
+  failedUpdateObsidian: "Couldn't update this conversation's Obsidian setting",
+  obsidianUnreachable:
+    'Obsidian is unreachable. Check that Obsidian and the Local REST API plugin are running and the configured host is reachable.',
+  obsidianUnauthorized:
+    'Obsidian rejected the API key. Check the plugin credential in Settings → Integrations.',
+  obsidianTlsError:
+    "Obsidian TLS validation failed. Configure the plugin's CA certificate; do not disable TLS verification.",
+  obsidianUnsupported:
+    'Obsidian needs Local REST API plugin 5.6.0+ and Obsidian 1.15.1+.',
+  obsidianInvalidResponse:
+    'The configured endpoint is not a compatible Obsidian Local REST API service.',
   modelRequired: 'Pick a model to get started',
 } satisfies ToastMessages;

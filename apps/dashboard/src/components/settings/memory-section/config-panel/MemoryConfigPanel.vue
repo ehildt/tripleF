@@ -3,6 +3,8 @@
  * The Memory tab's configuration panel: renders one configuration group at a
  * time, selected by the icon submenu in MemorySection. Groups:
  *
+ * - Memory Ollama connection: the independent host and API key used by
+ *   memory jobs and the memory model catalog.
  * - Memory spaces: the identity keys your memory lanes are stored under
  *   (partition facts + cognition key space).
  * - Short-term memory probe: the system variables shaping which recent
@@ -46,9 +48,10 @@ import SelectFieldCard from '@/components/shared/ui/select-field-card/SelectFiel
 import TextFieldCard from '@/components/shared/ui/text-field-card/TextFieldCard.vue';
 import { useMemoryOverrides } from '@/composables/use-memory-overrides/use-memory-overrides';
 import { useMemorySpacesStore } from '@/stores/memory/memory-spaces/memory-spaces.store';
-import { useModelsStore } from '@/stores/models/models.store';
 
+import { useMemoryOllamaConnection } from '../composables/use-memory-ollama-connection';
 import { useMemorySpaceSettings } from './composables/use-memory-space-settings';
+import MemoryConnectionPanel from './memory-connection-panel/MemoryConnectionPanel.vue';
 import SpaceSelectorCard from './space-selector-card/SpaceSelectorCard.vue';
 import type { MemoryConfigPanelProps } from './MemoryConfigPanel.types';
 
@@ -129,9 +132,24 @@ const {
   saveResearchFrictionLimit,
 } = useMemoryOverrides();
 
-/** Catalog models offered by the model-override pickers. */
-const { localModels, cloudModels, modelsLoading } =
-  storeToRefs(useModelsStore());
+/** Memory connection and its own Ollama catalog, independent of the server. */
+const {
+  isLoading: isConnectionLoading,
+  modelsLoading,
+  modelsError,
+  localModels,
+  cloudModels,
+  apiKeyForm,
+  hostForm,
+  resetConnection,
+} = useMemoryOllamaConnection();
+
+const {
+  draft: apiKeyDraft,
+  selectAllText: selectApiKeyText,
+  submit: submitApiKey,
+} = apiKeyForm;
+const { draft: hostDraft, submit: submitHost } = hostForm;
 
 /** The search providers the gap-filling researcher can use. */
 const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
@@ -139,6 +157,17 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
 
 <template>
   <div class="memory-config-panel">
+    <MemoryConnectionPanel
+      v-if="activeGroup === 'connection'"
+      v-model:api-key-draft="apiKeyDraft"
+      v-model:host-draft="hostDraft"
+      :is-loading="isConnectionLoading"
+      @reset="resetConnection"
+      @api-key-commit="submitApiKey"
+      @host-commit="submitHost"
+      @api-key-focus="selectApiKeyText"
+    />
+
     <!-- Memory spaces: the identity keys your memory lanes are stored under.
          The partition key overrides the default (session id) so memory
          survives browser-session rotation; the cognition key selects a
@@ -307,6 +336,7 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
           :local-models="localModels"
           :cloud-models="cloudModels"
           :loading="modelsLoading"
+          :errored="modelsError"
           :default-label="$t('common.memoryModelDefault')"
           @update:model-value="saveConsolidateModel"
         />
@@ -318,6 +348,7 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
           :local-models="localModels"
           :cloud-models="cloudModels"
           :loading="modelsLoading"
+          :errored="modelsError"
           :default-label="$t('common.memoryModelDefault')"
           @update:model-value="saveClassifyModel"
         />
@@ -329,6 +360,7 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
           :local-models="localModels"
           :cloud-models="cloudModels"
           :loading="modelsLoading"
+          :errored="modelsError"
           :default-label="$t('common.memoryModelDefault')"
           @update:model-value="saveReflectModel"
         />
@@ -340,6 +372,7 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
           :local-models="localModels"
           :cloud-models="cloudModels"
           :loading="modelsLoading"
+          :errored="modelsError"
           :default-label="$t('common.memoryModelDefault')"
           @update:model-value="saveConvictionModel"
         />
@@ -351,6 +384,7 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
           :local-models="localModels"
           :cloud-models="cloudModels"
           :loading="modelsLoading"
+          :errored="modelsError"
           :default-label="$t('common.memoryModelDefault')"
           @update:model-value="saveClusterModel"
         />
@@ -541,6 +575,7 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
           :local-models="localModels"
           :cloud-models="cloudModels"
           :loading="modelsLoading"
+          :errored="modelsError"
           :default-label="$t('common.memoryModelDefault')"
           @update:model-value="saveResearchModel"
         />

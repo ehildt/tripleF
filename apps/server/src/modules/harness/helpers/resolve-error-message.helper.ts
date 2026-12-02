@@ -1,13 +1,10 @@
-/**
- * Turn an unknown step failure into a user-facing message. Model-provider
- * call errors (the AI SDK `APICallError` family) carry the actionable copy
- * in their response body — e.g. Ollama's 429 quota rejection explains the
- * monthly usage cap and points to the settings page. Falling back to the
- * error's `message` alone yields bare status texts like "Too Many Requests".
- */
+/** Structural subset of the AI SDK APICallError consumed by this helper. */
 interface ApiCallErrorLike {
-  statusCode?: number;
-  responseBody?: string;
+  /** HTTP status returned by the model provider. */
+  statusCode: number;
+  /** Raw provider response body containing actionable error details. */
+  responseBody: string;
+  /** Fallback provider error message when the body has no usable copy. */
   message?: string;
 }
 
@@ -42,6 +39,13 @@ function parseResponseBodyMessage(body: string): string | undefined {
   return typeof body === 'string' && body.length > 0 ? body : undefined;
 }
 
+/**
+ * Turn an unknown step failure into a user-facing message. Model-provider
+ * call errors (the AI SDK `APICallError` family) carry the actionable copy
+ * in their response body — e.g. Ollama's 429 quota rejection explains the
+ * monthly usage cap and points to the settings page. Falling back to the
+ * error's `message` alone yields bare status texts like "Too Many Requests".
+ */
 export function resolveErrorMessage(error: unknown): string {
   if (isApiCallErrorLike(error)) {
     const bodyMessage = parseResponseBodyMessage(error.responseBody);

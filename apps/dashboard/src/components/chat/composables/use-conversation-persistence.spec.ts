@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { fetchConversations, saveConversation } from '@/api/conversations.api';
-import { createConversation } from '@/stores/chat/conversation/helpers/create-conversation.helper';
+import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
 import { toPersistedConversation } from '@/stores/chat/conversation/helpers/to-persisted-conversation.helper';
 
 import { useConversationPersistence } from './use-conversation-persistence';

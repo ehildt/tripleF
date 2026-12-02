@@ -28,6 +28,28 @@ describe('applyOverrides', () => {
     expect(result.brightData.apiKey).toBe('bd-key');
   });
 
+  it('preserves the Obsidian environment config and applies UI key updates', () => {
+    const original = {
+      ...snapshot(),
+      obsidian: {
+        enabled: true,
+        baseUrl: 'https://obsidian.lan:27124',
+        apiKey: 'environment-key',
+        vaultFolder: 'tripleF',
+        requestTimeoutMs: 5000,
+      },
+    } as ProviderOverridesSnapshot;
+    expect(applyOverrides(original, {}).obsidian?.apiKey).toBe(
+      'environment-key',
+    );
+    const result = applyOverrides(original, {
+      obsidian: { apiKey: 'ui-key' },
+    });
+    expect(result.obsidian?.apiKey).toBe('ui-key');
+    expect(result.obsidian?.baseUrl).toBe('https://obsidian.lan:27124');
+    expect(original.obsidian?.apiKey).toBe('environment-key');
+  });
+
   it('ignores unknown providers', () => {
     const result = applyOverrides(snapshot(), {
       unknown: { apiKey: 'x' },

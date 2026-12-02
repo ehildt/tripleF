@@ -30,8 +30,31 @@ export function useDebugRequestTracker(): DebugRequestTracker {
       ? buildFormDataSummary(details.formData)
       : sanitizeRequestBody(details?.body);
 
-    const tracking = promise.then(
-      async (response) => {
+    async function trackResponse(): Promise<void> {
+      let response: Response;
+      try {
+        response = await promise;
+      } catch (error) {
+        try {
+          debugStore.addDebugResult({
+            endpoint,
+            method,
+            status: 'error',
+            errorMessage:
+              error instanceof Error ? error.message : String(error),
+            responseTime: Math.round(performance.now() - startTime),
+            type: 'http',
+            requestHeaders: details?.headers,
+            requestBody,
+            prompt,
+          });
+        } catch (trackingError) {
+          console.error('Debug request tracking failed', trackingError);
+        }
+        return;
+      }
+
+      try {
         if (debugStore.debugPaused) return;
         const responseText = await response.clone().text();
         const responseBody = await formatResponseBody(responseText);
@@ -57,28 +80,15 @@ export function useDebugRequestTracker(): DebugRequestTracker {
           model: details?.model,
           prompt,
         });
-      },
-      (error: unknown) => {
-        debugStore.addDebugResult({
-          endpoint,
-          method,
-          status: 'error',
-          errorMessage: error instanceof Error ? error.message : String(error),
-          responseTime: Math.round(performance.now() - startTime),
-          type: 'http',
-          requestHeaders: details?.headers,
-          requestBody,
-          prompt,
-        });
-      },
-    );
+      } catch (error) {
+        // Logging is detached from the caller's request. Clone/read/format or
+        // append failures are diagnostic only and must never become unhandled
+        // rejections or masquerade as network failures.
+        console.error('Debug request tracking failed', error);
+      }
+    }
 
-    // Logging is detached from the caller's request. Clone/read/format or
-    // append failures are diagnostic only and must never become unhandled
-    // rejections or masquerade as network failures.
-    void tracking.catch((error: unknown) => {
-      console.error('Debug request tracking failed', error);
-    });
+    void trackResponse();
     return promise;
   }
 

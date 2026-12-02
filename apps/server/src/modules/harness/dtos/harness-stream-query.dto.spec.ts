@@ -25,6 +25,12 @@ describe('HarnessStreamQueryDto boolean parsing', () => {
     expect(parse({ stream: 'true' }).stream).toBe(true);
   });
 
+  it('parses Obsidian autonomy explicitly and defaults it to off upstream', () => {
+    expect(parse({ obsidianAutoSave: 'true' }).obsidianAutoSave).toBe(true);
+    expect(parse({ obsidianAutoSave: 'false' }).obsidianAutoSave).toBe(false);
+    expect(parse({}).obsidianAutoSave).toBeUndefined();
+  });
+
   it('parses hasNewImages="false" as false', () => {
     expect(parse({ stream: 'false', hasNewImages: 'false' }).hasNewImages).toBe(
       false,

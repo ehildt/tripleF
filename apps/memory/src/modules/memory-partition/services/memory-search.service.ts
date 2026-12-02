@@ -82,7 +82,7 @@ export class MemorySearchService {
       const hits = [...merged.values()]
         .sort((a, b) => (b.score ?? 0) - (a.score ?? 0))
         .slice(0, input.limit ?? 5);
-      this.trackRetrieval(hits, input.trackHeat);
+      void this.trackRetrieval(hits, input.trackHeat);
       return hits;
     } catch {
       return [];
@@ -106,7 +106,7 @@ export class MemorySearchService {
       contains: input.contains,
       weightByHeat: input.weightByHeat,
     });
-    this.trackRetrieval(hits, input.trackHeat);
+    void this.trackRetrieval(hits, input.trackHeat);
     return hits;
   }
 
@@ -174,11 +174,7 @@ export class MemorySearchService {
         input.limit ?? 2,
       );
       if (this.overrides.getHeatTrackingEnabled() && hits.length > 0) {
-        void this.synopses.incrementHeat(lane, hits).catch((error) => {
-          this.logger.warn(
-            `Synopsis heat write failed: ${error instanceof Error ? error.message : String(error)}`,
-          );
-        });
+        void this.trackSynopsisRetrieval(lane, hits);
       }
       return hits;
     } catch {
@@ -216,7 +212,7 @@ export class MemorySearchService {
         vector: vectors[0],
         limit: input.limit ?? 5,
       });
-      this.trackRetrieval(hits);
+      void this.trackRetrieval(hits);
       return hits;
     } catch {
       return [];
@@ -242,7 +238,7 @@ export class MemorySearchService {
         vector: vectors[0],
         limit: input.limit ?? 5,
       });
-      this.trackRetrieval(hits);
+      void this.trackRetrieval(hits);
       return hits;
     } catch {
       return [];
@@ -255,17 +251,32 @@ export class MemorySearchService {
    * probes (`trackHeat === false`). Never awaited, never breaks recall — a
    * failed heat write logs a warning and nothing else.
    */
-  private trackRetrieval(
+  private async trackRetrieval(
     hits: readonly MemoryPoint[],
     trackHeat?: boolean,
-  ): void {
+  ): Promise<void> {
     if (trackHeat === false) return;
     if (!this.overrides.getHeatTrackingEnabled() || hits.length === 0) return;
-    void this.memoryRepository.incrementHeat(hits).catch((error) => {
+    try {
+      await this.memoryRepository.incrementHeat(hits);
+    } catch (error) {
       this.logger.warn(
         `Heat write failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-    });
+    }
+  }
+
+  private async trackSynopsisRetrieval(
+    lane: 'partition' | 'encyclopedia',
+    hits: readonly SynopsisHit[],
+  ): Promise<void> {
+    try {
+      await this.synopses.incrementHeat(lane, hits);
+    } catch (error) {
+      this.logger.warn(
+        `Synopsis heat write failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   private searchRepository(

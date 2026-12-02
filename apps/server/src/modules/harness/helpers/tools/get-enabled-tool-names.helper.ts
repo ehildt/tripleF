@@ -1,4 +1,4 @@
-import { MEMORY_TOOL_NAMES } from '@triplef/agent/schemas';
+import { MEMORY_TOOL_NAMES, OBSIDIAN_TOOL_NAMES } from '@triplef/agent/schemas';
 
 import type { ToolProviderConfig } from './get-enabled-tool-names.helper.types.js';
 
@@ -19,6 +19,9 @@ export function getEnabledToolNames(
   addSerperTools(cfg.serper, enabled);
   addEodhdTools(cfg.eodhd, enabled);
   addYoutubeTools(cfg.youtube, enabled);
+  if (cfg.obsidian?.enabled && cfg.obsidian.baseUrl && cfg.obsidian.apiKey) {
+    enabled.push(...OBSIDIAN_TOOL_NAMES);
+  }
   if (memoryEnabled) enabled.push(...MEMORY_TOOL_NAMES);
 
   return enabled;

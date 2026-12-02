@@ -27,6 +27,12 @@ export const activitySchema = z.object({
   variants: z.string(),
   executingTool: z.string(),
   market: z.string().optional(),
+  obsidianSearch: z.string().optional(),
+  obsidianRead: z.string().optional(),
+  obsidianCreate: z.string().optional(),
+  obsidianUpdate: z.string().optional(),
+  obsidianDelete: z.string().optional(),
+  obsidianOpen: z.string().optional(),
   forQuery: z.string(),
   sourcesCount: z.string(),
 });

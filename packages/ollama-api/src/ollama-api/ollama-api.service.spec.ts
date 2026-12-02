@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
 
-import { OLLAMA_API_CONFIG } from './ollama-api.constants.ts';
+import { OLLAMA_API_CONFIG } from './ollama-api.constant.ts';
 import { OllamaApiService } from './ollama-api.service.ts';
 
 describe('OllamaApiService', () => {

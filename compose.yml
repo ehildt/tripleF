@@ -29,12 +29,13 @@ services:
       - ./apps/server/.env.prisma:/app/.env.prisma:ro
     env_file:
       - ./apps/server/.env
+    # Resolve host.docker.internal to the Docker host for WSL-hosted Ollama.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "3000:3000"
     networks:
       - triplef
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   memory:
     container_name: memory
@@ -60,12 +61,13 @@ services:
       - ./apps/memory/.env.prisma:/app/.env.prisma:ro
     env_file:
       - ./apps/memory/.env
+    # Resolve host.docker.internal to the Docker host for WSL-hosted Ollama.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "3400:3400"
     networks:
       - triplef
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   dashboard:
     container_name: dashboard

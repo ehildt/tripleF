@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { MEMORY_TOOL_NAMES } from '@triplef/agent/schemas';
+import { MEMORY_TOOL_NAMES, OBSIDIAN_TOOL_NAMES } from '@triplef/agent/schemas';
 import { limitText } from '@triplef/helpers/limit-text';
 
 import { MemoryEnqueueService } from '../../../memory-client/services/memory-enqueue.service.js';
@@ -12,8 +12,11 @@ import { StepHandler } from '../harness-step.interface.js';
 
 import { stringifyToolResult } from './helpers/stringify-tool-result.helper.js';
 
-/** Tool names whose results never count as gathered data (memory reads/writes about memory, not content). */
-const MEMORY_RESULT_TOOLS = new Set<string>(MEMORY_TOOL_NAMES);
+/** Memory and vault results are never copied back into memory gathered data. */
+const EXCLUDED_RESULT_TOOLS = new Set<string>([
+  ...MEMORY_TOOL_NAMES,
+  ...OBSIDIAN_TOOL_NAMES,
+]);
 
 /**
  * The memory write step: fire-and-forget enqueue of the turn into the
@@ -116,7 +119,7 @@ export class VectorizeStepService implements StepHandler {
       stripThinking(
         limitText(
           (ctx.outputs.toolResults ?? [])
-            .filter((r) => !MEMORY_RESULT_TOOLS.has(r.toolName))
+            .filter((r) => !EXCLUDED_RESULT_TOOLS.has(r.toolName))
             .map(
               (r) =>
                 `[${r.toolName}] ${limitText(stringifyToolResult(r.result), resultChars)}`,

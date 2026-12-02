@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { reactive } from 'vue';
 
-import { createConversation } from './create-conversation.helper';
+import { createConversation } from '../factories/create-conversation.factory';
 import { toPersistedConversation } from './to-persisted-conversation.helper';
 
 describe('toPersistedConversation', () => {
   it('carries over conversation fields without pending file handles', () => {
-    const conversation = createConversation('New chat', { event: 'harness' });
+    const conversation = createConversation('New chat', {
+      event: 'harness',
+      obsidianAutoSave: true,
+      obsidianWorkingNotePath: 'tripleF/Plan.md',
+    });
     conversation.task = 'summarize';
 
     const persisted = toPersistedConversation(conversation);
@@ -18,6 +22,8 @@ describe('toPersistedConversation', () => {
       event: 'harness',
       task: 'summarize',
       conversationId: conversation.conversationId,
+      obsidianAutoSave: true,
+      obsidianWorkingNotePath: 'tripleF/Plan.md',
     });
     expect(persisted.contextUsagePercent).toBeNull();
   });

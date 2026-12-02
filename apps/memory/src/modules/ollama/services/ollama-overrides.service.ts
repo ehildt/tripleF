@@ -1,33 +1,31 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { isMaskedApiKey, maskApiKey } from '@triplef/helpers/mask-api-key';
 import { retryWithBackoff } from '@triplef/helpers/retry-with-backoff';
 
 import { ProviderOverridesRepository } from '../../persistence/services/provider-overrides.repository.js';
 import { SecretsCipherService } from '../../secrets/services/secrets-cipher.service.js';
 import { OllamaConfigService } from '../configs/ollama-config.service.js';
+import {
+  BOOT_RESTORE_ATTEMPTS,
+  LAZY_RESTORE_THROTTLE_MS,
+  OLLAMA_PROVIDER_KEY,
+} from '../constants/ollama-overrides.constant.js';
 
 import type {
   OllamaConnectionConfig,
   OllamaOverridesPatch,
 } from './ollama-overrides.service.types.js';
 
-const OLLAMA_PROVIDER_KEY = 'ollama';
-
-/** Boot restore: 5 attempts, 500ms → 8s backoff — spans compose cold starts. */
-const BOOT_RESTORE_ATTEMPTS = 5;
-/** Minimum pause between lazy restore attempts after a failed boot restore. */
-const LAZY_RESTORE_THROTTLE_MS = 10_000;
-
 /**
  * Ollama connection overrides layered over the env-backed defaults. The
- * Settings system tab writes patches here; consumers resolve the effective
+ * Settings memory tab writes patches here; consumers resolve the effective
  * connection at execution time, so the next request always uses the latest
  * settings. Overrides are persisted in the database with the API key
  * encrypted (see SecretsCipherService) and restored on boot; env vars
  * remain the baseline when nothing is persisted.
  */
 @Injectable()
-export class OllamaOverridesService implements OnApplicationBootstrap {
+export class OllamaOverridesService implements OnModuleInit {
   private readonly logger = new Logger(OllamaOverridesService.name);
   private overrides: OllamaOverridesPatch = {};
   /** True once the database row has been read (or live overrides written). */
@@ -42,19 +40,19 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
   ) {}
 
   /**
-   * Restore the persisted ollama override (decrypting the API key) with
+   * Restore the persisted memory Ollama override (decrypting the API key) with
    * bounded backoff so a database that is still warming up at boot does
    * not leave the service keyless. A later failure is no longer final:
    * getConfig() re-attempts the restore, throttled, until it succeeds.
    */
-  async onApplicationBootstrap() {
+  async onModuleInit(): Promise<void> {
     try {
       await retryWithBackoff(() => this.attemptRestore(), {
         attempts: BOOT_RESTORE_ATTEMPTS,
       });
     } catch (error) {
       this.logger.warn(
-        `Ollama overrides could not be loaded (staying in-memory, retrying lazily on use): ${error instanceof Error ? error.message : error}`,
+        `Memory Ollama overrides could not be loaded (staying in-memory, retrying lazily on use): ${error instanceof Error ? error.message : error}`,
       );
     }
   }
@@ -81,7 +79,7 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
       if (decrypted && this.cipher.needsReEncryption(apiKey)) {
         this.persistOverrides();
         this.logger.log(
-          'Re-encrypted the persisted ollama API key with the active secrets key',
+          'Re-encrypted the persisted memory Ollama API key with the active secrets key',
         );
       }
     }
@@ -98,20 +96,22 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     if (this.restored || this.restoreInFlight) return;
     if (Date.now() - this.lastRestoreAttemptAt < LAZY_RESTORE_THROTTLE_MS)
       return;
-    this.restoreInFlight = this.attemptRestore()
-      .then(() => {
-        this.logger.log(
-          'Ollama overrides restored from the database after a failed boot restore',
-        );
-      })
-      .catch((error) => {
-        this.logger.debug(
-          `Lazy restore of ollama overrides failed: ${error instanceof Error ? error.message : error}`,
-        );
-      })
-      .finally(() => {
-        this.restoreInFlight = undefined;
-      });
+    this.restoreInFlight = this.runLazyRestore();
+  }
+
+  private async runLazyRestore(): Promise<void> {
+    try {
+      await this.attemptRestore();
+      this.logger.log(
+        'Memory Ollama overrides restored from the database after a failed boot restore',
+      );
+    } catch (error) {
+      this.logger.debug(
+        `Lazy restore of memory Ollama overrides failed: ${error instanceof Error ? error.message : error}`,
+      );
+    } finally {
+      this.restoreInFlight = undefined;
+    }
   }
 
   /**
@@ -131,7 +131,7 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
 
   /**
    * The effective connection with the API key masked (****************).
-   * This is the only connection form that may leave the server.
+   * This is the only connection form that may leave the memory app.
    */
   getMaskedConfig(): OllamaConnectionConfig {
     const config = this.getConfig();
@@ -173,11 +173,17 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
       const encrypted = this.cipher.encrypt(apiKey);
       if (encrypted) values.apiKey = encrypted;
     }
-    void this.repository.upsert(OLLAMA_PROVIDER_KEY, values).catch((error) => {
+    void this.persistValues(values);
+  }
+
+  private async persistValues(values: Record<string, unknown>): Promise<void> {
+    try {
+      await this.repository.upsert(OLLAMA_PROVIDER_KEY, values);
+    } catch (error) {
       this.logger.warn(
-        `Failed to persist ollama overrides: ${error instanceof Error ? error.message : error}`,
+        `Failed to persist memory Ollama overrides: ${error instanceof Error ? error.message : error}`,
       );
-    });
+    }
   }
 
   /**

@@ -1,22 +1,58 @@
-import { getCurrentInstance, onMounted, ref } from 'vue';
+import { getCurrentInstance, onMounted, type Ref, ref } from 'vue';
 
 import { getApiUrl } from '@/api/api-url';
 import { fetchConfig, saveConfig } from '@/api/config.api';
 import { TOAST_KEY_SEARCH_ENGINES_REDUNDANT } from '@/composables/toast-keys.constant';
 import { useToast } from '@/composables/use-toast/use-toast';
 import { i18n } from '@/i18n/i18n';
+import type { OllamaConnectionConfig } from '@/types/ollama-connection-config.model';
 import { getPersistentSocketSessionId } from '@/utils/get-persistent-socket-session-id/get-persistent-socket-session-id.helper';
 
 import { clampSettingsResults } from '../helpers/clamp-settings-results.helper';
 import type {
   ConfigSectionKey,
-  OllamaConnectionConfig,
   ProviderConfig,
   ProviderKey,
   ProviderOverridesSnapshot,
 } from '../settings-config.model';
 
 const SESSION_ID = getPersistentSocketSessionId();
+const OTHER_SEARCH_ENGINE: Partial<Record<ProviderKey, ProviderKey>> = {
+  serper: 'brightData',
+  brightData: 'serper',
+};
+
+interface SettingsConfigSurface {
+  /** Current provider configuration, or null before the first successful load. */
+  config: Ref<ProviderOverridesSnapshot | null>;
+  /** Whether provider configuration is currently loading. */
+  isLoading: Ref<boolean>;
+  /** Whether the latest configuration load failed. */
+  hasError: Ref<boolean>;
+  /** Reloads provider configuration and session-scoped overrides. */
+  refreshConfig: () => Promise<void>;
+  /** Resets one provider to its environment-owned defaults. */
+  resetProvider: (provider: ConfigSectionKey) => Promise<void>;
+  /** Persists one provider configuration value. */
+  patchConfig: (
+    provider: string,
+    path: string,
+    value: unknown,
+  ) => Promise<void>;
+  /** Toggles a provider and returns its persistence request when configured. */
+  toggleProviderEnabled: (provider: ProviderKey) => Promise<void> | undefined;
+  /** Toggles one endpoint owned by a provider. */
+  toggleEndpoint: (provider: ProviderKey, name: string) => void;
+  /** Clamps and persists an endpoint's requested result count. */
+  updateEndpointResults: (
+    provider: ProviderKey,
+    name: string,
+    rawValue: string,
+    maxResults?: number,
+  ) => void;
+  /** Saves a provider API key and reports whether the update succeeded. */
+  updateApiKey: (provider: ProviderKey, apiKey: string) => Promise<boolean>;
+}
 
 let sessionOverrides: Record<string, Record<string, unknown>> = {};
 
@@ -42,7 +78,20 @@ function mergeSessionOverrides(
     ] as unknown as Record<string, unknown> | undefined;
     if (!target) continue;
     for (const [key, val] of Object.entries(values)) {
-      if (key in target) target[key] = val;
+      if (!(key in target)) continue;
+      // A blank Obsidian URL is not a meaningful override: retain the
+      // server-provided default. Custom local/remote URLs still win.
+      if (
+        provider === 'obsidian' &&
+        key === 'baseUrl' &&
+        typeof val === 'string' &&
+        !val.trim() &&
+        typeof target.baseUrl === 'string' &&
+        target.baseUrl.trim()
+      ) {
+        continue;
+      }
+      target[key] = val;
     }
   }
   return result;
@@ -52,7 +101,7 @@ function saveSessionOverrides(patch: Record<string, Record<string, unknown>>) {
   for (const [provider, values] of Object.entries(patch)) {
     if (!sessionOverrides[provider]) sessionOverrides[provider] = {};
     for (const [key, val] of Object.entries(values)) {
-      if (key === 'apiKey') continue;
+      if (key === 'apiKey' || key === 'caCertificate') continue;
       sessionOverrides[provider][key] = val;
     }
   }
@@ -93,6 +142,14 @@ function applyFrontendDefaults(
       ...snapshot.eodhd,
       enabled: snapshot.eodhd?.enabled ?? false,
     },
+    obsidian: {
+      enabled: snapshot.obsidian?.enabled ?? false,
+      baseUrl: snapshot.obsidian?.baseUrl ?? '',
+      apiKey: snapshot.obsidian?.apiKey,
+      caCertificate: snapshot.obsidian?.caCertificate,
+      vaultFolder: snapshot.obsidian?.vaultFolder ?? 'tripleF',
+      requestTimeoutMs: snapshot.obsidian?.requestTimeoutMs ?? 5000,
+    },
     sources: {
       preferred: snapshot.sources?.preferred ?? [],
       blocked: snapshot.sources?.blocked ?? [],
@@ -105,14 +162,14 @@ function applyFrontendDefaults(
   };
 }
 
-export function useSettingsConfig() {
+export function useSettingsConfig(): SettingsConfigSurface {
   const toast = useToast();
 
   const config = ref<ProviderOverridesSnapshot | null>(null);
   const isLoading = ref(true);
   const hasError = ref(false);
 
-  async function refreshConfig() {
+  async function refreshConfig(): Promise<void> {
     isLoading.value = true;
     hasError.value = false;
     try {
@@ -141,7 +198,7 @@ export function useSettingsConfig() {
    * the server to drop its global overrides and refreshes from the masked
    * config it returns.
    */
-  async function resetProvider(provider: ConfigSectionKey) {
+  async function resetProvider(provider: ConfigSectionKey): Promise<void> {
     clearSessionOverrides(provider);
     await persistSessionOverrides();
     try {
@@ -156,7 +213,11 @@ export function useSettingsConfig() {
     await refreshConfig();
   }
 
-  async function patchConfig(provider: string, path: string, value: unknown) {
+  async function patchConfig(
+    provider: string,
+    path: string,
+    value: unknown,
+  ): Promise<void> {
     const patch = { [provider]: { [path]: value } };
     saveSessionOverrides(patch);
     await Promise.all([
@@ -196,18 +257,16 @@ export function useSettingsConfig() {
     }
   }
 
-  const OTHER_SEARCH_ENGINE: Partial<Record<ProviderKey, ProviderKey>> = {
-    serper: 'brightData',
-    brightData: 'serper',
-  };
-
   /**
    * Search engines that share the same underlying Google index. Enabling the
    * second one while the first is already on is allowed but likely redundant
    * (and double the cost) — warn the user, who can still keep both and assign
    * specific tools to each engine.
    */
-  function warnOnBothEnginesEnabled(provider: ProviderKey, next: boolean) {
+  function warnOnBothEnginesEnabled(
+    provider: ProviderKey,
+    next: boolean,
+  ): void {
     if (!next) return;
     const other = OTHER_SEARCH_ENGINE[provider];
     if (!other) return;
@@ -220,18 +279,21 @@ export function useSettingsConfig() {
     }
   }
 
-  function toggleProviderEnabled(provider: ProviderKey) {
+  function toggleProviderEnabled(
+    provider: ProviderKey,
+  ): Promise<void> | undefined {
     if (!config.value) return;
     const providerConfig = config.value[provider] as ProviderConfig & {
       enabled: boolean;
     };
     const next = !providerConfig.enabled;
     providerConfig.enabled = next;
-    patchConfig(provider, 'enabled', next);
+    const saving = patchConfig(provider, 'enabled', next);
     warnOnBothEnginesEnabled(provider, next);
+    return saving;
   }
 
-  function toggleEndpoint(provider: ProviderKey, name: string) {
+  function toggleEndpoint(provider: ProviderKey, name: string): void {
     if (!config.value) return;
     const providerConfig = config.value[provider] as Record<string, unknown>;
     const endpoint = providerConfig[name] as { enabled: boolean } | undefined;
@@ -246,7 +308,7 @@ export function useSettingsConfig() {
     name: string,
     rawValue: string,
     maxResults = 200,
-  ) {
+  ): void {
     if (!config.value) return;
     const providerConfig = config.value[provider] as Record<string, unknown>;
     const endpoint = providerConfig[name] as

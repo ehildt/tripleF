@@ -5,13 +5,10 @@ export {
   DEFAULT_SHOW_CACHE_TTL_MS,
   OLLAMA_API_CONFIG,
   OLLAMA_CLOUD_HOST,
-} from './ollama-api.constants.ts';
+} from './ollama-api.constant.ts';
 export type {
   ModelCatalogEntry,
   ModelOrigin,
-  OllamaApiConfig,
-  OllamaApiConfigFactory,
-  OllamaApiModuleProps,
   OllamaConnection,
   OllamaModelsCatalog,
   OllamaProvider,
@@ -19,5 +16,6 @@ export type {
   TaggedModel,
 } from './ollama-api.model.ts';
 export { OllamaApiModule } from './ollama-api.module.ts';
+export type { OllamaApiConfig, OllamaApiConfigFactory, OllamaApiModuleProps } from './ollama-api.module.types.ts';
 export { OllamaApiConfigSchema } from './ollama-api.schema.ts';
 export { OllamaApiService } from './ollama-api.service.ts';

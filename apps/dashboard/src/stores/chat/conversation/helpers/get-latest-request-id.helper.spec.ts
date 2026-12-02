@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Exchange } from '../conversation.model';
-import { createConversation } from './create-conversation.helper';
+import { createConversation } from '../factories/create-conversation.factory';
 import { getLatestRequestId } from './get-latest-request-id.helper';
 
 function makeExchange(requestId?: string): Exchange {

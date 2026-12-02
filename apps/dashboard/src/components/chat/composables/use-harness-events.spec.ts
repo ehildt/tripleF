@@ -571,6 +571,34 @@ describe('useHarnessEvents', () => {
     );
   });
 
+  it('persists and clears the working note without changing autonomy', () => {
+    const harnessEvents = useHarnessEvents();
+    const conversation = useConversationStore().conversations[0];
+    useConversationStore().patchConversation(conversation.id, {
+      obsidianAutoSave: true,
+    });
+
+    harnessEvents.handleHarnessEvent(
+      'harness',
+      envelope('harness:obsidian-working-note', {
+        conversationId: conversation.conversationId,
+        path: 'tripleF/Design.md',
+      }),
+    );
+    expect(conversation.obsidianWorkingNotePath).toBe('tripleF/Design.md');
+    expect(conversation.obsidianAutoSave).toBe(true);
+
+    harnessEvents.handleHarnessEvent(
+      'harness',
+      envelope('harness:obsidian-working-note', {
+        conversationId: conversation.conversationId,
+        path: null,
+      }),
+    );
+    expect(conversation.obsidianWorkingNotePath).toBeUndefined();
+    expect(conversation.obsidianAutoSave).toBe(true);
+  });
+
   it('ignores envelopes without a request id or a known type', () => {
     const harnessEvents = useHarnessEvents();
     const conversationStore = useConversationStore();

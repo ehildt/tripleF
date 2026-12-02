@@ -22,11 +22,9 @@ import { MemorySynopsesService } from '../../../memory-client/services/memory-sy
 import { buildProviderOptions } from '../../../ollama/helpers/provider-options.helper.js';
 import { InterpretActionService } from '../../actions/interpret.action.js';
 import type { InterpretResult } from '../../actions/interpret.action.types.js';
+import { HARNESS_EVENT_TYPES } from '../../constants/harness-event-types.constant.js';
+import { emitHarnessEvent } from '../../emitters/emit-harness-event.emitter.js';
 import { splitCognitionProfile } from '../../helpers/cognition/split-cognition-profile.helper.js';
-import {
-  emitHarnessEvent,
-  HARNESS_EVENT_TYPES,
-} from '../../helpers/emit-harness-event.helper.js';
 import {
   HARNESS_ACTIVITY_KEYS,
   resolveHarnessActivityLanguage,
@@ -98,8 +96,8 @@ export class InterpretStepService implements StepHandler {
       );
       if (resolved) {
         intent = resolved.intent;
-        inputTokens += resolved.inputTokens ?? 0;
-        outputTokens += resolved.outputTokens ?? 0;
+        inputTokens = (inputTokens ?? 0) + (resolved.inputTokens ?? 0);
+        outputTokens = (outputTokens ?? 0) + (resolved.outputTokens ?? 0);
       }
     }
 
@@ -111,7 +109,7 @@ export class InterpretStepService implements StepHandler {
       intent.clarificationQuestion = await this.localizeClarificationQuestion(
         ctx,
         intent.clarificationQuestion,
-        intent.language,
+        intent.language ?? undefined,
       );
     }
 
@@ -160,10 +158,7 @@ export class InterpretStepService implements StepHandler {
     ctx: HarnessContext,
     firstPass: IntentResult,
     personaName?: string,
-  ): Promise<
-    | { intent: IntentResult; inputTokens?: number; outputTokens?: number }
-    | undefined
-  > {
+  ): Promise<InterpretResult | undefined> {
     const memoryPartition = ctx.memoryPartition ?? ctx.sessionId;
     if (!memoryPartition) return undefined;
 
