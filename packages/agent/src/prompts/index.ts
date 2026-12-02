@@ -18,6 +18,8 @@ export * from './harness/interpret/classify-transcript.prompt.js';
 export * from './harness/interpret/cognition-profile-section.prompt.js';
 export * from './harness/interpret/memory-probe-section.prompt.js';
 export * from './harness/interpret/synopsis-probe-section.prompt.js';
+export * from './harness/obsidian-curation.prompt.js';
+export * from './harness/obsidian-curation.prompt.types.js';
 export * from './harness/respond/correction-prompt.prompt.js';
 export * from './harness/structured-json-prompt.constant.js';
 export * from './harness/variant-instructions.registry.js';

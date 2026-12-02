@@ -1,0 +1,221 @@
+import { Test } from '@nestjs/testing';
+import type { IntentResult } from '@triplef/agent/schemas';
+import { describe, expect, it, vi } from 'vitest';
+
+import { ExecuteWorkflowService } from './execute-workflow.service.js';
+import type { HarnessContext } from './harness-context.type.js';
+import { ImagePlanExecutionService } from './image-plan-execution.service.js';
+import type { ImagePlanPreparation } from './image-plan-execution.service.types.js';
+import { ObsidianCurationService } from './obsidian-curation.service.js';
+import { ResearchExecutionService } from './research-execution.service.js';
+
+function createIntent(): IntentResult {
+  return {
+    template: 'article',
+    prompt: 'default',
+    tools: ['serperWebSearch'],
+    getDate: true,
+    imageCount: 0,
+    videoCount: 0,
+    reasoning: '',
+    contextSummary: '',
+    needsClarification: false,
+    language: 'en',
+    contentLanguages: [],
+    contentCreator: '',
+    plan: {},
+  };
+}
+
+function createContext(): HarnessContext {
+  return {
+    requestId: 'req-1',
+    job: {
+      data: { meta: [], filters: {} },
+    } as unknown as HarnessContext['job'],
+    filters: {},
+    model: 'model',
+    request: {
+      messages: [],
+      options: { num_ctx: 4096 },
+      stream: false,
+      model: 'model',
+      keep_alive: '5m',
+      think: undefined,
+    },
+    processedMeta: [{ name: 'original.png', type: 'image/png', hash: 'abc' }],
+    buffers: [Buffer.from('original')],
+    stream: false,
+    hasNewImages: true,
+    abortSignal: new AbortController().signal,
+    steps: new Map(),
+    outputs: { toolResults: [] },
+    done: false,
+  };
+}
+
+describe('ExecuteWorkflowService', () => {
+  async function createService() {
+    const module = await Test.createTestingModule({
+      providers: [
+        ExecuteWorkflowService,
+        {
+          provide: ImagePlanExecutionService,
+          useValue: {
+            prepareImages: vi.fn(),
+            generateRequestedVariants: vi.fn(),
+          },
+        },
+        {
+          provide: ResearchExecutionService,
+          useValue: { executeResearch: vi.fn() },
+        },
+        {
+          provide: ObsidianCurationService,
+          useValue: { curateVault: vi.fn() },
+        },
+      ],
+    }).compile();
+    return {
+      service: module.get(ExecuteWorkflowService),
+      images: module.get(ImagePlanExecutionService),
+      research: module.get(ResearchExecutionService),
+      curation: module.get(ObsidianCurationService),
+    };
+  }
+
+  it('sequences the domain services and composes their complete output', async () => {
+    const { service, images, research, curation } = await createService();
+    const ctx = createContext();
+    const intent = createIntent();
+    const preparation: ImagePlanPreparation = {
+      buffers: ctx.buffers,
+      processedMeta: ctx.processedMeta,
+      availableVariants: ['grayscale'],
+      requestedVariants: [],
+    };
+    const researchResults = [
+      { toolName: 'serperWebSearch', result: { results: [] } },
+    ];
+    const curationResults = [
+      { toolName: 'obsidianCreateNote', result: { created: true } },
+    ];
+    vi.mocked(images.prepareImages).mockResolvedValue(preparation);
+    vi.mocked(research.executeResearch).mockResolvedValue({
+      toolResults: researchResults,
+      toolRequestedVariants: ['grayscale'],
+      inputTokens: 10,
+      outputTokens: 5,
+    });
+    vi.mocked(curation.curateVault).mockResolvedValue({
+      toolResults: curationResults,
+      inputTokens: 7,
+      outputTokens: 3,
+      clarification: 'Which note?',
+      workingNotePath: 'tripleF/Note.md',
+    });
+    vi.mocked(images.generateRequestedVariants).mockResolvedValue({
+      buffers: [...ctx.buffers, Buffer.from('grayscale')],
+      processedMeta: [
+        ...ctx.processedMeta,
+        {
+          name: 'grayscale.png',
+          type: 'image/png',
+          hash: 'gray',
+          variant: 'grayscale',
+        },
+      ],
+    });
+    const onToolEvent = vi.fn();
+    const onChartData = vi.fn();
+
+    const result = await service.execute({
+      ctx,
+      intent,
+      onToolEvent,
+      onChartData,
+    });
+
+    expect(images.prepareImages).toHaveBeenCalledWith({ ctx, intent });
+    expect(research.executeResearch).toHaveBeenCalledWith({
+      ctx,
+      intent,
+      images: preparation,
+      onToolEvent,
+      onChartData,
+    });
+    expect(curation.curateVault).toHaveBeenCalledWith({
+      ctx,
+      intent,
+      researchResults,
+      onToolEvent,
+    });
+    expect(images.generateRequestedVariants).toHaveBeenCalledWith({
+      ctx,
+      preparation,
+      toolRequestedVariants: ['grayscale'],
+    });
+    expect(
+      vi.mocked(images.prepareImages).mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      vi.mocked(research.executeResearch).mock.invocationCallOrder[0],
+    );
+    expect(
+      vi.mocked(research.executeResearch).mock.invocationCallOrder[0],
+    ).toBeLessThan(vi.mocked(curation.curateVault).mock.invocationCallOrder[0]);
+    expect(
+      vi.mocked(curation.curateVault).mock.invocationCallOrder[0],
+    ).toBeLessThan(
+      vi.mocked(images.generateRequestedVariants).mock.invocationCallOrder[0],
+    );
+    expect(result).toEqual({
+      buffers: [Buffer.from('original'), Buffer.from('grayscale')],
+      processedMeta: [
+        { name: 'original.png', type: 'image/png', hash: 'abc' },
+        {
+          name: 'grayscale.png',
+          type: 'image/png',
+          hash: 'gray',
+          variant: 'grayscale',
+        },
+      ],
+      toolResults: [...researchResults, ...curationResults],
+      inputTokens: 17,
+      outputTokens: 8,
+      obsidianWorkingNotePath: 'tripleF/Note.md',
+      obsidianClarification: 'Which note?',
+    });
+  });
+
+  it('omits token usage when no model call reported usage', async () => {
+    const { service, images, research, curation } = await createService();
+    const ctx = createContext();
+    const preparation: ImagePlanPreparation = {
+      buffers: [],
+      processedMeta: [],
+      availableVariants: [],
+      requestedVariants: [],
+    };
+    vi.mocked(images.prepareImages).mockResolvedValue(preparation);
+    vi.mocked(research.executeResearch).mockResolvedValue({
+      toolResults: [],
+      toolRequestedVariants: [],
+      inputTokens: 0,
+      outputTokens: 0,
+    });
+    vi.mocked(curation.curateVault).mockResolvedValue({
+      toolResults: [],
+      inputTokens: 0,
+      outputTokens: 0,
+    });
+    vi.mocked(images.generateRequestedVariants).mockResolvedValue({
+      buffers: [],
+      processedMeta: [],
+    });
+
+    const result = await service.execute({ ctx, intent: createIntent() });
+
+    expect(result.inputTokens).toBeUndefined();
+    expect(result.outputTokens).toBeUndefined();
+  });
+});

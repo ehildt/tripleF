@@ -15,6 +15,13 @@ export function buildQueryParams(options: FormQueryOptions): URLSearchParams {
   params.append('event', options.event.trim());
   if (options.numCtx) params.append('numCtx', options.numCtx);
   if (options.think) params.append('think', options.think);
+  params.append(
+    'obsidianAutoSave',
+    options.obsidianAutoSave ? 'true' : 'false',
+  );
+  if (options.obsidianWorkingNotePath) {
+    params.append('obsidianWorkingNotePath', options.obsidianWorkingNotePath);
+  }
   if (options.hasNewImages !== undefined)
     params.append('hasNewImages', options.hasNewImages ? 'true' : 'false');
   if (options.conversationMetadata)

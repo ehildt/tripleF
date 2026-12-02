@@ -4,10 +4,8 @@ import { SocketIOService } from '@triplef/socketio';
 import { MemoryEncyclopediaService } from '../../../memory-client/services/memory-encyclopedia.service.js';
 import { SanitizeActionService } from '../../actions/sanitize.action.js';
 import type { SanitizeResult } from '../../actions/sanitize.action.types.js';
-import {
-  emitHarnessEvent,
-  HARNESS_EVENT_TYPES,
-} from '../../helpers/emit-harness-event.helper.js';
+import { HARNESS_EVENT_TYPES } from '../../constants/harness-event-types.constant.js';
+import { emitHarnessEvent } from '../../emitters/emit-harness-event.emitter.js';
 import {
   HARNESS_ACTIVITY_KEYS,
   resolveHarnessActivityLanguage,
@@ -53,33 +51,7 @@ export class SanitizeStepService implements StepHandler {
     // Index uploaded documents into the encyclopedia (pure knowledge) —
     // fire-and-forget, independent of whether a web search ran this turn.
     if (ctx.documentSections?.length) {
-      void this.memoryEncyclopedia
-        .indexEncyclopediaDocuments({
-          documents: ctx.documentSections.map(mapDocumentSection),
-          partitionScope: ctx.memoryPartition ?? ctx.sessionId ?? 'global',
-        })
-        .then((outcome) => {
-          if (!outcome) return;
-          if (outcome.rejectedDocs?.length) {
-            this.logger.warn(
-              {
-                requestId: ctx.requestId,
-                step: 'sanitize',
-                rejectedDocs: outcome.rejectedDocs,
-              },
-              'encyclopedia index dropped oversized/empty uploads',
-            );
-          }
-          this.logger.log(
-            {
-              requestId: ctx.requestId,
-              step: 'sanitize',
-              storedDocs: outcome.storedDocs,
-              reusedDocs: outcome.reusedDocs,
-            },
-            'encyclopedia documents indexed',
-          );
-        });
+      void this.indexDocuments(ctx);
     }
 
     const status = this.resolveSanitizeStatus(ctx);
@@ -117,6 +89,34 @@ export class SanitizeStepService implements StepHandler {
           .map((v) => v.videoUrl),
       },
       'results sanitized',
+    );
+  }
+
+  private async indexDocuments(ctx: HarnessContext): Promise<void> {
+    if (!ctx.documentSections?.length) return;
+    const outcome = await this.memoryEncyclopedia.indexEncyclopediaDocuments({
+      documents: ctx.documentSections.map(mapDocumentSection),
+      partitionScope: ctx.memoryPartition ?? ctx.sessionId ?? 'global',
+    });
+    if (!outcome) return;
+    if (outcome.rejectedDocs?.length) {
+      this.logger.warn(
+        {
+          requestId: ctx.requestId,
+          step: 'sanitize',
+          rejectedDocs: outcome.rejectedDocs,
+        },
+        'encyclopedia index dropped oversized/empty uploads',
+      );
+    }
+    this.logger.log(
+      {
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        storedDocs: outcome.storedDocs,
+        reusedDocs: outcome.reusedDocs,
+      },
+      'encyclopedia documents indexed',
     );
   }
 

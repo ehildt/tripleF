@@ -12,6 +12,14 @@ import { buildFilenames } from '../build-filenames.helper.js';
 import type { HistorySelection } from '../respond/build-execution-messages.helper.js';
 import { selectStepHistory } from '../select-step-history.helper.js';
 
+/** Messages and history accounting produced for the execute model call. */
+interface ExecuteMessagesResult {
+  /** System prompt followed by the selected conversation messages. */
+  messages: InputMessage[];
+  /** Counts describing how much raw history survived selection. */
+  historySelection: HistorySelection;
+}
+
 /** Describe the resized image attachments in the execute system prompt. */
 function buildImageInventory(
   buffers: Buffer[],
@@ -32,7 +40,7 @@ function buildImageInventory(
 function buildConversationMessages(
   ctx: HarnessContext,
   buffers: Buffer[],
-): { messages: InputMessage[]; historySelection: HistorySelection } {
+): ExecuteMessagesResult {
   const fullConversation = ctx.request.messages.filter(
     (m) => m.role !== 'system',
   );
@@ -85,7 +93,8 @@ export function buildExecuteMessages(
   buffers: Buffer[],
   meta: FastifyMultipartMeta[],
   availableVariants: VariantName[],
-): { messages: InputMessage[]; historySelection: HistorySelection } {
+  intent: HarnessContext['outputs']['intent'] = ctx.outputs.intent,
+): ExecuteMessagesResult {
   const baseSystem = ctx.request.messages
     .filter((m) => m.role === 'system')
     .map((m) => m.content)
@@ -95,16 +104,16 @@ export function buildExecuteMessages(
     buffers.length > 0
       ? buildImageExecutePrompt(
           availableVariants,
-          ctx.outputs.intent?.language ?? undefined,
-          ctx.outputs.intent?.tools ?? [],
+          intent?.language ?? undefined,
+          intent?.tools ?? [],
         )
-      : buildToolExecutePrompt(ctx.outputs.intent);
+      : buildToolExecutePrompt(intent);
 
   const imageInventory = buildImageInventory(buffers, meta);
 
   // Downstream steps see the query-focused context summary the interpret step
   // derived, not the full transcript.
-  const contextSummary = ctx.outputs.intent?.contextSummary?.trim();
+  const contextSummary = intent?.contextSummary?.trim();
   const contextSection = contextSummary
     ? buildContextSummarySection(contextSummary)
     : '';

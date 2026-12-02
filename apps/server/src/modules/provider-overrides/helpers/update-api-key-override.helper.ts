@@ -7,7 +7,7 @@ import { isMaskedApiKey } from '@triplef/helpers/mask-api-key';
  * override record in place.
  */
 export function updateApiKeyOverride(
-  overrides: Record<string, any>,
+  overrides: Record<string, Record<string, unknown>>,
   provider: string,
   value: unknown,
 ): void {

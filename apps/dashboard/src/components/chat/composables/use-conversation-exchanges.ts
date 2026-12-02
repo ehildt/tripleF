@@ -32,28 +32,23 @@ export function useConversationExchanges(): ConversationExchanges {
   const catalog = useConversationCatalog();
   const persistence = useConversationPersistence();
 
-  function write(
+  async function write(
     conversationStoreId: string,
     mutation: (conversation: Conversation) => boolean,
   ): Promise<void> {
-    const apply = (conversation: Conversation) => {
-      if (!mutation(conversation)) return Promise.resolve();
-      return persistence.persistConversation(conversation);
-    };
     const current = conversationStore.getConversation(conversationStoreId);
-    if (current?.loaded) return apply(current);
-    return catalog
-      .loadConversationForWrite(conversationStoreId)
-      .then((conversation) => {
-        if (conversation) return apply(conversation);
-      });
+    const conversation = current?.loaded
+      ? current
+      : await catalog.loadConversationForWrite(conversationStoreId);
+    if (!conversation || !mutation(conversation)) return;
+    await persistence.persistConversation(conversation);
   }
 
-  function addExchange(
+  async function addExchange(
     conversationStoreId: string,
     exchange: Omit<Exchange, 'timestamp' | 'id'>,
   ): Promise<Exchange | undefined> {
-    const apply = () => {
+    const apply = async (): Promise<Exchange | undefined> => {
       const added = conversationStore.addExchange(
         conversationStoreId,
         exchange,
@@ -61,17 +56,15 @@ export function useConversationExchanges(): ConversationExchanges {
       );
       const conversation =
         conversationStore.getConversation(conversationStoreId);
-      if (!conversation) return Promise.resolve(added);
-      return persistence.persistConversation(conversation).then(() => added);
+      if (conversation) await persistence.persistConversation(conversation);
+      return added;
     };
     const current = conversationStore.getConversation(conversationStoreId);
     if (current?.loaded) return apply();
-    return catalog
-      .loadConversationForWrite(conversationStoreId)
-      .then((conversation) => {
-        if (conversation) return apply();
-        return undefined;
-      });
+    const conversation =
+      await catalog.loadConversationForWrite(conversationStoreId);
+    if (!conversation) return undefined;
+    return apply();
   }
 
   function deleteExchangeAndPrune(

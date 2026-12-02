@@ -23,7 +23,7 @@ export function createEodhdNews(deps: ToolDependencies) {
         const articles = await client.news(ticker, limit ?? 10);
         return {
           results: articles.map((a) =>
-            mapEodhdNewsToResult(a, cfg.news.snippetChars),
+            mapEodhdNewsToResult(a, cfg.news.snippetChars ?? 0),
           ),
         };
       } catch (err) {

@@ -22,6 +22,7 @@
 - [1.6. Memory Cognition](1.6-memory-cognition.md)
 - [1.7. The Memory App](1.7-memory-app.md)
 - [1.8. Runtime Configuration & System Variables](1.8-runtime-configuration.md)
+- [1.9. Obsidian Integration & Real-Vault Runbook](1.9-obsidian.md)
 
 ### Dashboard
 

@@ -1,8 +1,8 @@
 import { Test } from '@nestjs/testing';
 
-import { OLLAMA_API_CONFIG } from './ollama-api.constants.ts';
-import { OllamaApiConfig } from './ollama-api.model.ts';
+import { OLLAMA_API_CONFIG } from './ollama-api.constant.ts';
 import { OllamaApiModule } from './ollama-api.module.ts';
+import type { OllamaApiConfig } from './ollama-api.module.types.ts';
 import { OllamaApiService } from './ollama-api.service.ts';
 
 describe('OllamaApiModule', () => {

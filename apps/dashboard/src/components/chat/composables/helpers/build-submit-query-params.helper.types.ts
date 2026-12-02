@@ -21,6 +21,10 @@ export interface BuildSubmitQueryParamsOptions {
   numCtx?: string;
   /** Conversation think level; defaults to 'medium'. */
   think?: string;
+  /** Per-conversation autonomous Obsidian permission; defaults to false. */
+  obsidianAutoSave?: boolean;
+  /** Explicit working-note binding, if any. */
+  obsidianWorkingNotePath?: string;
   /** Whether the request carries newly uploaded images. */
   hasNewImages: boolean;
   /** Conversation metadata (images/documents/merge) carried with the request. */

@@ -104,12 +104,17 @@ describe('SocketIOModule', () => {
       expect(mockService.io).toBeDefined();
     });
 
-    it('should detect Fastify adapter and call register', async () => {
+    it('should detect Fastify and attach directly to its HTTP server with shutdown hooks', async () => {
       const mockService = {
         config: mockConfig,
         io: null as any,
+        close: vi.fn(),
       };
-
+      const fastifyInstance = {
+        register: vi.fn(),
+        addHook: vi.fn(),
+      };
+      const httpServer = { on: vi.fn() };
       const mockApp = {
         get: vi.fn().mockImplementation((token) => {
           if (token === SocketIOService) {
@@ -118,26 +123,41 @@ describe('SocketIOModule', () => {
           return null;
         }),
         getHttpAdapter: vi.fn().mockReturnValue({
-          getInstance: vi.fn().mockReturnValue({ register: vi.fn(), io: {} }),
+          getInstance: vi.fn().mockReturnValue(fastifyInstance),
         }),
+        getHttpServer: vi.fn().mockReturnValue(httpServer),
         register: vi.fn().mockResolvedValue(undefined),
       };
-
-      vi.stubGlobal('fastify-socket.io', {
-        default: vi.fn(),
-      });
 
       await SocketIOModule.attach(mockApp as any);
 
       expect(mockService.io).toBeDefined();
+      expect(mockApp.getHttpServer).toHaveBeenCalledTimes(1);
+      expect(mockApp.register).not.toHaveBeenCalled();
+      expect(fastifyInstance.addHook).toHaveBeenCalledWith('preClose', expect.any(Function));
+      expect(fastifyInstance.addHook).toHaveBeenCalledWith('onClose', expect.any(Function));
+
+      const preClose = fastifyInstance.addHook.mock.calls.find(([name]) => name === 'preClose')?.[1];
+      const onClose = fastifyInstance.addHook.mock.calls.find(([name]) => name === 'onClose')?.[1];
+      const disconnectSockets = vi.fn();
+      mockService.io = { local: { disconnectSockets } };
+      const preCloseDone = vi.fn();
+      const onCloseDone = vi.fn();
+
+      preClose(preCloseDone);
+      onClose(fastifyInstance, onCloseDone);
+
+      expect(disconnectSockets).toHaveBeenCalledWith(true);
+      expect(preCloseDone).toHaveBeenCalledTimes(1);
+      expect(mockService.close).toHaveBeenCalledWith(onCloseDone);
     });
 
-    it('should use explicit fsio when passed', async () => {
+    it('should use an explicit custom adapter when neither Fastify nor Express is detected', async () => {
       const mockService = {
         config: mockConfig,
         io: null as any,
       };
-
+      const customInstance = { io: {} };
       const mockApp = {
         get: vi.fn().mockImplementation((token) => {
           if (token === SocketIOService) {
@@ -146,21 +166,20 @@ describe('SocketIOModule', () => {
           return null;
         }),
         getHttpAdapter: vi.fn().mockReturnValue({
-          getInstance: vi.fn().mockReturnValue({ register: vi.fn(), io: {} }),
+          getInstance: vi.fn().mockReturnValue(customInstance),
         }),
-        register: vi.fn().mockImplementation(async () => {
-          mockService.io = {} as any;
-        }),
+        register: vi.fn().mockResolvedValue(undefined),
       };
 
-      const mockFsio = vi.fn();
+      const customAdapter = vi.fn();
 
-      await SocketIOModule.attach(mockApp as any, mockFsio);
+      await SocketIOModule.attach(mockApp as any, customAdapter);
 
-      expect(mockService.io).toBeDefined();
+      expect(mockApp.register).toHaveBeenCalledWith(customAdapter, mockConfig.opts);
+      expect(mockService.io).toBe(customInstance.io);
     });
 
-    it('should throw error when no adapter detected and no fsio provided', async () => {
+    it('should throw error when no adapter detected and no custom adapter is provided', async () => {
       const mockApp = {
         get: vi.fn().mockImplementation((token) => {
           if (token === SocketIOService) {

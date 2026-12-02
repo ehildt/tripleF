@@ -1,6 +1,21 @@
 /**
- * Article-like context entry. `lang` starts unset and is filled later by
- * language tagging (see sanitize step) — upstream result payloads carry no
- * language flag except the dedicated YouTube search.
+ * Article-like context entry normalized from supported tool payloads. `lang`
+ * starts unset and is filled later by language tagging in the sanitize step;
+ * upstream results carry no language flag except dedicated YouTube search.
  */
-export type ExtractedArticle = Record<string, unknown> & { lang?: string };
+export interface ExtractedArticle {
+  /** Article or result title supplied by the tool. */
+  title?: string;
+  /** Short excerpt or summary used as model-facing context. */
+  snippet?: string;
+  /** Canonical source URL when the tool provides one. */
+  url?: string;
+  /** Publisher or source display name. */
+  sourceName?: string;
+  /** Publication date in the upstream tool's representation. */
+  date?: string;
+  /** Preview image associated with the article. */
+  imageUrl?: string;
+  /** Language tag assigned during sanitization or supplied by YouTube search. */
+  lang?: string;
+}

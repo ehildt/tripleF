@@ -110,6 +110,20 @@ export function CacheReturnValue<T = unknown>(
       instanceCache.set(key, { value, timestamp: Date.now(), refreshPromise } as CacheEntry<unknown>);
     };
 
+    const settleRefresh = async (
+      instance: object,
+      key: string,
+      staleValue: unknown,
+      refreshPromise: Promise<unknown>,
+    ): Promise<void> => {
+      try {
+        const freshValue = await refreshPromise;
+        setCache(instance, key, freshValue);
+      } catch {
+        setCache(instance, key, staleValue);
+      }
+    };
+
     if (descriptor?.get) {
       const originalGet = descriptor.get;
       descriptor.get = function (): unknown {
@@ -135,13 +149,7 @@ export function CacheReturnValue<T = unknown>(
 
         setCache(this, key, staleValue, refreshPromise);
 
-        refreshPromise
-          .then((freshValue) => {
-            setCache(this, key, freshValue);
-          })
-          .catch(() => {
-            setCache(this, key, staleValue);
-          });
+        void settleRefresh(this, key, staleValue, refreshPromise);
 
         return staleValue;
       };
@@ -172,13 +180,7 @@ export function CacheReturnValue<T = unknown>(
 
         setCache(this, key, staleValue, refreshPromise);
 
-        refreshPromise
-          .then((freshValue) => {
-            setCache(this, key, freshValue);
-          })
-          .catch(() => {
-            setCache(this, key, staleValue);
-          });
+        void settleRefresh(this, key, staleValue, refreshPromise);
 
         return staleValue;
       };

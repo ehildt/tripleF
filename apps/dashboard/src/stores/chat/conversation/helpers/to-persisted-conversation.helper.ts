@@ -2,9 +2,9 @@ import { calcTotalContextPercentage } from '@/components/chat/shared/helpers/cal
 
 import type {
   Conversation,
-  Exchange,
   PersistedConversation,
 } from '../conversation.model';
+import { toPersistedExchange } from './to-persisted-exchange.helper';
 
 /**
  * Project an in-memory conversation into the shape stored on the server.
@@ -19,26 +19,6 @@ import type {
  * not. A JSON round-trip unwraps every level; all persisted fields are
  * JSON-safe (numbers/strings/booleans/plain objects).
  */
-/**
- * The server-owned wire spelling of an exchange: the assistant response
- * payload persists under `harnessData` / `harnessTemplate`, which the client
- * model names `responseData` / `responseTemplate`.
- */
-type PersistedExchange = Omit<Exchange, 'responseData' | 'responseTemplate'> & {
-  harnessData?: Exchange['responseData'];
-  harnessTemplate?: string;
-};
-
-/** Rename the client model fields onto the server-owned wire keys. */
-function toPersistedExchange(exchange: Exchange): PersistedExchange {
-  const { responseData, responseTemplate, ...rest } = exchange;
-  return {
-    ...rest,
-    harnessData: responseData,
-    harnessTemplate: responseTemplate,
-  };
-}
-
 export function toPersistedConversation(
   conversation: Conversation,
 ): PersistedConversation {
@@ -57,6 +37,8 @@ export function toPersistedConversation(
     event: conversation.event,
     roomId: conversation.roomId,
     stream: conversation.stream,
+    obsidianAutoSave: conversation.obsidianAutoSave,
+    obsidianWorkingNotePath: conversation.obsidianWorkingNotePath,
     subscriptions: conversation.subscriptions,
     type: conversation.type,
     task: conversation.task,

@@ -5,16 +5,16 @@ import { mapExchangeToMessage } from '@/stores/chat/conversation/helpers/map-exc
 
 let turndownPromise: Promise<TurndownService> | null = null;
 
+async function createTurndown(): Promise<TurndownService> {
+  const { default: Turndown } = await import('turndown');
+  return new Turndown({
+    headingStyle: 'atx',
+    codeBlockStyle: 'fenced',
+  });
+}
+
 function loadTurndown(): Promise<TurndownService> {
-  if (!turndownPromise) {
-    turndownPromise = import('turndown').then(
-      ({ default: TurndownService }) =>
-        new TurndownService({
-          headingStyle: 'atx',
-          codeBlockStyle: 'fenced',
-        }),
-    );
-  }
+  turndownPromise ??= createTurndown();
   return turndownPromise;
 }
 

@@ -68,7 +68,7 @@ export class EncyclopediaQueryService {
         Math.min(input.limit ?? DEFAULT_SEARCH_LIMIT, MAX_SEARCH_LIMIT),
         this.config.scoreThreshold,
       );
-      this.trackRetrieval(hits);
+      void this.trackRetrieval(hits);
       return hits.map(mapHitToSearchHit);
     } catch (error) {
       this.logger.warn(
@@ -85,13 +85,17 @@ export class EncyclopediaQueryService {
    * `heat_amount +1` / `heat_timestamp = now`. Never awaited, never breaks
    * recall — a failed heat write logs a warning and nothing else.
    */
-  private trackRetrieval(hits: readonly EncyclopediaChunkHit[]): void {
+  private async trackRetrieval(
+    hits: readonly EncyclopediaChunkHit[],
+  ): Promise<void> {
     if (!this.overrides.getHeatTrackingEnabled() || hits.length === 0) return;
-    void this.repository.incrementHeat(hits).catch((error) => {
+    try {
+      await this.repository.incrementHeat(hits);
+    } catch (error) {
       this.logger.warn(
         `Heat write failed: ${error instanceof Error ? error.message : String(error)}`,
       );
-    });
+    }
   }
 
   /**

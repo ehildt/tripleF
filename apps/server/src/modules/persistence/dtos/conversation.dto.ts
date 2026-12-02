@@ -206,6 +206,16 @@ class ConversationContentDto {
   @IsBoolean()
   stream?: boolean;
 
+  @ApiPropertyOptional({ example: false })
+  @IsOptional()
+  @IsBoolean()
+  obsidianAutoSave?: boolean;
+
+  @ApiPropertyOptional({ example: 'tripleF/Combat Design.md' })
+  @IsOptional()
+  @IsString()
+  obsidianWorkingNotePath?: string;
+
   @ApiPropertyOptional({ example: 'harness' })
   @IsOptional()
   @IsString()

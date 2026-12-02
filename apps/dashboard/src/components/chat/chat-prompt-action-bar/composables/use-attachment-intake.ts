@@ -50,21 +50,29 @@ export function useAttachmentIntake(): AttachmentIntake {
     file: File,
     currentHashes: Set<string>,
   ): Promise<void> {
-    const hash = await hashFile(file).catch((error: unknown) => {
+    let hash: string;
+    try {
+      hash = await hashFile(file);
+    } catch (error) {
       toast.debug(error instanceof Error ? error.message : String(error));
       toast.error(i18n.global.t('toast.failedReadFile', { name: file.name }));
-      return null;
-    });
+      return;
+    }
 
     if (!hash) return;
     if (currentHashes.has(hash)) return;
     currentHashes.add(hash);
 
-    const exists = await checkObjectExists(
-      scope.parentConversationId,
-      scope.conversationId,
-      hash,
-    ).catch(() => false);
+    let exists = false;
+    try {
+      exists = await checkObjectExists(
+        scope.parentConversationId,
+        scope.conversationId,
+        hash,
+      );
+    } catch {
+      // A failed storage check leaves the file pending for upload.
+    }
 
     if (exists)
       void images.setUploadedImages(scope.parentConversationId, [
@@ -85,19 +93,27 @@ export function useAttachmentIntake(): AttachmentIntake {
     file: File,
     currentHashes: Set<string>,
   ): Promise<void> {
-    const hash = await hashFile(file).catch((error: unknown) => {
+    let hash: string;
+    try {
+      hash = await hashFile(file);
+    } catch (error) {
       toast.debug(error instanceof Error ? error.message : String(error));
       toast.error(i18n.global.t('toast.failedReadFile', { name: file.name }));
-      return null;
-    });
+      return;
+    }
     if (!hash) return;
     currentHashes.add(hash);
 
-    const exists = await checkObjectExists(
-      scope.parentConversationId,
-      scope.conversationId,
-      hash,
-    ).catch(() => false);
+    let exists = false;
+    try {
+      exists = await checkObjectExists(
+        scope.parentConversationId,
+        scope.conversationId,
+        hash,
+      );
+    } catch {
+      // A failed storage check leaves the file pending for upload.
+    }
 
     if (exists)
       void documents.setUploadedDocuments(scope.parentConversationId, [

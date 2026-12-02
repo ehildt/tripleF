@@ -38,6 +38,12 @@ useAttachmentConversationSync();
   z-index: 50;
 }
 
+.chat__main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
 @media (min-width: 1024px) {
   .chat__left-toolbar {
     grid-column: span 2 / span 2;

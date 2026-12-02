@@ -1,99 +1,110 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
+import type { IntentResult } from '@triplef/agent/schemas';
 import { SocketIOService } from '@triplef/socketio';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ExecuteActionService } from '../../actions/execute.action.js';
-import { HarnessContext } from '../harness-context.type.js';
+import { ExecuteWorkflowService } from '../execute-workflow.service.js';
+import type { HarnessContext } from '../harness-context.type.js';
 
 import { ExecuteStepService } from './execute-step.service.js';
 
-function createContext(overrides?: Partial<HarnessContext>): HarnessContext {
+type ActivityEnvelope = {
+  type: string;
+  data: { key?: string };
+};
+
+function createIntent(tools: IntentResult['tools'] = []): IntentResult {
+  return {
+    template: 'text',
+    prompt: 'default',
+    tools,
+    getDate: true,
+    imageCount: 0,
+    videoCount: 0,
+    reasoning: '',
+    contextSummary: '',
+    needsClarification: false,
+    language: 'en',
+    contentLanguages: [],
+    contentCreator: '',
+    plan: {},
+  };
+}
+
+function createContext(): HarnessContext {
   return {
     requestId: 'req-1',
-    job: { name: 'req-1', data: { meta: [], filters: {} } } as any,
+    job: {
+      data: { meta: [], filters: {} },
+    } as unknown as HarnessContext['job'],
     filters: {},
     model: 'model',
-    request: { messages: [], options: {}, model: 'model', keep_alive: '5m' },
+    request: {
+      messages: [],
+      options: { num_ctx: 4096 },
+      stream: false,
+      model: 'model',
+      keep_alive: '5m',
+      think: undefined,
+    },
     processedMeta: [],
     buffers: [],
     stream: false,
+    hasNewImages: false,
+    abortSignal: new AbortController().signal,
     steps: new Map(),
     outputs: { toolResults: [] },
     done: false,
-    ...overrides,
-  } as any;
+  };
 }
 
 describe('ExecuteStepService', () => {
-  let service: ExecuteStepService;
-  let action: ExecuteActionService;
-  let io: SocketIOService;
-
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
+  async function createService() {
+    const module = await Test.createTestingModule({
       providers: [
         ExecuteStepService,
         {
-          provide: ExecuteActionService,
+          provide: ExecuteWorkflowService,
           useValue: { execute: vi.fn() },
         },
         {
           provide: SocketIOService,
-          useValue: {
-            emit: vi.fn(),
-            emitTo: vi.fn(),
-          },
+          useValue: { emit: vi.fn(), emitTo: vi.fn() },
         },
       ],
     }).compile();
+    return {
+      service: module.get(ExecuteStepService),
+      workflow: module.get(ExecuteWorkflowService),
+      io: module.get(SocketIOService),
+    };
+  }
 
-    service = module.get<ExecuteStepService>(ExecuteStepService);
-    action = module.get<ExecuteActionService>(ExecuteActionService);
-    io = module.get<SocketIOService>(SocketIOService);
-  });
-
-  it('should be defined', () => {
-    expect(service).toBeDefined();
-  });
-
-  it('updates context with processed images and tool results', async () => {
-    (action.execute as any).mockResolvedValue({
+  it('dispatches validated intent and updates context with workflow output', async () => {
+    const { service, workflow } = await createService();
+    vi.mocked(workflow.execute).mockResolvedValue({
       buffers: [Buffer.from('processed')],
       processedMeta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
       toolResults: [{ toolName: 'webSearch', result: { x: 1 } }],
       inputTokens: 20,
       outputTokens: 10,
     });
-
-    const ctx = createContext({
-      outputs: {
-        intent: {
-          template: 'describe',
-          prompt: 'default',
-          tools: [],
-          getDate: true,
-          imageCount: 0,
-          videoCount: 0,
-          reasoning: '',
-          contextSummary: '',
-          needsClarification: false,
-          language: 'en',
-          contentLanguages: [],
-          contentCreator: '',
-          plan: {},
-        },
-        toolResults: [],
-      },
-    });
+    const ctx = createContext();
+    const intent = createIntent();
+    ctx.outputs.intent = intent;
 
     await service.execute(ctx);
 
-    expect(ctx.buffers[0]).toEqual(Buffer.from('processed'));
-    expect(ctx.processedMeta[0]).toEqual({
-      name: 'test.png',
-      type: 'image/png',
-      hash: 'abc',
+    expect(workflow.execute).toHaveBeenCalledWith({
+      ctx,
+      intent,
+      onToolEvent: expect.any(Function),
+      onChartData: expect.any(Function),
     });
+    expect(ctx.buffers).toEqual([Buffer.from('processed')]);
+    expect(ctx.processedMeta).toEqual([
+      { name: 'test.png', type: 'image/png', hash: 'abc' },
+    ]);
     expect(ctx.outputs.toolResults).toEqual([
       { toolName: 'webSearch', result: { x: 1 } },
     ]);
@@ -102,44 +113,30 @@ describe('ExecuteStepService', () => {
   });
 
   it('plans neutrally and reviews completed memory work without claiming web activity', async () => {
-    (action.execute as any).mockImplementation(
-      async (_ctx, _abortSignal, onToolEvent) => {
-        onToolEvent({
-          name: 'memory-partition-recall',
-          category: 'memoryRecall',
-          status: 'start',
-        });
-        onToolEvent({
-          name: 'memory-partition-recall',
-          category: 'memoryRecall',
-          status: 'done',
-        });
-        return {
-          buffers: [],
-          processedMeta: [],
-          toolResults: [],
-        };
-      },
-    );
-    const ctx = createContext({
-      outputs: {
-        intent: {
-          template: 'text',
-          prompt: 'default',
-          tools: ['memory-partition-recall'],
-          language: 'en',
-          plan: {},
-        } as any,
-        toolResults: [],
-      },
+    const { service, workflow, io } = await createService();
+    vi.mocked(workflow.execute).mockImplementation(async ({ onToolEvent }) => {
+      onToolEvent?.({
+        name: 'memory-partition-recall',
+        category: 'memoryRecall',
+        status: 'start',
+      });
+      onToolEvent?.({
+        name: 'memory-partition-recall',
+        category: 'memoryRecall',
+        status: 'done',
+      });
+      return { buffers: [], processedMeta: [], toolResults: [] };
     });
+    const ctx = createContext();
+    ctx.outputs.intent = createIntent(['memory-partition-recall']);
 
     await service.execute(ctx);
 
-    const envelopes = (io.emit as any).mock.calls.map((call) => call[1]);
-    const activityKeys = envelopes
-      .filter((event) => event.type === 'harness:activity')
-      .map((event) => event.data.key);
+    const activityKeys = vi
+      .mocked(io.emit)
+      .mock.calls.map(([, envelope]) => envelope as unknown as ActivityEnvelope)
+      .filter((envelope) => envelope.type === 'harness:activity')
+      .map((envelope) => envelope.data.key);
     expect(activityKeys).toEqual([
       'activity.choosingAction',
       'activity.reviewingResults',
@@ -148,9 +145,12 @@ describe('ExecuteStepService', () => {
   });
 
   it('throws when interpret output is missing', async () => {
+    const { service, workflow } = await createService();
     const ctx = createContext();
+
     await expect(service.execute(ctx)).rejects.toThrow(
       'Missing interpret output',
     );
+    expect(workflow.execute).not.toHaveBeenCalled();
   });
 });

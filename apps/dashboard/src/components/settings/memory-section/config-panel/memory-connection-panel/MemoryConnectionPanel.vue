@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { KeyRound, RotateCcw, Server } from '@lucide/vue';
+
+import FieldGrid from '@/components/shared/ui/field-grid/FieldGrid.vue';
+import MenuButton from '@/components/shared/ui/menu-button/MenuButton.vue';
+import MenuRow from '@/components/shared/ui/menu-row/MenuRow.vue';
+import SectionHeader from '@/components/shared/ui/section-header/SectionHeader.vue';
+import TextFieldCard from '@/components/shared/ui/text-field-card/TextFieldCard.vue';
+
+import type {
+  MemoryConnectionPanelEmits,
+  MemoryConnectionPanelProps,
+} from './MemoryConnectionPanel.types';
+
+defineProps<MemoryConnectionPanelProps>();
+
+const apiKeyDraft = defineModel<string>('apiKeyDraft', { required: true });
+const hostDraft = defineModel<string>('hostDraft', { required: true });
+
+const emit = defineEmits<MemoryConnectionPanelEmits>();
+
+function onApiKeyCommit(): void {
+  emit('apiKeyCommit');
+}
+
+function onHostCommit(): void {
+  emit('hostCommit');
+}
+
+function onApiKeyFocus(event: FocusEvent): void {
+  emit('apiKeyFocus', event);
+}
+</script>
+
+<template>
+  <div class="memory-connection-panel">
+    <SectionHeader
+      :icon="Server"
+      :title="$t('common.memoryOllamaConnection')"
+    />
+
+    <MenuRow variant="panel" role="toolbar">
+      <MenuButton
+        :icon="RotateCcw"
+        :label="$t('common.resetMemoryOllamaToDefaults')"
+        :disabled="isLoading"
+        @click="emit('reset')"
+      />
+    </MenuRow>
+
+    <FieldGrid :items-per-row="2">
+      <TextFieldCard
+        v-model="apiKeyDraft"
+        :icon="KeyRound"
+        :label="$t('common.apiKey')"
+        :description="$t('common.ollamaCloudAccessKey')"
+        name="memory-ollama-api-key"
+        :disabled="isLoading"
+        :on-commit="onApiKeyCommit"
+        :on-focus="onApiKeyFocus"
+      />
+
+      <TextFieldCard
+        v-model="hostDraft"
+        :icon="Server"
+        :label="$t('common.host')"
+        :description="$t('common.memoryOllamaHostDescription')"
+        name="memory-ollama-host"
+        :disabled="isLoading"
+        :on-commit="onHostCommit"
+      />
+    </FieldGrid>
+  </div>
+</template>
+
+<style scoped>
+.memory-connection-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+}
+</style>

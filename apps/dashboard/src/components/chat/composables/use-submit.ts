@@ -406,6 +406,9 @@ export function useSubmit(): SubmitController {
       event,
       numCtx: activeConversation.value?.numCtx,
       think: activeConversation.value?.think,
+      obsidianAutoSave: activeConversation.value?.obsidianAutoSave ?? false,
+      obsidianWorkingNotePath:
+        activeConversation.value?.obsidianWorkingNotePath,
       hasNewImages,
       conversationMetadata,
       language: i18n.global.locale.value,

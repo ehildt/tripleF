@@ -26,6 +26,7 @@ export default {
     'Die Provider-Konfiguration konnte nicht zurückgesetzt werden',
   apiKeySaved: 'API-Schlüssel gespeichert',
   failedSaveApiKey: 'Der API-Schlüssel konnte nicht gespeichert werden',
+  failedSaveOllamaHost: 'Der Ollama-Host konnte nicht gespeichert werden',
   retried: '{count} Job erneut versucht | {count} Jobs erneut versucht',
   retryFailed: 'Der Job konnte nicht erneut versucht werden',
   jobArchived: 'Job archiviert',
@@ -66,5 +67,17 @@ export default {
   previewFailed: 'Die Vorschau konnte nicht erzeugt werden',
   serperBrightDataRedundant:
     'Serper und Bright Data durchsuchen beide Google — beide parallel verdoppeln die Kosten. Behalte beide und verteile die Tools auf sie.',
+  failedUpdateObsidian:
+    'Die Obsidian-Einstellung dieser Unterhaltung konnte nicht aktualisiert werden',
+  obsidianUnreachable:
+    'Obsidian ist nicht erreichbar. Prüfe Obsidian, das Local-REST-API-Plugin und die Erreichbarkeit des konfigurierten Hosts.',
+  obsidianUnauthorized:
+    'Obsidian hat den API-Schlüssel abgelehnt. Prüfe die Plugin-Zugangsdaten unter Einstellungen → Integrationen.',
+  obsidianTlsError:
+    'Die TLS-Prüfung für Obsidian ist fehlgeschlagen. Hinterlege das CA-Zertifikat des Plugins; deaktiviere TLS nicht.',
+  obsidianUnsupported:
+    'Obsidian benötigt das Local-REST-API-Plugin 5.6.0+ und Obsidian 1.15.1+.',
+  obsidianInvalidResponse:
+    'Der konfigurierte Endpunkt ist kein kompatibler Obsidian-Local-REST-API-Dienst.',
   modelRequired: 'Wähle ein Modell, um loszulegen',
 } satisfies ToastMessages;

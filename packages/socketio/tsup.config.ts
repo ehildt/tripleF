@@ -31,7 +31,6 @@ export default defineConfig({
       '@nestjs/swagger',
       'zod',
       'socket.io',
-      'fastify-socket.io',
     ];
   },
   treeshake: true,

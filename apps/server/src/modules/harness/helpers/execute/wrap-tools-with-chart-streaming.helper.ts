@@ -1,30 +1,25 @@
-export type ChartDataHandler = (toolName: string, chartData: unknown) => void;
+import type { ToolSet } from 'ai';
 
-/**
- * Wrap each tool so any `chartData` field in its result is streamed to the
- * client and stripped from what the model sees. EODHD tools return large
- * numeric series (OHLCV, technical indicators) that would pollute the LLM
- * context — the model only needs the compact `summary`, while the client
- * renders the full series from the streamed chartData.
- */
+import type { ChartDataHandler } from './wrap-tools-with-chart-streaming.helper.types.js';
+
+/** Stream chart data to the client and strip it from model-visible results. */
 export function wrapToolsWithChartStreaming(
-  tools: Record<string, unknown>,
+  tools: ToolSet,
   onChartData?: ChartDataHandler,
-): Record<string, unknown> {
+): ToolSet {
   if (!onChartData) return tools;
 
-  const wrapped: Record<string, unknown> = {};
-  for (const [name, toolDef] of Object.entries(tools)) {
-    const execute = (toolDef as { execute?: (...args: any[]) => unknown })
-      ?.execute;
-    if (typeof execute !== 'function') {
-      wrapped[name] = toolDef;
+  const wrapped: ToolSet = {};
+  for (const [name, tool] of Object.entries(tools)) {
+    const execute = tool.execute;
+    if (!execute) {
+      wrapped[name] = tool;
       continue;
     }
     wrapped[name] = {
-      ...(toolDef as object),
-      execute: async (...args: any[]) => {
-        const result = await execute(...args);
+      ...tool,
+      execute: async (input, options) => {
+        const result = await execute(input, options);
         if (result && typeof result === 'object' && 'chartData' in result) {
           const { chartData, ...rest } = result as Record<string, unknown>;
           onChartData(name, chartData);

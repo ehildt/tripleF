@@ -1,16 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { SocketIOService } from '@triplef/socketio';
 
-import { ExecuteActionService } from '../../actions/execute.action.js';
-import {
-  emitHarnessEvent,
-  HARNESS_EVENT_TYPES,
-} from '../../helpers/emit-harness-event.helper.js';
-import type { ToolExecutionEvent } from '../../helpers/execute/wrap-tools-with-execution-events.helper.js';
+import { HARNESS_EVENT_TYPES } from '../../constants/harness-event-types.constant.js';
+import { emitHarnessEvent } from '../../emitters/emit-harness-event.emitter.js';
+import type { ToolExecutionEvent } from '../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
 import {
   HARNESS_ACTIVITY_KEYS,
   resolveHarnessActivityLanguage,
 } from '../../helpers/harness-activity.helper.js';
+import { ExecuteWorkflowService } from '../execute-workflow.service.js';
 import { HarnessContext } from '../harness-context.type.js';
 import { StepHandler } from '../harness-step.interface.js';
 
@@ -19,7 +17,7 @@ export class ExecuteStepService implements StepHandler {
   private readonly logger = new Logger(ExecuteStepService.name);
 
   constructor(
-    private readonly executeAction: ExecuteActionService,
+    private readonly executeWorkflow: ExecuteWorkflowService,
     private readonly io: SocketIOService,
   ) {}
 
@@ -31,17 +29,32 @@ export class ExecuteStepService implements StepHandler {
     const status = this.resolveExecuteStatus(ctx);
     if (status) await this.emitStatus(ctx, status);
 
-    const result = await this.executeAction.execute(
+    const result = await this.executeWorkflow.execute({
       ctx,
-      ctx.abortSignal,
-      (event) => void this.emitToolEvent(ctx, event),
-      (toolName, chartData) =>
+      intent: ctx.outputs.intent,
+      onToolEvent: (event) => void this.emitToolEvent(ctx, event),
+      onChartData: (toolName, chartData) =>
         void this.emitChartData(ctx, toolName, chartData),
-    );
+    });
 
     ctx.buffers = result.buffers;
     ctx.processedMeta = result.processedMeta;
     ctx.outputs.toolResults = result.toolResults;
+    ctx.outputs.obsidianClarification = result.obsidianClarification;
+
+    if (result.obsidianWorkingNotePath !== undefined) {
+      await emitHarnessEvent(
+        this.io,
+        ctx.event,
+        ctx.roomId,
+        ctx.requestId,
+        HARNESS_EVENT_TYPES.obsidianWorkingNote,
+        {
+          conversationId: ctx.filters.conversationId,
+          path: result.obsidianWorkingNotePath ?? null,
+        },
+      );
+    }
 
     if (result.inputTokens || result.outputTokens) {
       ctx.outputs.inputTokens = result.inputTokens;

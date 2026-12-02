@@ -13,6 +13,22 @@ vi.mock('@/api/memory-overrides.api', () => ({
   updateMemoryOverrides: vi.fn(async () => ({}) as MemoryOverridesConfig),
 }));
 
+vi.mock('@/api/fetch-memory-ollama-overrides.api', () => ({
+  fetchMemoryOllamaOverrides: vi.fn(async () => ({
+    host: 'https://memory-ollama:11434/api',
+    apiKey: '****************',
+  })),
+}));
+vi.mock('@/api/update-memory-ollama-overrides.api', () => ({
+  updateMemoryOllamaOverrides: vi.fn(async () => ({ host: '' })),
+}));
+vi.mock('@/api/reset-memory-ollama-overrides.api', () => ({
+  resetMemoryOllamaOverrides: vi.fn(async () => ({ host: '' })),
+}));
+vi.mock('@/api/fetch-memory-models.api', () => ({
+  fetchMemoryModels: vi.fn(async () => ({ models: [] })),
+}));
+
 // The memory-space sync fires on mount; stub the config fetch so it never
 // hits the network in tests.
 vi.mock('@/api/config.api', () => ({
@@ -29,8 +45,9 @@ describe('MemorySection', () => {
   it('renders one submenu tab per configuration group', () => {
     const wrapper = mount(MemorySection);
     const tabs = wrapper.findAll('.menu-button');
-    expect(tabs).toHaveLength(8);
+    expect(tabs).toHaveLength(9);
     expect(tabs.map((tab) => tab.attributes('aria-label'))).toEqual([
+      'Memory Ollama connection',
       'Memory spaces',
       'Short-term memory probe',
       'Cognition profile',
@@ -47,6 +64,24 @@ describe('MemorySection', () => {
     expect(wrapper.text()).toContain('Memory partition');
     expect(wrapper.text()).toContain('Memory cognition');
     expect(wrapper.text()).not.toContain('Consolidate model');
+  });
+
+  it('shows the memory-only Ollama connection controls', async () => {
+    const wrapper = mount(MemorySection);
+    const connectionTab = wrapper
+      .findAll('.menu-button')
+      .find(
+        (tab) => tab.attributes('aria-label') === 'Memory Ollama connection',
+      );
+    await connectionTab?.trigger('click');
+
+    expect(wrapper.find('input[name="memory-ollama-host"]').exists()).toBe(
+      true,
+    );
+    expect(wrapper.find('input[name="memory-ollama-api-key"]').exists()).toBe(
+      true,
+    );
+    expect(wrapper.text()).not.toContain('Memory partition');
   });
 
   it('switches the visible group when a submenu tab is clicked', async () => {

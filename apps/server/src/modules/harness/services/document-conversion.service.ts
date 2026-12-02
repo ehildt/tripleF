@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import { Injectable, Logger } from '@nestjs/common';
 import { PdfService } from '@triplef/pdf';
 
@@ -18,14 +20,20 @@ import {
 } from '../helpers/documents/document-manifest.helper.js';
 import type { DocumentSection } from '../helpers/documents/document-section.types.js';
 import { extractTextFromPptxBuffer } from '../helpers/documents/extract-text-from-pptx-buffer.helper.js';
-import type { EncodedPdfPage } from '../helpers/documents/re-encode-pdf-pages.helper.js';
 import { reencodePdfPageImages } from '../helpers/documents/re-encode-pdf-pages.helper.js';
 
+import { mapPageImage } from './helpers/map-page-image.helper.js';
 import { mapPageMeta } from './helpers/map-page-meta.helper.js';
 import { resolveSelectedPageIndexes } from './helpers/resolve-selected-page-indexes.helper.js';
 import { shouldSynthesizePages } from './helpers/should-synthesize-pages.helper.js';
 import { mapDocumentSection } from './steps/helpers/map-document-section.helper.js';
-import type { ResolveOriginalsVision } from './document-conversion.service.types.js';
+import type {
+  BuiltDocumentManifest,
+  ConvertedDocumentResult,
+  DocumentConversionPayload,
+  ResolveOriginalsResult,
+  ResolveOriginalsVision,
+} from './document-conversion.service.types.js';
 import { PdfPageDescribeService } from './pdf-page-describe.service.js';
 
 const MANIFEST_CONTENT_TYPE = 'application/json';
@@ -56,6 +64,46 @@ export class DocumentConversionService {
   ) {}
 
   /**
+   * Convert and index one select-time upload batch, returning the references
+   * the dashboard renders as page-image tiles and document cards.
+   */
+  async convertDocuments(
+    sessionId: string | undefined,
+    conversationId: string | undefined,
+    payloads: DocumentConversionPayload[],
+  ): Promise<ConvertedDocumentResult[]> {
+    const documents: ConvertedDocumentResult[] = [];
+    const requestId = randomUUID();
+    for (const { buffer, meta } of payloads) {
+      const manifest = await this.convertAndPersist(
+        sessionId,
+        conversationId,
+        requestId,
+        meta,
+        buffer,
+      );
+      if (!manifest) continue;
+      // The extracted text becomes an encyclopedia node right at upload —
+      // before the first question is ever asked about the document.
+      this.indexManifest(sessionId, conversationId, meta, manifest);
+      documents.push({
+        name: meta.name,
+        hash: meta.hash,
+        type: meta.type,
+        kind: manifest.kind,
+        pageImages:
+          manifest.kind === 'pdf'
+            ? manifest.pageHashes.map((hash, index) =>
+                mapPageImage(hash, index, meta.name),
+              )
+            : undefined,
+      });
+    }
+
+    return documents;
+  }
+
+  /**
    * Resolve every original of the conversation — new uploads and referenced
    * ones from earlier turns alike — into model content. Existing manifests
    * are reused; missing ones are converted from the stored original bytes.
@@ -74,10 +122,7 @@ export class DocumentConversionService {
     originals: FastifyMultipartMeta[],
     referencedImageHashes: ReadonlySet<string>,
     vision?: ResolveOriginalsVision,
-  ): Promise<{
-    pageImageMeta: FastifyMultipartMeta[];
-    textSections: DocumentSection[];
-  }> {
+  ): Promise<ResolveOriginalsResult> {
     if (originals.length === 0) {
       return { pageImageMeta: [], textSections: [] };
     }
@@ -151,26 +196,35 @@ export class DocumentConversionService {
     const content = composeEncyclopediaContent(manifest);
     if (!content) return;
 
-    void this.memoryEncyclopedia
-      .indexEncyclopediaDocuments({
+    void this.indexManifestContent(sessionId, conversationId, entry, content);
+  }
+
+  private async indexManifestContent(
+    sessionId: string | undefined,
+    conversationId: string | undefined,
+    entry: FastifyMultipartMeta,
+    content: string,
+  ): Promise<void> {
+    try {
+      await this.memoryEncyclopedia.indexEncyclopediaDocuments({
         documents: [
           mapDocumentSection(
             this.toTextSection(sessionId, conversationId, entry, content),
           ),
         ],
         partitionScope: sessionId,
-      })
-      .catch((error: unknown) =>
-        this.logger.warn(
-          {
-            step: 'documents',
-            hash: entry.hash,
-            name: entry.name,
-            error: error instanceof Error ? error.message : String(error),
-          },
-          'encyclopedia delegation failed',
-        ),
+      });
+    } catch (error) {
+      this.logger.warn(
+        {
+          step: 'documents',
+          hash: entry.hash,
+          name: entry.name,
+          error: error instanceof Error ? error.message : String(error),
+        },
+        'encyclopedia delegation failed',
       );
+    }
   }
 
   /**
@@ -492,18 +546,20 @@ export class DocumentConversionService {
   }
 
   /** Convert one original buffer into its manifest and derived artifacts. */
+  private async renderPdfPages(buffer: Buffer) {
+    const pages = await this.pdfService.renderPages(buffer);
+    return reencodePdfPageImages(pages);
+  }
+
   private async buildManifest(
     kind: DocumentKind,
     name: string,
     buffer: Buffer,
     requestId: string,
-  ): Promise<{
-    json: DocumentManifest;
-    pageBuffers: EncodedPdfPage[];
-  }> {
+  ): Promise<BuiltDocumentManifest> {
     if (kind === 'pdf') {
       const [pageBuffers, pageTexts] = await Promise.all([
-        this.pdfService.renderPages(buffer).then(reencodePdfPageImages),
+        this.renderPdfPages(buffer),
         this.extractPdfPageTexts(requestId, name, buffer),
       ]);
       return {

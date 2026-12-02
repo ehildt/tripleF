@@ -55,6 +55,18 @@ export const TOOL_DESCRIPTIONS: Record<string, string> = {
     'Fetch company fundamentals for an EODHD ticker — general info, valuation, and key financial highlights (sector, market cap, P/E, revenue, margins).',
   webFetch:
     'Fetch the full content of a specific URL (e.g. a search result page) as clean Markdown. The top 3 web/news search results are fetched automatically when no fetch tool is selected — use this only for a specific page beyond those, when full source text is needed beyond the snippets.',
+  obsidianSearchNotes:
+    'Search the connected Obsidian vault for Markdown notes. Returns bounded paths, scores, and snippets; read a selected note for its current full content.',
+  obsidianReadNote:
+    'Read the latest Obsidian note content and revision. Always read before updating or deleting; optionally retrieve its document map for targeted edits.',
+  obsidianCreateNote:
+    'Create a clean curated Obsidian Markdown note without overwriting. Use a descriptive title and the configured default folder unless the user specified another destination.',
+  obsidianUpdateNote:
+    'Update an existing Obsidian note using the revision from a fresh read. Prefer targeted heading/frontmatter patches and preserve direct user edits; never force-overwrite a conflict.',
+  obsidianDeleteNote:
+    'Move one explicitly user-selected Obsidian note to trash using a fresh revision. Never use autonomously or permanently delete.',
+  obsidianOpenNote:
+    'Open an existing note in the connected Obsidian UI only when the user explicitly asks. Verify existence first; never use open as an implicit create.',
   requestGrayscale:
     'Request a grayscale version of the images. Use when color noise or color information is irrelevant, for example when reading text or analyzing shapes.',
   requestDenoised:
@@ -121,4 +133,25 @@ export const TOOL_NAMES = [
   'memory-cognition-forget',
 ] as const;
 
-export type ToolName = (typeof TOOL_NAMES)[number];
+export const OBSIDIAN_TOOL_NAMES = [
+  'obsidianSearchNotes',
+  'obsidianReadNote',
+  'obsidianCreateNote',
+  'obsidianUpdateNote',
+  'obsidianDeleteNote',
+  'obsidianOpenNote',
+] as const;
+
+/** Green-mode tools: open and delete always require an explicit user request. */
+export const AUTONOMOUS_OBSIDIAN_TOOL_NAMES = [
+  'obsidianSearchNotes',
+  'obsidianReadNote',
+  'obsidianCreateNote',
+  'obsidianUpdateNote',
+] as const;
+
+/** Static schema vocabulary, not the runtime-enabled/default prompt list. */
+export const ALL_TOOL_NAMES = [...TOOL_NAMES, ...OBSIDIAN_TOOL_NAMES] as const;
+
+export type ObsidianToolName = (typeof OBSIDIAN_TOOL_NAMES)[number];
+export type ToolName = (typeof ALL_TOOL_NAMES)[number];
