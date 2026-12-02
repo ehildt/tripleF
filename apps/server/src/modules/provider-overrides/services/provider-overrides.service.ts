@@ -6,9 +6,14 @@ import { ProviderOverridesRepository } from '../../persistence/services/provider
 import { SecretsCipherService } from '../../secrets/services/secrets-cipher.service.js';
 import { BrightDataConfigService } from '../configs/bright-data-config.service.js';
 import { EodhdConfigService } from '../configs/eodhd-config.service.js';
+import { ObsidianConfigService } from '../configs/obsidian-config.service.js';
 import { SerperConfigService } from '../configs/serper-config.service.js';
 import { SourcesConfigService } from '../configs/sources-config.service.js';
 import { YoutubeConfigService } from '../configs/youtube-config.service.js';
+import {
+  BOOT_RESTORE_ATTEMPTS,
+  LAZY_RESTORE_THROTTLE_MS,
+} from '../constants/provider-overrides.constant.js';
 import { ProviderOverridesPatchDto } from '../dtos/provider-overrides-patch.dto.js';
 import { applyOverrides } from '../helpers/apply-overrides.helper.js';
 import { decryptOverridesSecrets } from '../helpers/decrypt-overrides-secrets.helper.js';
@@ -23,16 +28,11 @@ import type {
 } from './provider-overrides.service.types.js';
 import { SerperDiscoveryService } from './serper-discovery.service.js';
 
-/** Boot restore: 5 attempts, 500ms → 8s backoff — spans compose cold starts. */
-const BOOT_RESTORE_ATTEMPTS = 5;
-/** Minimum pause between lazy restore attempts after a failed boot restore. */
-const LAZY_RESTORE_THROTTLE_MS = 10_000;
-
 @Injectable()
 export class ProviderOverridesService implements OnApplicationBootstrap {
   private readonly logger = new Logger(ProviderOverridesService.name);
   private snapshot: ProviderOverridesSnapshot;
-  private overrides: Record<string, any> = {};
+  private overrides: Record<string, Record<string, unknown>> = {};
   /** True once the database rows have been read (or live overrides written). */
   private restored = false;
   private lastRestoreAttemptAt = 0;
@@ -44,6 +44,7 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
     private readonly sourcesCfg: SourcesConfigService,
     private readonly youtubeCfg: YoutubeConfigService,
     private readonly eodhdCfg: EodhdConfigService,
+    private readonly obsidianCfg: ObsidianConfigService,
     private readonly repository: ProviderOverridesRepository,
     private readonly cipher: SecretsCipherService,
     private readonly eodhdDiscovery: EodhdDiscoveryService,
@@ -56,6 +57,7 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
       sources: this.sourcesCfg.config,
       youtube: this.youtubeCfg.config,
       eodhd: this.eodhdCfg.config,
+      obsidian: this.obsidianCfg.config,
     };
   }
 
@@ -129,20 +131,22 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
     if (this.restored || this.restoreInFlight) return;
     if (Date.now() - this.lastRestoreAttemptAt < LAZY_RESTORE_THROTTLE_MS)
       return;
-    this.restoreInFlight = this.attemptRestore()
-      .then(() => {
-        this.logger.log(
-          'Provider overrides restored from the database after a failed boot restore',
-        );
-      })
-      .catch((error) => {
-        this.logger.debug(
-          `Lazy restore of provider overrides failed: ${error instanceof Error ? error.message : error}`,
-        );
-      })
-      .finally(() => {
-        this.restoreInFlight = undefined;
-      });
+    this.restoreInFlight = this.runLazyRestore();
+  }
+
+  private async runLazyRestore(): Promise<void> {
+    try {
+      await this.attemptRestore();
+      this.logger.log(
+        'Provider overrides restored from the database after a failed boot restore',
+      );
+    } catch (error) {
+      this.logger.debug(
+        `Lazy restore of provider overrides failed: ${error instanceof Error ? error.message : error}`,
+      );
+    } finally {
+      this.restoreInFlight = undefined;
+    }
   }
 
   /**
@@ -187,6 +191,9 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
         apiKey: maskApiKey(config.eodhd.apiKey),
         capabilities: this.eodhdDiscovery.getCached(),
       },
+      obsidian: config.obsidian
+        ? { ...config.obsidian, apiKey: maskApiKey(config.obsidian.apiKey) }
+        : undefined,
     };
   }
 
@@ -235,10 +242,19 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
     const values = encryptOverridesSecrets({ [provider]: entry }, (plaintext) =>
       this.cipher.encrypt(plaintext),
     )[provider];
-    void this.repository.upsert(provider, values).catch((error) => {
+    void this.persistValues(provider, values);
+  }
+
+  private async persistValues(
+    provider: string,
+    values: Record<string, unknown>,
+  ): Promise<void> {
+    try {
+      await this.repository.upsert(provider, values);
+    } catch (error) {
       this.logger.warn(
         `Failed to persist ${provider} overrides: ${error instanceof Error ? error.message : error}`,
       );
-    });
+    }
   }
 }

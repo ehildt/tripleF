@@ -27,6 +27,9 @@ services:
     restart: on-failure
     env_file:
       - ./apps/server/.env
+    # Resolve host.docker.internal to the Docker host for WSL-hosted Ollama.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       NODE_ENV: production
       POSTGRES_URL: postgresql://${POSTGRES_USER:-triplef}:${POSTGRES_PASSWORD:-triplef}@postgres:5432/${POSTGRES_DB:-triplef}
@@ -37,8 +40,6 @@ services:
       - "3000:3000"
     networks:
       - triplef
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   memory:
     container_name: memory
@@ -49,6 +50,9 @@ services:
     restart: on-failure
     env_file:
       - ./apps/memory/.env
+    # Resolve host.docker.internal to the Docker host for WSL-hosted Ollama.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       NODE_ENV: production
       PORT: 3400
@@ -56,8 +60,6 @@ services:
       - "3400:3400"
     networks:
       - triplef
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   dashboard:
     container_name: dashboard

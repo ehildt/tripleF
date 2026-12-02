@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createConversation } from './create-conversation.helper';
+import { createConversation } from '../factories/create-conversation.factory';
 import { getUploadedDocumentsForConversation } from './get-uploaded-documents-for-conversation.helper';
 
 describe('getUploadedDocumentsForConversation', () => {

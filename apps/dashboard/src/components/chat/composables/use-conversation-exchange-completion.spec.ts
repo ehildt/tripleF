@@ -6,7 +6,7 @@ import type {
   Exchange,
 } from '@/stores/chat/conversation/conversation.model';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
-import { createConversation } from '@/stores/chat/conversation/helpers/create-conversation.helper';
+import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
 import { useMergeSelectionStore } from '@/stores/chat/conversation/merge-selection/merge-selection.store';
 
 import { useConversationExchangeCompletion } from './use-conversation-exchange-completion';

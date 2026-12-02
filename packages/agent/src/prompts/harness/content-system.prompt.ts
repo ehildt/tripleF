@@ -9,6 +9,7 @@ import { buildLocalizationRule } from '../shared/localization-rule.prompt.js';
 import { MEDIA_COUNTS } from '../shared/media-counts.prompt.js';
 import { MEDIA_RULES } from '../shared/media-rules.prompt.js';
 import { MERGE_MEDIA_RULES, MERGE_TOPIC_RULE } from '../shared/merge-rules.prompt.js';
+import { OBSIDIAN_RESULTS_RULES } from '../shared/obsidian-results.prompt.js';
 import { buildOutputContract } from '../shared/output-contract.prompt.js';
 import { PRECEDENCE_RULES } from '../shared/precedence-rules.prompt.js';
 import { buildSourcePolicyPrompt } from '../shared/source-policy.prompt.js';
@@ -87,6 +88,10 @@ Do not add other top-level keys — unknown keys are dropped.`;
     SOURCE_VOICE_RULES,
     TOOL_RESULTS_RULES,
   );
+
+  if (params.tools.some((name) => name.startsWith('obsidian'))) {
+    sections.push(OBSIDIAN_RESULTS_RULES);
+  }
 
   // Runtime source policy (Settings): preferred domains = soft rank guidance,
   // blocked domains = absolute exclusions.

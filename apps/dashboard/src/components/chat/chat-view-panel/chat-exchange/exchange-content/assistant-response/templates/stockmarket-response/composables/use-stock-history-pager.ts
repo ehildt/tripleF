@@ -52,6 +52,23 @@ export function useStockHistoryPager(
     return history.value[0]?.time ?? earliestRequested.value;
   }
 
+  async function loadBackfill(
+    code: string,
+    from: string,
+    to: string,
+  ): Promise<void> {
+    try {
+      const points = await fetchStockHistory(code, from, to);
+      backfill.value = mergeBackfill(backfill.value, points);
+    } catch {
+      // Swallow: the marker above prevents a tight refetch loop, and the
+      // chart simply keeps its streamed window.
+    } finally {
+      loading.value = false;
+      inFlight = undefined;
+    }
+  }
+
   async function ensureLoadedFrom(from: string): Promise<void> {
     const code = ticker.value;
     if (!code) return;
@@ -63,18 +80,7 @@ export function useStockHistoryPager(
     const to = dayBefore(floor ?? new Date().toISOString().slice(0, 10));
     earliestRequested.value = from;
     loading.value = true;
-    inFlight = fetchStockHistory(code, from, to)
-      .then((points) => {
-        backfill.value = mergeBackfill(backfill.value, points);
-      })
-      .catch(() => {
-        // Swallow: the marker above prevents a tight refetch loop, and the
-        // chart simply keeps its streamed window.
-      })
-      .finally(() => {
-        loading.value = false;
-        inFlight = undefined;
-      });
+    inFlight = loadBackfill(code, from, to);
     return inFlight;
   }
 

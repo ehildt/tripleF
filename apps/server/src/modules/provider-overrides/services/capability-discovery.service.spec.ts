@@ -17,8 +17,9 @@ const TTL_MS = 6 * 60 * 60 * 1000;
 const START = new Date('2026-01-01T00:00:00.000Z');
 
 /** Let the fire-and-forget refresh chain settle. */
-const flushRefresh = (): Promise<void> =>
-  vi.advanceTimersByTimeAsync(0).then(() => undefined);
+const flushRefresh = async (): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(0);
+};
 
 describe('CapabilityDiscoveryService', () => {
   let service: TestDiscoveryService;

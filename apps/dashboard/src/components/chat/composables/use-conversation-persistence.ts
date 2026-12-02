@@ -7,7 +7,7 @@ import type {
   Conversation,
   PersistedConversation,
 } from '@/stores/chat/conversation/conversation.model';
-import { fromConversationSnapshot } from '@/stores/chat/conversation/helpers/from-conversation-snapshot.helper';
+import { fromConversationSnapshot } from '@/stores/chat/conversation/factories/from-conversation-snapshot.factory';
 import { fromPersistedConversation } from '@/stores/chat/conversation/helpers/from-persisted-conversation.helper';
 import { getLatestRequestId } from '@/stores/chat/conversation/helpers/get-latest-request-id.helper';
 import { isTemporaryConversationExpired } from '@/stores/chat/conversation/helpers/is-temporary-conversation-expired.helper';
@@ -15,30 +15,48 @@ import { toPersistedConversation } from '@/stores/chat/conversation/helpers/to-p
 import { getPersistentSocketSessionId } from '@/utils/get-persistent-socket-session-id/get-persistent-socket-session-id.helper';
 
 import { temporaryConversationsDb } from './persistence/temporary-conversations.db';
+import type { ConversationPersistenceSurface } from './use-conversation-persistence.types';
 
+/** Shared socket identity for server-owned persistence calls. */
 const SESSION_ID = getPersistentSocketSessionId();
 
+/** One queued persistence operation and its coalescing/error policy. */
 interface PersistenceOperation {
+  /** Executes the storage write. */
   run: () => Promise<unknown>;
+  /** Whether an adjacent pending save may be replaced by this operation. */
   coalesceSave: boolean;
+  /** Distinguishes storage transitions that must not be coalesced. */
   coalesceKey: string;
+  /** Reject this operation's caller when its write fails. */
   requireSuccess?: boolean;
+  /** Optional failure reporter that keeps the ordered channel alive. */
   onError?: (error: unknown) => void;
 }
 
+/** Completion and error policy for one caller sharing a queued operation. */
 interface PersistenceWaiter {
+  /** Complete the caller successfully. */
   resolve: () => void;
+  /** Reject a strict caller with the storage failure. */
   reject: (error: unknown) => void;
+  /** Whether this caller requires a rejected promise on failure. */
   requireSuccess: boolean;
+  /** Optional failure reporter for this caller. */
   onError?: (error: unknown) => void;
 }
 
+/** One operation and every caller whose completion depends on it. */
 interface QueuedPersistenceOperation extends PersistenceOperation {
+  /** Callers to settle after this operation finishes. */
   waiters: PersistenceWaiter[];
 }
 
+/** Pending operations and completion promise for one conversation. */
 interface PersistenceChannel {
+  /** Operations waiting behind the currently running write. */
   pending: QueuedPersistenceOperation[];
+  /** Resolves after the channel has drained completely. */
   tail: Promise<void>;
 }
 
@@ -133,28 +151,19 @@ async function loadTemporaryConversations(): Promise<PersistedConversation[]> {
   }
 }
 
-interface ConversationPersistence {
-  loadConversations: (retentionMinutes: number) => Promise<Conversation[]>;
-  loadTemporaryConversation: (
-    conversationId: string,
-  ) => Promise<PersistedConversation | undefined>;
-  persistConversation: (
-    conversation: Conversation,
-    requireSuccess?: boolean,
-  ) => Promise<void>;
-  removeConversationLocally: (
-    conversationId: string,
-    requireSuccess?: boolean,
-  ) => Promise<void>;
-  deletePersistentConversation: (
-    conversationId: string,
-    requireSuccess?: boolean,
-  ) => Promise<void>;
-  whenConversationPersistenceSettled: (conversationId: string) => Promise<void>;
-}
-
 /** Own conversation storage I/O, write ordering, and local retention policy. */
-export function useConversationPersistence(): ConversationPersistence {
+export function useConversationPersistence(): ConversationPersistenceSurface {
+  async function pruneTemporaryConversations(ids: string[]): Promise<void> {
+    try {
+      await temporaryConversationsDb.temporaryConversations.bulkDelete(ids);
+    } catch (error) {
+      reportPersistenceFailure(
+        'prune superseded or expired temporary conversations',
+        error,
+      );
+    }
+  }
+
   async function loadConversations(
     retentionMinutes: number,
   ): Promise<Conversation[]> {
@@ -196,14 +205,7 @@ export function useConversationPersistence(): ConversationPersistence {
       }
     }
     if (prunableLocalIds.length) {
-      void temporaryConversationsDb.temporaryConversations
-        .bulkDelete(prunableLocalIds)
-        .catch((error: unknown) => {
-          reportPersistenceFailure(
-            'prune superseded or expired temporary conversations',
-            error,
-          );
-        });
+      void pruneTemporaryConversations(prunableLocalIds);
     }
 
     return [...temporary, ...persistent];
@@ -212,9 +214,13 @@ export function useConversationPersistence(): ConversationPersistence {
   async function loadTemporaryConversation(
     conversationId: string,
   ): Promise<PersistedConversation | undefined> {
-    return temporaryConversationsDb.temporaryConversations
-      .get(conversationId)
-      .catch(() => undefined);
+    try {
+      return await temporaryConversationsDb.temporaryConversations.get(
+        conversationId,
+      );
+    } catch {
+      return undefined;
+    }
   }
 
   function persistConversation(

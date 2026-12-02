@@ -1,7 +1,7 @@
 import type { AssistantActivityDescriptor } from '@/types/activity.model';
 
-import { buildToolActivityDescriptors } from '../../exchange-content/exchange-activity/helpers/build-tool-activity-descriptors.helper';
 import type { BuildActivityDescriptorsParams } from './build-activity-descriptors.helper.types';
+import { buildToolActivityDescriptors } from './build-tool-activity-descriptors.helper';
 
 /**
  * Resolve the activity descriptors shown while an assistant exchange is

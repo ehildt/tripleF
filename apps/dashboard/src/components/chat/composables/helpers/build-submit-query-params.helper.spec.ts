@@ -26,6 +26,7 @@ describe('buildSubmitQueryParams', () => {
 
     expect(params.get('stream')).toBe('true');
     expect(params.get('think')).toBe('medium');
+    expect(params.get('obsidianAutoSave')).toBe('false');
     expect(params.has('numCtx')).toBe(false);
   });
 
@@ -37,6 +38,19 @@ describe('buildSubmitQueryParams', () => {
     expect(params.get('stream')).toBe('false');
     expect(params.get('numCtx')).toBe('4096');
     expect(params.get('think')).toBe('high');
+  });
+
+  it('forwards Obsidian autonomy and the working-note path', () => {
+    const params = buildSubmitQueryParams(
+      createOptions({
+        obsidianAutoSave: true,
+        obsidianWorkingNotePath: 'tripleF/Game Design.md',
+      }),
+    );
+    expect(params.get('obsidianAutoSave')).toBe('true');
+    expect(params.get('obsidianWorkingNotePath')).toBe(
+      'tripleF/Game Design.md',
+    );
   });
 
   it('omits empty overrides and appends request correlation fields', () => {

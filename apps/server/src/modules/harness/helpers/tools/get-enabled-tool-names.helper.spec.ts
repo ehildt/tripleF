@@ -31,6 +31,34 @@ describe('getEnabledToolNames', () => {
     );
   });
 
+  it('includes Obsidian only for an enabled and complete integration', () => {
+    const withObsidian = (obsidian: unknown) =>
+      Object.assign({}, baseCfg, { obsidian }) as never;
+    expect(
+      getEnabledToolNames(
+        withObsidian({
+          enabled: true,
+          baseUrl: 'https://obsidian.lan:27124',
+          apiKey: 'secret',
+        }),
+      ),
+    ).toContain('obsidianCreateNote');
+    expect(
+      getEnabledToolNames(
+        withObsidian({
+          enabled: false,
+          baseUrl: 'https://obsidian.lan:27124',
+          apiKey: 'secret',
+        }),
+      ),
+    ).not.toContain('obsidianCreateNote');
+    expect(
+      getEnabledToolNames(
+        withObsidian({ enabled: true, baseUrl: '', apiKey: 'secret' }),
+      ),
+    ).not.toContain('obsidianCreateNote');
+  });
+
   it('defaults to no memory tools when the flag is omitted', () => {
     expect(getEnabledToolNames(baseCfg)).not.toContain(
       'memory-partition-recall',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Exchange, UploadedImage } from '../conversation.model';
-import { createConversation } from './create-conversation.helper';
+import { createConversation } from '../factories/create-conversation.factory';
 import { partitionConversationContext } from './partition-conversation-context.helper';
 
 function exchange(id: string, conversationId?: string): Exchange {

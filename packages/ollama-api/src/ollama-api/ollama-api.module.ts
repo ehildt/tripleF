@@ -1,7 +1,7 @@
 import { DynamicModule, Module } from '@nestjs/common';
 
-import { OLLAMA_API_CONFIG } from './ollama-api.constants.ts';
-import { OllamaApiModuleProps } from './ollama-api.model.ts';
+import { OLLAMA_API_CONFIG } from './ollama-api.constant.ts';
+import type { OllamaApiModuleProps } from './ollama-api.module.types.ts';
 import { OllamaApiService } from './ollama-api.service.ts';
 
 /**

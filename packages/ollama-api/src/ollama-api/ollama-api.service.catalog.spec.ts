@@ -2,8 +2,8 @@ import { Logger } from '@nestjs/common';
 import { createOllama } from 'ollama-ai-provider-v2';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OLLAMA_CLOUD_HOST } from './ollama-api.constants.ts';
-import type { OllamaApiConfig } from './ollama-api.model.ts';
+import { OLLAMA_CLOUD_HOST } from './ollama-api.constant.ts';
+import type { OllamaApiConfig } from './ollama-api.module.types.ts';
 import { OllamaApiService } from './ollama-api.service.ts';
 
 vi.mock('ollama-ai-provider-v2', () => ({
@@ -89,6 +89,22 @@ describe('OllamaApiService catalog, routing and caching', () => {
       await service.getModels();
 
       expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/tags'))).toHaveLength(2);
+    });
+
+    it('refetches when the connection changes before the TTL expires', async () => {
+      const fetchMock = mockFetch({ localTags: tagsResponse([{ model: 'cached:latest' }]) });
+      const connection = { host: 'http://first:11434/api', apiKey: undefined };
+      const service = buildService({
+        modelsCacheTtlMs: 300_000,
+        resolveConnection: () => connection,
+      });
+
+      await service.getModels();
+      connection.host = 'http://second:11434/api';
+      await service.getModels();
+
+      const tagUrls = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.endsWith('/tags'));
+      expect(tagUrls).toEqual(['http://first:11434/api/tags', 'http://second:11434/api/tags']);
     });
   });
 
@@ -267,6 +283,20 @@ describe('OllamaApiService catalog, routing and caching', () => {
       await expect(service.supportsCapability('model:latest', 'vision')).resolves.toBe(false);
     });
 
+    it('refetches model details when the connection changes', async () => {
+      const fetchMock = mockFetch({
+        show: () => showResponse({ capabilities: ['vision'] }),
+      });
+      const connection = { host: 'http://first:11434/api', apiKey: undefined };
+      const service = buildService({ resolveConnection: () => connection });
+
+      await service.supportsCapability('model:latest', 'vision');
+      connection.host = 'http://second:11434/api';
+      await service.supportsCapability('model:latest', 'vision');
+
+      expect(fetchMock.mock.calls.filter(([url]) => String(url).endsWith('/show'))).toHaveLength(2);
+    });
+
     it('returns false when the show endpoint answers with an error status', async () => {
       mockFetch({ show: () => jsonResponse({}, false, 404) });
       const service = buildService();
@@ -389,6 +419,25 @@ describe('OllamaApiService catalog, routing and caching', () => {
       });
     });
 
+    it('does not use an origin catalog from a previous connection', async () => {
+      const connection = { host: LOCAL_HOST, apiKey: 'secret-key' };
+      mockFetch({
+        localTags: tagsResponse([{ model: 'local:latest' }]),
+        cloudTags: tagsResponse([{ model: 'cloud:latest' }]),
+      });
+      const service = buildService({ resolveConnection: () => connection });
+
+      await service.getModels();
+      connection.host = 'http://new-local:11434/api';
+      connection.apiKey = '';
+      service.createModel('cloud:latest');
+
+      expect(createOllamaMock).toHaveBeenLastCalledWith({
+        baseURL: 'http://new-local:11434/api',
+        headers: undefined,
+      });
+    });
+
     it('caches one provider client per host and API key', () => {
       const connection: { host: string; apiKey?: string } = { host: LOCAL_HOST };
       const service = buildService({ resolveConnection: () => connection });
@@ -425,6 +474,45 @@ describe('OllamaApiService catalog, routing and caching', () => {
       await vi.advanceTimersByTimeAsync(1_000);
       expect(tagFetches()).toBe(2);
 
+      service.onModuleDestroy();
+    });
+
+    it('contains an initial background refresh failure', async () => {
+      vi.useFakeTimers();
+      vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('ollama down'));
+      const warn = vi.spyOn(Logger.prototype, 'warn');
+      const service = buildService({ refreshIntervalMs: 1_000 });
+
+      service.onModuleInit();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(warn).toHaveBeenCalledWith(
+        'Ollama catalog refresh failed; retaining the last catalog for this connection: ollama down',
+      );
+      service.onModuleDestroy();
+    });
+
+    it('contains scheduled refresh failures and retains the last origin map', async () => {
+      vi.useFakeTimers();
+      let unavailable = false;
+      mockFetch({
+        localTags: () => {
+          if (unavailable) throw new Error('ollama down');
+          return tagsResponse([{ model: 'local:latest' }]);
+        },
+      });
+      const warn = vi.spyOn(Logger.prototype, 'warn');
+      const service = buildService({ refreshIntervalMs: 1_000, modelsCacheTtlMs: -1 });
+
+      service.onModuleInit();
+      await vi.advanceTimersByTimeAsync(0);
+      unavailable = true;
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      expect(warn).toHaveBeenCalledWith(
+        'Ollama catalog refresh failed; retaining the last catalog for this connection: ollama down',
+      );
+      expect(service.getModelOrigin('local:latest')).toBe('local');
       service.onModuleDestroy();
     });
 

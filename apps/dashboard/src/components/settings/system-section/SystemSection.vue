@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
- * The Settings "System" tab: system health tiles on top, then the Ollama
- * connection (host + masked API key, same override contract as the Serper
- * provider). Memory configuration and the memory-layer constellations live
+ * The Settings "System" tab: system health tiles on top, then the server's
+ * Ollama connection (host + masked API key, same override contract as the
+ * Serper provider). Memory has independent Ollama and feature configuration
  * on the separate Memory tab.
  */
 import { Activity, KeyRound, RotateCcw, Server } from '@lucide/vue';
@@ -45,12 +45,15 @@ const { warmModelOnSelect, toggleWarmModelOnSelect } =
     </div>
 
     <div class="system-section">
-      <SectionHeader :icon="Server" :title="$t('common.ollama')" />
+      <SectionHeader
+        :icon="Server"
+        :title="$t('common.serverOllamaConnection')"
+      />
 
       <MenuRow variant="panel" role="toolbar">
         <MenuButton
           :icon="RotateCcw"
-          :label="$t('common.resetOllamaToDefaults')"
+          :label="$t('common.resetServerOllamaToDefaults')"
           @click="resetProvider('ollama')"
         />
       </MenuRow>
@@ -64,7 +67,7 @@ const { warmModelOnSelect, toggleWarmModelOnSelect } =
           :icon="KeyRound"
           :label="$t('common.apiKey')"
           :description="$t('common.ollamaCloudAccessKey')"
-          name="ollama-api-key"
+          name="server-ollama-api-key"
           :on-commit="submitApiKey"
           :on-focus="selectApiKeyText"
         />
@@ -73,8 +76,8 @@ const { warmModelOnSelect, toggleWarmModelOnSelect } =
           v-model="hostDraft"
           :icon="Server"
           :label="$t('common.host')"
-          description="http://localhost:11434/api or https://ollama.com/api"
-          name="ollama-host"
+          :description="$t('common.serverOllamaHostDescription')"
+          name="server-ollama-host"
           :on-commit="submitHost"
         />
 

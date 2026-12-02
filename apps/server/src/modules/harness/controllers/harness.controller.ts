@@ -1,5 +1,3 @@
-import { randomUUID } from 'node:crypto';
-
 import { MultipartFile } from '@fastify/multipart';
 import {
   BadRequestException,
@@ -48,11 +46,17 @@ import { WarmModelDto, WarmModelResponseDto } from '../dtos/warm-model.dto.js';
 import { buildCatalogEtag } from '../helpers/catalog-etag.helper.js';
 import { parseSessionMetadata } from '../helpers/json/parse-session-metadata.helper.js';
 import { DocumentConversionService } from '../services/document-conversion.service.js';
+import type { ConvertedDocumentResult } from '../services/document-conversion.service.types.js';
 import { HarnessQueueService } from '../services/harness-queue.service.js';
 
-import { mapPageImage } from './helpers/map-page-image.helper.js';
 import { mapPromptPreview } from './helpers/map-prompt-preview.helper.js';
 import { mapSessionImage } from './helpers/map-session-image.helper.js';
+
+/** Response body returned after select-time document conversion. */
+interface ConvertedDocumentsResponse {
+  /** Successfully converted documents in their original upload order. */
+  documents: ConvertedDocumentResult[];
+}
 
 @ApiTags('Harness')
 @Controller('harness')
@@ -73,44 +77,15 @@ export class HarnessController {
     @Query() query: ConvertDocumentsQueryDto,
     @OriginalsField() originals?: Array<MultipartFile>,
     @DocumentHashesField() hashes?: string[],
-  ): Promise<{ documents: ConvertedDocumentResult[] }> {
+  ): Promise<ConvertedDocumentsResponse> {
     const payloads = originals?.length
       ? await this.harnessQueueService.toFilePayloads(originals, hashes, false)
       : [];
-
-    const documents: ConvertedDocumentResult[] = [];
-    const requestId = randomUUID();
-    for (const { buffer, meta } of payloads) {
-      const manifest = await this.documentConversionService.convertAndPersist(
-        query.sessionId,
-        query.conversationId,
-        requestId,
-        meta,
-        buffer,
-      );
-      if (!manifest) continue;
-      // The extracted text becomes an encyclopedia node right at upload —
-      // before the first question is ever asked about the document.
-      this.documentConversionService.indexManifest(
-        query.sessionId,
-        query.conversationId,
-        meta,
-        manifest,
-      );
-      documents.push({
-        name: meta.name,
-        hash: meta.hash,
-        type: meta.type,
-        kind: manifest.kind,
-        pageImages:
-          manifest.kind === 'pdf'
-            ? manifest.pageHashes.map((hash, index) =>
-                mapPageImage(hash, index, meta.name),
-              )
-            : undefined,
-      });
-    }
-
+    const documents = await this.documentConversionService.convertDocuments(
+      query.sessionId,
+      query.conversationId,
+      payloads,
+    );
     return { documents };
   }
 
@@ -196,6 +171,8 @@ export class HarnessController {
         language,
         documentTextLimit,
         graphRag: query.graphRag,
+        obsidianAutoSave: query.obsidianAutoSave ?? false,
+        obsidianWorkingNotePath: query.obsidianWorkingNotePath,
       },
     });
 
@@ -247,14 +224,4 @@ export class HarnessController {
     if (ifNoneMatch === etag) return res.status(HttpStatus.NOT_MODIFIED).send();
     return res.send(payload);
   }
-}
-
-/** One converted original returned by the select-time documents endpoint. */
-interface ConvertedDocumentResult {
-  name: string;
-  hash: string;
-  type: string;
-  kind: 'pdf' | 'docx' | 'pptx' | 'text';
-  /** Rendered page images (pdf only) — the client shows these as tiles. */
-  pageImages?: Array<{ name: string; hash: string }>;
 }

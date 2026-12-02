@@ -15,6 +15,15 @@ import { createSerperVideoSearch } from '@triplef/agent/tools';
 import { createSerperWebSearch } from '@triplef/agent/tools';
 import { createSerperWebpageScrape } from '@triplef/agent/tools';
 import { createVariantRequestTool } from '@triplef/agent/tools';
+import {
+  createObsidianCreateNoteTool,
+  createObsidianDeleteNoteTool,
+  createObsidianOpenNoteTool,
+  createObsidianReadNoteTool,
+  createObsidianSearchNotesTool,
+  createObsidianUpdateNoteTool,
+  summarizeObsidianResult,
+} from '@triplef/agent/tools';
 import { withSummary } from '@triplef/agent/tools';
 import { createWebFetchTool } from '@triplef/agent/tools';
 import { createYoutubeVideoSearch } from '@triplef/agent/tools';
@@ -27,6 +36,16 @@ import { createEodhdNews } from './eodhd/news.tool.js';
 import { createEodhdQuote } from './eodhd/quote.tool.js';
 import { createEodhdSearch } from './eodhd/search.tool.js';
 import { createEodhdTechnical } from './eodhd/technical.tool.js';
+
+/** Image-search result fields consumed by the Serper execution summary. */
+interface SerperImageResult {
+  /** Verified candidate image URL. */
+  imageUrl?: string;
+  /** Candidate image title. */
+  title?: string;
+  /** Source domain or publisher shown in the summary. */
+  source?: string;
+}
 
 function addBrightDataTools(
   tools: ToolSet,
@@ -76,9 +95,7 @@ function addSerperTools(
     tools.serperImageSearch = withSummary(
       createSerperImageSearch(deps),
       (data) => {
-        const results = data.results as
-          | Array<{ imageUrl?: string; title?: string; source?: string }>
-          | undefined;
+        const results = data.results as SerperImageResult[] | undefined;
         if (!Array.isArray(results)) return {};
         return {
           resultCount: results.length,
@@ -146,6 +163,40 @@ function addYoutubeTools(
     tools.youtubeVideoSearch = withSummary(createYoutubeVideoSearch(deps));
 }
 
+/** Obsidian tools exist only for an enabled, complete saved/env integration. */
+function addObsidianTools(
+  tools: ToolSet,
+  deps: ToolDependencies,
+  cfg: ReturnType<ToolDependencies['getLiveConfig']>,
+): void {
+  const obsidian = cfg.obsidian;
+  if (!obsidian?.enabled || !obsidian.baseUrl || !obsidian.apiKey) return;
+  tools.obsidianSearchNotes = withSummary(
+    createObsidianSearchNotesTool(deps),
+    summarizeObsidianResult,
+  );
+  tools.obsidianReadNote = withSummary(
+    createObsidianReadNoteTool(deps),
+    summarizeObsidianResult,
+  );
+  tools.obsidianCreateNote = withSummary(
+    createObsidianCreateNoteTool(deps),
+    summarizeObsidianResult,
+  );
+  tools.obsidianUpdateNote = withSummary(
+    createObsidianUpdateNoteTool(deps),
+    summarizeObsidianResult,
+  );
+  tools.obsidianDeleteNote = withSummary(
+    createObsidianDeleteNoteTool(deps),
+    summarizeObsidianResult,
+  );
+  tools.obsidianOpenNote = withSummary(
+    createObsidianOpenNoteTool(deps),
+    summarizeObsidianResult,
+  );
+}
+
 function addVariantTools(tools: ToolSet, enabledVariants: string[]): void {
   const variantMap: Record<
     string,
@@ -180,6 +231,7 @@ export function createEnabledTools(
   addBrightDataTools(tools, deps, brightData.enabled, cfg);
   addEodhdTools(tools, deps, cfg.eodhd?.enabled ?? false, cfg);
   addYoutubeTools(tools, deps, cfg.youtube.enabled, cfg);
+  addObsidianTools(tools, deps, cfg);
   addVariantTools(tools, enabledVariants ?? []);
 
   return tools;

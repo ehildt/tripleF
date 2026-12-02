@@ -46,6 +46,7 @@ describe('useApiKeyForm', () => {
     await submit();
 
     expect(save).toHaveBeenCalledWith('sk-new-secret');
+    expect(draft.value).toBe('sk-****abcd');
   });
 
   it('restores the masked display when the save fails', async () => {

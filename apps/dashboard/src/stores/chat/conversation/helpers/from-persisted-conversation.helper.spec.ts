@@ -32,6 +32,18 @@ describe('fromPersistedConversation', () => {
     expect(conversation.imageSelectionSnapshot).toEqual({});
     expect(conversation.subscriptions).toEqual([]);
     expect(conversation.type).toBe('temporary');
+    expect(conversation.obsidianAutoSave).toBe(false);
+  });
+
+  it('hydrates Obsidian permission and the path-only working note', () => {
+    const conversation = fromPersistedConversation(
+      makePersisted({
+        obsidianAutoSave: true,
+        obsidianWorkingNotePath: 'tripleF/Research.md',
+      }),
+    );
+    expect(conversation.obsidianAutoSave).toBe(true);
+    expect(conversation.obsidianWorkingNotePath).toBe('tripleF/Research.md');
   });
 
   it('marks uploaded images without a selection as selected', () => {

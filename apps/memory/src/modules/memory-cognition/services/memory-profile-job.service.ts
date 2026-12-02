@@ -6,12 +6,9 @@ import {
 import {
   isAllFieldsNullWipe,
   type MemoryCognitionProfile,
-  type MemoryProfileResponse,
-  memoryProfileResponseSchema,
   mergeCognitionProfiles,
 } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
-import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
 import { MemorySearchService } from '../../memory-partition/services/memory-search.service.js';
 import { mapPointToPriorFact } from '../../memory-partition/services/vectorize/jobs/helpers/map-point-to-prior-fact.helper.js';
@@ -24,8 +21,19 @@ import type { QdrantConfig } from '../../qdrant/models/qdrant-config.model.js';
 import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
 import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
 import { mapPointToInsight } from '../helpers/map-point-to-insight.helper.js';
+import { parseMemoryProfileVerdict } from '../helpers/parse-memory-profile-verdict.helper.js';
 
 import { MemoryCognitionService } from './memory-cognition.service.js';
+import type { CognitionScope } from './memory-cognition.service.types.js';
+
+/** Outcome of resolving and persisting a merged cognition profile. */
+interface StoreMergedProfileResult {
+  /** Whether the merged profile was persisted. */
+  stored: boolean;
+  /** Profile paths removed by the merge, including rejected store outcomes. */
+  removals: string[];
+}
+
 /**
  * Cognition-profile job handler (vectorize queue): maintains the AI's own
  * memory of THIS user — one structured profile document plus derived insight
@@ -64,7 +72,7 @@ export class MemoryProfileJobService {
   ) {}
 
   async execute(data: MemoryProfileJobData): Promise<void> {
-    const scope = {
+    const scope: CognitionScope = {
       memoryCognition: data.memoryCognition,
       sessionId: data.sessionId,
       conversationId: data.conversationId,
@@ -136,7 +144,7 @@ export class MemoryProfileJobService {
       tools: {},
     });
 
-    const verdict = this.parseVerdict(text);
+    const verdict = parseMemoryProfileVerdict(text);
     if (!verdict) {
       // A garbage verdict of a fixed payload is not a transient fault —
       // retrying the identical call burns model tokens on the same outcome
@@ -220,16 +228,11 @@ export class MemoryProfileJobService {
    * condition a retry cannot fix).
    */
   private async storeMergedProfile(
-    scope: {
-      memoryCognition: string;
-      sessionId?: string;
-      conversationId?: string;
-      requestId?: string;
-    },
+    scope: CognitionScope,
     patch: MemoryCognitionProfile,
     limit: number,
-    requestId: string,
-  ): Promise<{ stored: boolean; removals: string[] }> {
+    requestId?: string,
+  ): Promise<StoreMergedProfileResult> {
     // Re-read AFTER the model call so the merge base is as fresh as possible
     // (the vectorize worker's default concurrency is 2 — profile jobs can
     // overlap); with the profile in Postgres the read-merge-write tail is a
@@ -254,18 +257,5 @@ export class MemoryProfileJobService {
     }
     await this.memoryCognition.storeProfile(scope, merged.profile, limit);
     return { stored: true, removals: merged.removals };
-  }
-
-  /** Tolerant parse + schema validation; undefined when the answer is unusable. */
-  private parseVerdict(
-    text: string | undefined,
-  ): MemoryProfileResponse | undefined {
-    if (!text?.trim()) return undefined;
-    try {
-      const parsed = memoryProfileResponseSchema.safeParse(parseLlmJson(text));
-      return parsed.success ? parsed.data : undefined;
-    } catch {
-      return undefined;
-    }
   }
 }

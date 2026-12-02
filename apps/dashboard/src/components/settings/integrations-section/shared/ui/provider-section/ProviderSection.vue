@@ -6,7 +6,10 @@ import MenuRow from '@/components/shared/ui/menu-row/MenuRow.vue';
 import NumberFieldCard from '@/components/shared/ui/number-field-card/NumberFieldCard.vue';
 
 import { useProviderSection } from './composables/use-provider-section';
-import type { ProviderSectionProps } from './ProviderSection.types';
+import type {
+  ProviderEndpointResultsUpdate,
+  ProviderSectionProps,
+} from './ProviderSection.types';
 
 const props = withDefaults(defineProps<ProviderSectionProps>(), {
   icons: () => ({}),
@@ -14,7 +17,7 @@ const props = withDefaults(defineProps<ProviderSectionProps>(), {
 
 const emit = defineEmits<{
   toggleEndpoint: [name: string];
-  updateResults: [payload: { name: string; value: string }];
+  updateResults: [payload: ProviderEndpointResultsUpdate];
 }>();
 
 const prependRef = ref<HTMLElement>();
@@ -26,7 +29,7 @@ const {
   getResults,
   itemsPerRow,
   prependItemsPerRow,
-  ENDPOINT_LABELS,
+  endpointLabels,
 } = useProviderSection(props, prependRef);
 </script>
 
@@ -85,9 +88,9 @@ const {
           v-for="[name, value] in endpointEntries"
           :key="name"
           :icon="icons[name]"
-          :label="ENDPOINT_LABELS[name] ?? name"
+          :label="endpointLabels[name] ?? name"
           :description="descriptions[name] ?? ''"
-          :checked="(value as { enabled: boolean }).enabled"
+          :checked="value.enabled"
           :number-value="getResults(value)"
           :number-max="endpointMaxResults?.[name]"
           :disabled="

@@ -98,7 +98,7 @@ export class SourceContextService {
 
     // Foreign-language results leave the primary pools unless the request
     // explicitly targets their language. Undetermined items remain primary.
-    const userLanguage = ctx.outputs.intent?.language;
+    const userLanguage = ctx.outputs.intent?.language ?? undefined;
     const contentLanguages = (ctx.outputs.intent?.contentLanguages ?? []).map(
       (code) => code.toLowerCase(),
     );

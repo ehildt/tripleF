@@ -175,13 +175,21 @@ export function useModelCatalog(): ModelCatalog {
     }
   }
 
+  async function clearCatalogLoad(
+    request: Promise<CatalogLoadOutcome>,
+  ): Promise<void> {
+    try {
+      await request;
+    } catch {
+      // The caller observes the original request rejection.
+    }
+    if (inFlight === request) inFlight = null;
+  }
+
   function startCatalogLoad(): Promise<CatalogLoadOutcome> {
     const request = loadAndApply();
     inFlight = request;
-    const clear = (): void => {
-      if (inFlight === request) inFlight = null;
-    };
-    void request.then(clear, clear);
+    void clearCatalogLoad(request);
     return request;
   }
 
@@ -240,11 +248,17 @@ export function useModelCatalog(): ModelCatalog {
     }
   }
 
+  async function persistSelectedModel(modelName: string): Promise<void> {
+    try {
+      await saveConfig(SESSION_ID, { selectedModel: modelName });
+    } catch {
+      // Offline: preserve the in-memory selection.
+    }
+  }
+
   function selectModel(modelName: string): void {
     modelsStore.setSelectedModel(modelName);
-    saveConfig(SESSION_ID, { selectedModel: modelName }).catch(() => {
-      // Offline: preserve the in-memory selection.
-    });
+    void persistSelectedModel(modelName);
   }
 
   async function whenModelsReady(): Promise<void> {

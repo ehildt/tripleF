@@ -2,61 +2,66 @@ import type { AssistantMediaReference } from './assistant-media-reference.model'
 import type { AssistantToolResult } from './serper-api.model';
 import type { SocketEvent } from './socket-event.model';
 
-/**
- * Envelope `type` values the harness pipeline emits on the conversation's
- * own socket channel — a `domain:action` convention per
- * docs/socket-event-bus.md. These are envelope TYPES, not socket.io
- * channels: they ride inside the v1 envelope payload; the channel itself
- * stays the conversation's `event` name (unchanged).
- */
-export const ASSISTANT_EVENT_TYPES = {
-  activity: 'harness:activity',
-  delta: 'harness:delta',
-  toolCall: 'harness:tool-call',
-  chart: 'harness:chart',
-  completed: 'harness:completed',
-  failed: 'harness:failed',
-  cancelled: 'harness:cancelled',
-} as const;
-
-export type AssistantEventType =
-  (typeof ASSISTANT_EVENT_TYPES)[keyof typeof ASSISTANT_EVENT_TYPES];
+/** Path-only working-note binding emitted after an explicit vault operation. */
+export interface AssistantObsidianWorkingNoteData {
+  /** Conversation whose working-note binding changed, when supplied. */
+  conversationId?: string;
+  /** Vault-relative note path, or null when the binding is cleared. */
+  path: string | null;
+}
 
 /** Progress descriptor for the current harness step (`harness:activity`). */
 export interface AssistantActivityData {
+  /** Stable activity key used to select the localized label. */
   key: string;
+  /** Response template active for this activity, when known. */
   template?: string;
+  /** Response language used to localize the activity, when known. */
   language?: string;
 }
 
 /**
  * A streamed token chunk (`harness:delta`). `channel` distinguishes the
- * thinking stream (`reasoning`) from the response stream (`content`);
- * `images` accompanies content deltas carrying response-gallery references.
+ * thinking stream (`reasoning`) from the response stream (`content`).
  */
 export interface AssistantDeltaData {
+  /** Stream to which this text chunk belongs. */
   channel: 'content' | 'reasoning';
+  /** Token text appended to the selected stream. */
   text: string;
+  /** Response template active for this delta, when known. */
   template?: string;
+  /** Response language associated with this delta, when known. */
   language?: string;
+  /** Response-gallery image references accompanying a content delta. */
   images?: Array<Record<string, string>>;
 }
 
 /** One executed tool call's lifecycle (`harness:tool-call`). */
 export interface AssistantToolCallData {
+  /** Tool name reported by the harness. */
   name: string;
+  /** Category used to group related parallel tool activity. */
   category?: string;
+  /** Query or source text supplied to the tool. */
   query?: string;
+  /** Original tool input retained for consumers that need full arguments. */
   input?: unknown;
+  /** Current lifecycle status reported for this invocation. */
   status: string;
+  /** Response template active for this tool call, when known. */
   template?: string;
+  /** Response language associated with this tool call, when known. */
   language?: string;
 }
 
 /** Chart series streamed right after an EODHD tool runs (`harness:chart`). */
 export interface AssistantChartData {
+  /** Name of the tool that produced the chart series. */
   toolName: string;
+  /** Tool-specific chart payload consumed by the matching chart component. */
   data: unknown;
+  /** Response template associated with the chart, when known. */
   template?: string;
 }
 
@@ -87,25 +92,37 @@ interface AssistantTokenUsage {
  * `usage` carries the Ollama token tallies.
  */
 export interface AssistantCompletedData {
+  /** Response template that produced the terminal result. */
   template: string;
+  /** Authoritative final response text or serialized JSON. */
   result?: string;
+  /** Validated structured payload associated with the response template. */
   data?: Record<string, unknown>;
+  /** Response-gallery image references emitted with the final result. */
   images?: Array<Record<string, string>>;
+  /** Structured results collected from executed tools. */
   toolResults?: AssistantToolResult[];
+  /** Images available for insertion into the response. */
   availableImages?: AssistantMediaReference[];
+  /** Videos available for insertion into the response. */
   availableVideos?: AssistantMediaReference[];
+  /** Upload metadata used to restore response attachments. */
   meta?: AssistantResponseMetadata[];
+  /** Original prompt echoed by the harness when supplied. */
   prompt?: string;
+  /** Token accounting reported for the completed turn. */
   usage?: AssistantTokenUsage;
 }
 
 /** A terminal harness failure (`harness:failed`). */
 export interface AssistantFailedData {
+  /** Human-readable or upstream failure reason. */
   reason: string;
 }
 
 /** Ack for a `cancel` command (`harness:cancelled`, kind `reply`). */
 export interface AssistantCancelledData {
+  /** Whether the harness acknowledged successful cancellation. */
   success: boolean;
 }
 
@@ -114,7 +131,13 @@ export type AssistantSocketEvent =
   | (SocketEvent<AssistantActivityData> & { type: 'harness:activity' })
   | (SocketEvent<AssistantDeltaData> & { type: 'harness:delta' })
   | (SocketEvent<AssistantToolCallData> & { type: 'harness:tool-call' })
+  | (SocketEvent<AssistantObsidianWorkingNoteData> & {
+      type: 'harness:obsidian-working-note';
+    })
   | (SocketEvent<AssistantChartData> & { type: 'harness:chart' })
   | (SocketEvent<AssistantCompletedData> & { type: 'harness:completed' })
   | (SocketEvent<AssistantFailedData> & { type: 'harness:failed' })
   | (SocketEvent<AssistantCancelledData> & { type: 'harness:cancelled' });
+
+/** Harness envelope type emitted on a conversation's socket channel. */
+export type AssistantEventType = AssistantSocketEvent['type'];

@@ -1,5 +1,11 @@
 # @triplef/agent
 
+## 2.2.0
+
+### Minor Changes
+
+- Add a bounded, authenticated Obsidian Local REST API client with six typed tools for search, read, create-only writes, conditional Markdown Patch 2.0 updates, trash-only deletion, and explicit open. Add per-conversation curation and response-grounding prompts, an expanded intent vocabulary, and safe activity summaries that exclude note bodies and revisions. Created notes use the filename-backed Obsidian inline title without injecting a duplicate H1. Substantial multi-part artifacts default to bounded, linked note hierarchies beneath the configured root, including explicit creation beneath existing categories; an explicit single-note request overrides nesting.
+
 ## 2.1.0
 
 ### Minor Changes

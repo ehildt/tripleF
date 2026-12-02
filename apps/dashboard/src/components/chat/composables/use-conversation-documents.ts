@@ -30,21 +30,16 @@ export function useConversationDocuments(): ConversationDocuments {
   const catalog = useConversationCatalog();
   const persistence = useConversationPersistence();
 
-  function write(
+  async function write(
     conversationStoreId: string,
     mutation: (conversation: Conversation) => boolean,
   ): Promise<void> {
-    const apply = (conversation: Conversation) => {
-      if (!mutation(conversation)) return Promise.resolve();
-      return persistence.persistConversation(conversation);
-    };
     const current = conversationStore.getConversation(conversationStoreId);
-    if (current?.loaded) return apply(current);
-    return catalog
-      .loadConversationForWrite(conversationStoreId)
-      .then((conversation) => {
-        if (conversation) return apply(conversation);
-      });
+    const conversation = current?.loaded
+      ? current
+      : await catalog.loadConversationForWrite(conversationStoreId);
+    if (!conversation || !mutation(conversation)) return;
+    await persistence.persistConversation(conversation);
   }
 
   function setUploadedDocuments(

@@ -98,20 +98,22 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     if (this.restored || this.restoreInFlight) return;
     if (Date.now() - this.lastRestoreAttemptAt < LAZY_RESTORE_THROTTLE_MS)
       return;
-    this.restoreInFlight = this.attemptRestore()
-      .then(() => {
-        this.logger.log(
-          'Ollama overrides restored from the database after a failed boot restore',
-        );
-      })
-      .catch((error) => {
-        this.logger.debug(
-          `Lazy restore of ollama overrides failed: ${error instanceof Error ? error.message : error}`,
-        );
-      })
-      .finally(() => {
-        this.restoreInFlight = undefined;
-      });
+    this.restoreInFlight = this.runLazyRestore();
+  }
+
+  private async runLazyRestore(): Promise<void> {
+    try {
+      await this.attemptRestore();
+      this.logger.log(
+        'Ollama overrides restored from the database after a failed boot restore',
+      );
+    } catch (error) {
+      this.logger.debug(
+        `Lazy restore of ollama overrides failed: ${error instanceof Error ? error.message : error}`,
+      );
+    } finally {
+      this.restoreInFlight = undefined;
+    }
   }
 
   /**
@@ -173,11 +175,17 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
       const encrypted = this.cipher.encrypt(apiKey);
       if (encrypted) values.apiKey = encrypted;
     }
-    void this.repository.upsert(OLLAMA_PROVIDER_KEY, values).catch((error) => {
+    void this.persistValues(values);
+  }
+
+  private async persistValues(values: Record<string, unknown>): Promise<void> {
+    try {
+      await this.repository.upsert(OLLAMA_PROVIDER_KEY, values);
+    } catch (error) {
       this.logger.warn(
         `Failed to persist ollama overrides: ${error instanceof Error ? error.message : error}`,
       );
-    });
+    }
   }
 
   /**

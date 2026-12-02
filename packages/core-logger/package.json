@@ -2,7 +2,6 @@
   "name": "@triplef/core-logger",
   "description": "A lightweight NestJS LoggerService backed by pino — structured logging with inline context rendering and error-stack preservation.",
   "version": "1.0.3",
-  "packageManager": "pnpm@12.25.1",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "exports": {
@@ -71,8 +70,8 @@
     "prettier": "^3.10.1",
     "rimraf": "^6.1.4",
     "ts-unused-exports": "^11.0.1",
-    "tsup": "^8.5.1",
-    "typescript": "^5.9.3",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   },

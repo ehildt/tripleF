@@ -138,11 +138,19 @@ export class MemoryOverridesService implements OnApplicationBootstrap {
     if (this.restored || this.restoreInFlight) return;
     if (Date.now() - this.lastRestoreAttemptAt < LAZY_RESTORE_THROTTLE_MS)
       return;
-    this.restoreInFlight = this.attemptRestore().catch((error) => {
+    this.restoreInFlight = this.runLazyRestore();
+  }
+
+  private async runLazyRestore(): Promise<void> {
+    try {
+      await this.attemptRestore();
+    } catch (error) {
       this.logger.debug(
         `Lazy restore of memory overrides failed: ${error instanceof Error ? error.message : error}`,
       );
-    });
+    } finally {
+      this.restoreInFlight = undefined;
+    }
   }
 
   /**
@@ -517,10 +525,16 @@ export class MemoryOverridesService implements OnApplicationBootstrap {
       void this.repository.deleteByProvider(MEMORY_PROVIDER_KEY);
       return;
     }
-    void this.repository.upsert(MEMORY_PROVIDER_KEY, values).catch((error) => {
+    void this.persistValues(values);
+  }
+
+  private async persistValues(values: Record<string, unknown>): Promise<void> {
+    try {
+      await this.repository.upsert(MEMORY_PROVIDER_KEY, values);
+    } catch (error) {
       this.logger.warn(
         `Failed to persist memory overrides: ${error instanceof Error ? error.message : error}`,
       );
-    });
+    }
   }
 }

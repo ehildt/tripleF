@@ -6,18 +6,28 @@ import type {
 } from '@/types/form-query-params.model';
 
 export interface SavedFileInfo {
+  /** Original filename retained for the conversation attachment list. */
   name: string;
+  /** File size in bytes. */
   size: number;
+  /** MIME type reported for the file. */
   type: string;
 }
 
 export interface UploadedImage {
+  /** Original image filename. */
   name: string;
+  /** Content hash used to reference the uploaded image. */
   hash: string;
+  /** Upload timestamp in milliseconds. */
   uploadedAt: number;
+  /** Image size in bytes when supplied by the upload flow. */
   size?: number;
+  /** Whether the image is selected for the next prompt. */
   selected?: boolean;
+  /** Conversation that owns the uploaded image. */
   conversationId: string;
+  /** Whether the image came from local or cloud storage. */
   source?: 'local' | 'cloud';
   /** Hash of the source pdf this page image was rendered from (pdf pages only). */
   parentHash?: string;
@@ -31,131 +41,192 @@ export interface UploadedImage {
  * page images, other documents → extracted text); the client only keeps the
  * reference for preview and cross-turn re-injection by hash. */
 export interface UploadedDocument {
+  /** Original document filename. */
   name: string;
+  /** Content hash used to reference the uploaded document. */
   hash: string;
   /** MIME type of the original file (server picks the converter from it). */
   type: string;
+  /** Upload timestamp in milliseconds. */
   uploadedAt: number;
+  /** Document size in bytes when supplied by the upload flow. */
   size?: number;
+  /** Whether the document is selected for the next prompt. */
   selected?: boolean;
+  /** Conversation that owns the uploaded document. */
   conversationId: string;
 }
 
+/** One tool invocation tracked while an assistant exchange is streaming. */
+interface ExchangeToolCall {
+  /** Tool name reported by the harness. */
+  name: string;
+  /** Category used to group related parallel tool activity. */
+  category?: string;
+  /** Query or source text supplied to the tool. */
+  query?: string;
+  /** Current lifecycle status reported for this invocation. */
+  status: string;
+}
+
 export interface Exchange {
+  /** Unique exchange identifier. */
   id: string;
+  /** Whether the user or assistant produced this exchange. */
   role: 'user' | 'assistant';
+  /** Primary prompt or response content rendered for the exchange. */
   content: string;
+  /** Request identifier correlating user and assistant exchanges. */
   requestId?: string;
+  /** Current lifecycle state of the exchange. */
   status: 'pending' | 'streaming' | 'done' | 'error';
+  /** Exchange creation timestamp in milliseconds. */
   timestamp: number;
+  /** Model used for the assistant response. */
   model?: string;
+  /** Socket event associated with the request. */
   event?: string;
+  /** Socket room associated with the request. */
   roomId?: string;
+  /** Server conversation identifier, when already assigned. */
   conversationId?: string;
-  // Token data: promptEvalCount is the cumulative input token count reported
-  // by Ollama for this turn. evalCount is the output tokens for this response.
-  // inputTokenDelta holds the non-cumulative inputs added by this specific
-  // turn so excluded exchanges can be deducted from totals correctly.
+  /** Cumulative input tokens reported by Ollama for this turn. */
   promptEvalCount?: number;
+  /** Output tokens generated for this response. */
   evalCount?: number;
+  /** Non-cumulative inputs added by this turn for exclusion accounting. */
   inputTokenDelta?: number;
-  // Currently running tool calls for this exchange. Parallel searches are
-  // tracked individually so the activity label can group them by category
-  // instead of flickering through near-duplicate labels.
-  toolCalls?: Array<{
-    name: string;
-    category?: string;
-    query?: string;
-    status: string;
-  }>;
-  // Live activity while the request is processed: the current step or tool
-  // descriptor drives the header label for every model, while the streamed
-  // thinking text renders in the exchange's reasoning panel. `activity` is a
-  // structured i18n key + meta, localized by the client in `activityLanguage`
-  // (the language the model chose to respond in).
+  /** Currently running tool calls tracked individually for parallel activity. */
+  toolCalls?: ExchangeToolCall[];
+  /** Structured activity descriptor localized in the response language. */
   activity?: AssistantActivityDescriptor;
+  /** Language selected by the model for its response and activity labels. */
   activityLanguage?: string;
+  /** Streamed reasoning text shown separately from the response. */
   reasoning?: string;
+  /** Whether the exchange is included in subsequent model context. */
   included?: boolean;
-  /**
-   * Merge bookkeeping: `mergeOrigin` lists the request ids of the exchanges
-   * this pair consolidated (set on the merged pair's user exchange at submit
-   * time), and `mergedInto` carries the request id of the merge that consumed
-   * this exchange (set on the source exchanges once the merged response
-   * completed). No DB schema impact — the fields are JSON-tolerant. */
+  /** Request ids consolidated into this exchange pair. */
   mergeOrigin?: string[];
+  /** Request id of the merge that consumed this source exchange. */
   mergedInto?: string;
-  // Images that were associated with this prompt, either uploaded as new
-  // files in the form data or referenced through conversation metadata.
+  /** Images uploaded with or referenced by this prompt. */
   images?: ConversationMetadataImage[];
-  // Documents attached to this prompt (docx/pptx/txt/…): the bubble renders
-  // a tile per entry; the extracted text rides in the prompt content.
+  /** Documents attached to this prompt for preview and model context. */
   documents?: ConversationMetadataDocument[];
+  /** Response template identifier selected by the harness. */
   responseTemplate?: string;
+  /** Structured response payload associated with the template. */
   responseData?: AssistantResponseData;
+  /** Streamed response text accumulated independently of structured data. */
   text?: string;
-  /**
-   * Chart data streamed from EODHD tools right after they run, keyed by tool
-   * name. Buffered here but hidden until the respond step starts streaming.
-   */
+  /** Chart data streamed from EODHD tools, keyed by tool name. */
   chartData?: Record<string, unknown>;
-  /** True once the respond step emits its first delta — reveal the charts. */
+  /** True once response streaming begins and charts may be revealed. */
   revealCharts?: boolean;
 }
 
 export interface ConversationSubscription {
+  /** Socket event to which the conversation is subscribed. */
   event: string;
+  /** Socket room associated with the subscription. */
   roomId: string;
 }
 
 export type ConversationType = 'temporary' | 'persistent';
 
 export interface Conversation {
+  /** Client-owned conversation key used by stores and component state. */
   id: string;
+  /** Display title shown in conversation lists. */
   title: string;
+  /** User and assistant exchanges belonging to the conversation. */
   exchanges: Exchange[];
+  /** Metadata for files selected or uploaded during the conversation. */
   savedFileInfos: SavedFileInfo[];
+  /** Uploaded images available to the conversation. */
   uploadedImages: UploadedImage[];
+  /** Uploaded documents available to the conversation. */
   uploadedDocuments: UploadedDocument[];
+  /** Last known image-selection state keyed by image hash. */
   imageSelectionSnapshot: Record<string, boolean>;
+  /** Server-owned persistent conversation identifier. */
   conversationId: string;
+  /** Selected model name, or an empty string when no model is selected. */
   model: string;
+  /** Selected context size serialized for request and persistence contracts. */
   numCtx: string;
+  /** Selected model thinking level. */
   think: string;
+  /** Socket event used by the conversation. */
   event: string;
+  /** Socket room used by the conversation. */
   roomId: string;
+  /** Whether responses use streaming transport. */
   stream: boolean;
+  /** Per-conversation permission for autonomous post-research curation. */
+  obsidianAutoSave: boolean;
+  /** Explicitly adopted working note; path only, never content or revision. */
+  obsidianWorkingNotePath?: string;
+  /** Socket subscriptions owned by the conversation. */
   subscriptions: ConversationSubscription[];
+  /** Whether the conversation is temporary or persistent. */
   type: ConversationType;
+  /** Optional background task identifier associated with the conversation. */
   task?: string;
+  /** Creation timestamp in milliseconds. */
   createdAt: number;
+  /** Last mutation timestamp in milliseconds. */
   updatedAt: number;
-  /** Stored context-usage percentage ("30.00") so the sidebar shows it without
-   * loading the full conversation. Recalculated and persisted on prompt changes. */
+  /** Stored context-usage percentage recalculated as prompt state changes. */
   contextUsagePercent?: string | null;
-  /** Client-only flag: true once the full content has been fetched from the server. */
+  /** Client-only flag indicating that full server content has been hydrated. */
   loaded: boolean;
 }
 
 export interface PersistedConversation {
+  /** Persisted client conversation key. */
   id: string;
+  /** Persisted display title. */
   title: string;
+  /** Persisted user and assistant exchanges. */
   exchanges: Exchange[];
+  /** Persisted attachment metadata. */
   savedFileInfos: SavedFileInfo[];
+  /** Persisted uploaded-image references. */
   uploadedImages: UploadedImage[];
+  /** Persisted uploaded-document references. */
   uploadedDocuments: UploadedDocument[];
+  /** Optional image-selection snapshot omitted by older records. */
   imageSelectionSnapshot?: Record<string, boolean>;
+  /** Server-owned persistent conversation identifier. */
   conversationId: string;
+  /** Persisted selected model name. */
   model: string;
+  /** Persisted serialized context size. */
   numCtx: string;
+  /** Persisted model thinking level. */
   think: string;
+  /** Persisted socket event. */
   event: string;
+  /** Persisted socket room. */
   roomId: string;
+  /** Persisted streaming preference. */
   stream: boolean;
+  /** Optional on old persisted records; hydration defaults it to false. */
+  obsidianAutoSave?: boolean;
+  /** Explicit working-note path persisted when one has been adopted. */
+  obsidianWorkingNotePath?: string;
+  /** Optional persisted socket subscriptions. */
   subscriptions?: ConversationSubscription[];
+  /** Whether the persisted conversation is temporary or persistent. */
   type: ConversationType;
+  /** Optional persisted background task identifier. */
   task?: string;
+  /** Persisted creation timestamp in milliseconds. */
   createdAt: number;
+  /** Persisted last-mutation timestamp in milliseconds. */
   updatedAt: number;
+  /** Persisted context-usage percentage, when already calculated. */
   contextUsagePercent?: string | null;
 }

@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { createConversation } from './helpers/create-conversation.helper';
+import { createConversation } from './factories/create-conversation.factory';
 import type { Conversation } from './conversation.model';
 import { useConversationStore } from './conversation.store';
 

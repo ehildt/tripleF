@@ -57,11 +57,13 @@ export class ProviderOverridesRepository
   }
 
   async deleteByProvider(provider: string) {
-    return (
-      this.prisma.harnessProviderOverride
-        .delete({ where: { provider } })
-        // A reset also fires when nothing was persisted yet — that is fine.
-        .catch(() => null)
-    );
+    try {
+      return await this.prisma.harnessProviderOverride.delete({
+        where: { provider },
+      });
+    } catch {
+      // A reset also fires when nothing was persisted yet — that is fine.
+      return null;
+    }
   }
 }

@@ -10,17 +10,14 @@ import { useDebugStore } from '@/stores/debug/debug.store';
 import type { DlqEntry } from '@/types/dlq-entry.model';
 
 import { useToast } from '../../../composables/use-toast/use-toast';
-import { buildRecoveredConversation } from '../helpers/build-recovered-conversation.helper';
+import { buildRecoveredConversation } from '../factories/build-recovered-conversation.factory';
 import { extractEntryFilters } from '../helpers/extract-entry-filters.helper';
 import type { DlqEntryFilters } from '../helpers/extract-entry-filters.helper.types';
 import { extractPromptMessages } from '../helpers/extract-prompt-messages.helper';
-import type { DlqRetrySession } from './use-dlq-retry-session.types';
-
-interface DlqRetrySessionController {
-  prepareRetrySession: (entry: DlqEntry) => Promise<DlqRetrySession>;
-  completeRetrySession: (session: DlqRetrySession) => void;
-  failRetrySession: (session: DlqRetrySession) => void;
-}
+import type {
+  DlqRetrySession,
+  DlqRetrySessionController,
+} from './use-dlq-retry-session.types';
 
 /** Prepare an existing or recovered conversation for a harness DLQ replay. */
 export function useDlqRetrySession(): DlqRetrySessionController {

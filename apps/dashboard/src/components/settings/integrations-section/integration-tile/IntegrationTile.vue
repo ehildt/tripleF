@@ -7,13 +7,11 @@
  * status indicator: green when enabled, yellow when configured but off,
  * red when the API key is missing.
  */
-import { computed } from 'vue';
-
 import PowerToggle from '@/components/shared/ui/power-toggle/PowerToggle.vue';
 
 import type { IntegrationTileProps } from './IntegrationTile.types';
 
-const props = defineProps<IntegrationTileProps>();
+defineProps<IntegrationTileProps>();
 
 const emit = defineEmits<{
   /** Tile body clicked — open the configuration drawer. */
@@ -21,13 +19,6 @@ const emit = defineEmits<{
   /** Quick-toggle clicked — enable/disable (gated by the section). */
   toggle: [];
 }>();
-
-/** The toggle status tone; null for non-toggleable tiles (no state color). */
-const stateTone = computed(() => {
-  if (props.enabled === null) return null;
-  if (props.enabled) return 'ok';
-  return props.configured ? 'warn' : 'error';
-});
 </script>
 
 <template>
@@ -44,9 +35,21 @@ const stateTone = computed(() => {
       <span class="integration-tile__head">
         <span
           class="integration-tile__icon"
-          :class="{ 'integration-tile__icon--enabled': enabled }"
+          :class="{ 'integration-tile__icon--enabled': isEnabled }"
         >
-          <component :is="icon" class="integration-tile__icon-glyph" />
+          <!-- eslint-disable vue/no-v-html -- trusted static integration artwork -->
+          <span
+            v-if="iconSvg"
+            class="integration-tile__icon-glyph integration-tile__icon-art"
+            aria-hidden="true"
+            v-html="iconSvg"
+          />
+          <!-- eslint-enable vue/no-v-html -->
+          <component
+            :is="icon"
+            v-if="!iconSvg && icon"
+            class="integration-tile__icon-glyph"
+          />
         </span>
         <span class="integration-tile__name">{{ name }}</span>
       </span>
@@ -54,9 +57,9 @@ const stateTone = computed(() => {
       <span class="integration-tile__description">{{ description }}</span>
     </button>
 
-    <div v-if="enabled !== null" class="integration-tile__toggle">
+    <div v-if="isEnabled !== null" class="integration-tile__toggle">
       <PowerToggle
-        :enabled="enabled"
+        :enabled="isEnabled"
         :title="toggleTitle"
         @toggle="emit('toggle')"
       />
@@ -129,6 +132,13 @@ const stateTone = computed(() => {
   height: 1rem;
 }
 
+/* v-html injects the trusted SVG after compilation, so sizing its root
+   requires this deliberate deep selector. */
+.integration-tile__icon-art :deep(svg) {
+  width: 100%;
+  height: 100%;
+}
+
 .integration-tile__name {
   font-size: 0.85rem;
   font-weight: 600;
@@ -149,9 +159,11 @@ const stateTone = computed(() => {
   z-index: 1;
 }
 
-/* Three-state toggle coloring: green when enabled, yellow when configured
-   but off, red when the API key is missing. The hover variants keep the
-   state color instead of falling back to the muted default. */
+/* PowerToggle renders through Tooltip, so a passed class lands on the tooltip
+   wrapper rather than the button. These deep selectors intentionally target
+   the internal power toggle for the tile's three-state status coloring.
+   Green is enabled, yellow is configured but off, and red is unconfigured.
+   Hover variants retain the state color. */
 .integration-tile--ok .integration-tile__toggle :deep(.power-toggle),
 .integration-tile--ok
   .integration-tile__toggle

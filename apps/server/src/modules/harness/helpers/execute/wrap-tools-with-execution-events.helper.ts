@@ -1,17 +1,9 @@
-import {
-  resolveToolCategory,
-  type ToolCategory,
-} from '../tools/resolve-tool-category.helper.js';
+import type { ToolSet } from 'ai';
 
-export type ToolExecutionEvent = {
-  name: string;
-  category: ToolCategory;
-  query?: string;
-  input?: unknown;
-  status: 'start' | 'done' | 'error';
-};
+import { resolveToolCategory } from '../tools/resolve-tool-category.helper.js';
 
-export type ToolExecutionEventHandler = (event: ToolExecutionEvent) => void;
+import { redactObsidianToolInput } from './redact-obsidian-tool-input.helper.js';
+import type { ToolExecutionEventHandler } from './wrap-tools-with-execution-events.helper.types.js';
 
 /** Pull public lookup text out of a tool input for call correlation and, for
  * search categories, display. Fetched URLs correlate parallel page reads but
@@ -19,48 +11,45 @@ export type ToolExecutionEventHandler = (event: ToolExecutionEvent) => void;
 function extractToolQuery(input: unknown): string | undefined {
   if (!input || typeof input !== 'object') return undefined;
   const values = input as Record<string, unknown>;
-  const query = values.query ?? values.url;
+  const query = values.query ?? values.url ?? values.path;
   return typeof query === 'string' && query.trim() ? query.trim() : undefined;
 }
 
-/**
- * Wrap each tool's execute so start/done/error events fire exactly around
- * execution — covers both model-invoked tools and tools invoked directly
- * through the missing-tools fallback.
- */
+/** Emit start/done/error events around model-invoked and direct tool calls. */
 export function wrapToolsWithExecutionEvents(
-  tools: Record<string, unknown>,
+  tools: ToolSet,
   onToolEvent?: ToolExecutionEventHandler,
-): Record<string, unknown> {
+): ToolSet {
   if (!onToolEvent) return tools;
 
-  const wrapped: Record<string, unknown> = {};
-  for (const [name, toolDef] of Object.entries(tools)) {
-    const execute = (toolDef as { execute?: (...args: any[]) => unknown })
-      ?.execute;
-    if (typeof execute !== 'function') {
-      wrapped[name] = toolDef;
+  const wrapped: ToolSet = {};
+  for (const [name, tool] of Object.entries(tools)) {
+    const execute = tool.execute;
+    if (!execute) {
+      wrapped[name] = tool;
       continue;
     }
     const category = resolveToolCategory(name);
     wrapped[name] = {
-      ...(toolDef as object),
-      execute: async (...args: any[]) => {
-        const query = extractToolQuery(args[0]);
+      ...tool,
+      execute: async (input, options) => {
+        const publicInput = name.startsWith('obsidian')
+          ? redactObsidianToolInput(input)
+          : input;
         onToolEvent({
           name,
           category,
-          query,
-          input: args[0],
+          query: extractToolQuery(input),
+          input: publicInput,
           status: 'start',
         });
         try {
-          const result = await execute(...args);
+          const result = await execute(input, options);
           onToolEvent({
             name,
             category,
-            query,
-            input: args[0],
+            query: extractToolQuery(input),
+            input: publicInput,
             status: 'done',
           });
           return result;
@@ -68,8 +57,8 @@ export function wrapToolsWithExecutionEvents(
           onToolEvent({
             name,
             category,
-            query,
-            input: args[0],
+            query: extractToolQuery(input),
+            input: publicInput,
             status: 'error',
           });
           throw error;

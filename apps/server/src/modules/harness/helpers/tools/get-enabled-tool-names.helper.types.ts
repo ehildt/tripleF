@@ -10,8 +10,16 @@ type ToolProviderSettings = {
   apiKey?: string;
 };
 
+/** Obsidian connection settings required before vault tools may be enabled. */
+type ObsidianToolProviderSettings = ToolProviderSettings & {
+  /** Base URL of the Obsidian Local REST API instance. */
+  baseUrl?: string;
+};
+
 /** Provider settings that determine which grounding tools the classifier may select. */
 export type ToolProviderConfig = {
+  /** Obsidian vault connection; disabled/incomplete means no tools or intents. */
+  obsidian?: ObsidianToolProviderSettings;
   /** Serper search and scrape endpoint settings. */
   serper: ToolProviderSettings &
     Record<

@@ -136,8 +136,15 @@ export class SocketIOService {
    * @see https://socket.io/docs/v4/server-api/#serverfetchsockets
    */
   public fetchSockets(cb: (sockets: RemoteSocket<DefaultEventsMap, unknown>[]) => void): this {
-    void this._io?.fetchSockets().then(cb);
+    void this.fetchSocketsForCallback(cb);
     return this;
+  }
+
+  private async fetchSocketsForCallback(
+    cb: (sockets: RemoteSocket<DefaultEventsMap, unknown>[]) => void,
+  ): Promise<void> {
+    const sockets = await this._io?.fetchSockets();
+    if (sockets) cb(sockets);
   }
 
   /**

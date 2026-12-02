@@ -103,9 +103,10 @@ export class MemoryCognitionProfileRepository
 
   /** Drop the document of a space (cognition wipe — the Qdrant purge is the caller's job). */
   async deleteBySpace(space: string): Promise<void> {
-    await this.prisma.memoryCognitionProfile
-      .delete({ where: { space } })
+    try {
+      await this.prisma.memoryCognitionProfile.delete({ where: { space } });
+    } catch {
       // A wipe also fires when nothing was persisted yet — that is fine.
-      .catch(() => null);
+    }
   }
 }

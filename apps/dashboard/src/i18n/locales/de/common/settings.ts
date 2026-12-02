@@ -26,7 +26,12 @@ export default {
   tabMenuTitle: 'Tab-Menü',
   toastNotifications: 'Toast-Benachrichtigungen',
   health: 'Zustand',
-  ollama: 'Ollama',
+  serverOllamaConnection: 'Server-Ollama-Verbindung',
+  memoryOllamaConnection: 'Ollama-Verbindung für Gedächtnis',
+  serverOllamaHostDescription:
+    'Wird vom Server für Chat- und Harness-Modellaufrufe verwendet; Gedächtnis wird separat konfiguriert.',
+  memoryOllamaHostDescription:
+    'Wird nur für Gedächtnis-Jobs und die dortige Modellerkennung verwendet; die Server-Verbindung bleibt unverändert.',
   brightData: 'Bright Data',
   serperApi: 'Serper',
   youtubeApi: 'YouTube',
@@ -43,7 +48,8 @@ export default {
   loadingContextOptions: 'Lade Kontextgrößen',
   previewPreprocessingOnImage: 'Vorverarbeitung an einem Bild testen',
   resetBrightDataToDefaults: 'Bright Data zurücksetzen',
-  resetOllamaToDefaults: 'Ollama zurücksetzen',
+  resetServerOllamaToDefaults: 'Server-Ollama zurücksetzen',
+  resetMemoryOllamaToDefaults: 'Ollama für Gedächtnis zurücksetzen',
   resetSerperToDefaults: 'Serper zurücksetzen',
   resetYouTubeToDefaults: 'YouTube zurücksetzen',
   resetEodhdToDefaults: 'EODHD zurücksetzen',
@@ -109,6 +115,83 @@ export default {
     'Börsensuche, Kurse, Historie und Fundamentaldaten via EODHD',
   integrationSourcesDesc:
     'Domains bevorzugen oder blockieren und die Referenzbild-Anzahl einstellen',
+  obsidian: 'Obsidian',
+  integrationObsidianDesc:
+    'Kuratierte Markdown-Notizen über deine authentifizierte Obsidian Local REST API',
+  enableObsidian: 'Obsidian aktivieren',
+  obsidianEnabled: 'Obsidian-Integration',
+  obsidianDisabled:
+    'Obsidian ist konfiguriert, aber deaktiviert. Aktiviere es unter Einstellungen → Integrationen.',
+  obsidianIncomplete:
+    'Obsidian benötigt eine erreichbare Basis-URL und einen API-Schlüssel unter Einstellungen → Integrationen.',
+  obsidianRetry:
+    'Obsidian ist nicht verfügbar. Klicke, um die Verbindung erneut zu prüfen.',
+  obsidianEnableAutonomy:
+    'Obsidian ist verbunden. Klicke, um autonome Kuration für diese Unterhaltung zu erlauben.',
+  obsidianDisableAutonomy:
+    'Autonome Obsidian-Kuration ist für diese Unterhaltung aktiv. Klicke für ausschließlich explizite Anfragen.',
+  obsidianSetupGuidance:
+    'Folge diesen Schritten auf dem Rechner, auf dem Obsidian läuft:',
+  obsidianSetupGuide: 'Dokumentation zur Plugin-Einrichtung',
+  obsidianSetupToggle: 'Obsidian-Einrichtung und Windows-Diagnose',
+  obsidianPowerShellTitle: 'Windows-PowerShell-Diagnose',
+  obsidianPowerShellGuidance:
+    'Führe diese Befehle in PowerShell auf dem Windows-Rechner aus, auf dem Obsidian läuft. Sie prüfen Konfiguration und Konnektivität, ohne Netzwerkeinstellungen zu ändern.',
+  obsidianPowerShellDiscoverTitle:
+    '1. Hostnamen, DNS-Suffix und Netzwerk ermitteln',
+  obsidianPowerShellDiscoverDescription:
+    'Verwende den aufgelösten HostName, wenn er ein DNS-Suffix enthält. Kombiniere andernfalls den Computernamen mit dem ConnectionSpecificSuffix der aktiven Schnittstelle. Wenn das Suffix leer ist und nur ein Computername verfügbar ist, ist kein lokaler FQDN konfiguriert—rate keinen. Verwende einen von dir kontrollierten LAN-/VPN-DNS-Namen oder host.docker.internal für die portable Docker/WSL2-Einrichtung.',
+  obsidianPowerShellConnectivityTitle: '2. DNS- und TCP-Konnektivität prüfen',
+  obsidianPowerShellConnectivityDescription:
+    'Ersetze your-host.example nur durch den gewählten Hostnamen, ohne https:// oder Port. Ändere 27124, falls das Plugin einen anderen Port verwendet. TcpTestSucceeded sollte True sein. Diese Prüfung unter Windows beweist nicht die Erreichbarkeit aus dem Container; schließe mit Obsidian-Verbindung testen ab.',
+  obsidianPowerShellTlsTitle: '3. HTTPS-Zertifikatsvertrauen prüfen',
+  obsidianPowerShellTlsDescription:
+    'Führe diesen Befehl mit den Variablen aus Schritt 2 aus, nachdem du das neue CA-Zertifikat in Downloads gespeichert hast; passe den Pfad bei Bedarf an. Eine HTTP-401-Antwort ist ohne API-Schlüssel erwartet und bestätigt, dass DNS, TCP und TLS funktioniert haben. Zertifikatsfehler bedeuten, dass Hostname oder CA noch korrigiert werden müssen. Verwende niemals -k oder --insecure.',
+  obsidianSetupStepInstall:
+    'Installiere und aktiviere Local REST API with MCP 5.6.0+ in Obsidian 1.15.1+.',
+  obsidianSetupStepServer:
+    'Aktiviere HTTPS. Wenn tripleF in Docker/WSL2 läuft, setze Advanced → Binding host auf 0.0.0.0 und erlaube TCP 27124 nur in privaten Netzwerken.',
+  obsidianSetupStepAddress:
+    'Gib unten den erreichbaren HTTPS-Hostnamen und Port des Obsidian-Rechners ein. Verwende unter Windows einen Windows-Hostnamen; für Docker/WSL2 nicht 127.0.0.1 oder eine WSL-Adresse.',
+  obsidianSetupStepCertificate:
+    'Trage exakt diesen Hostnamen unter Certificate hostnames ein und wähle Re-generate certificates. Verwende 0.0.0.0 niemals als URL oder Zertifikatshostnamen.',
+  obsidianSetupStepCredentials:
+    'Kopiere den API-Schlüssel. Lade das neue obsidian-local-rest-api.crt herunter und füge unten dieses CA-Zertifikat ein, weder Server-Zertifikat noch privaten Schlüssel.',
+  obsidianSetupStepTest:
+    'Aktiviere Obsidian und wähle Obsidian-Verbindung testen.',
+  obsidianRemoteGuidance:
+    'Betreibe APIs im LAN, VPN oder auf entfernten Rechnern nur in vertrauenswürdigen privaten Netzwerken und niemals direkt im öffentlichen Internet.',
+  obsidianTestConnection: 'Obsidian-Verbindung testen',
+  resetObsidianToDefaults: 'Obsidian auf Standardwerte zurücksetzen',
+  obsidianEnabledDescription:
+    'Erlaubt explizite Vault-Tools; autonomes Speichern wird separat pro Unterhaltung aktiviert.',
+  obsidianBaseUrl: 'Obsidian-Basis-URL',
+  obsidianBaseUrlDescription:
+    'URL des Rechners, auf dem Obsidian läuft. Unter Windows die für tripleF erreichbare Windows-Obsidian-URL verwenden.',
+  obsidianApiKeyDescription:
+    'Authentifizierter Plugin-Schlüssel; serverseitig gespeichert und nur maskiert zurückgegeben',
+  obsidianVaultFolder: 'Standard-Vault-Ordner',
+  obsidianVaultFolderDescription:
+    'Wurzelordner für autonome Notizen, zum Beispiel tripleF oder Research/AI',
+  obsidianTimeout: 'Anfrage-Timeout (ms)',
+  obsidianTimeoutDescription: '500–60000 ms; begrenzt jede Vault-Anfrage',
+  obsidianCaCertificate: 'Benutzerdefiniertes CA-Zertifikat (PEM)',
+  obsidianCaDescription:
+    'Füge nur obsidian-local-rest-api.crt (das CA-Zertifikat) ein, niemals einen privaten Schlüssel.',
+  obsidianPluginVersion: 'Plugin {version}',
+  obsidianAppVersion: 'Obsidian {version}',
+  obsidianStatus: {
+    unknown: 'Verbindung noch nicht geprüft',
+    ready: 'Verbunden und kompatibel',
+    disabled: 'Integration deaktiviert',
+    unconfigured: 'Basis-URL oder API-Schlüssel fehlt',
+    unreachable: 'Nicht erreichbar oder Zeitüberschreitung',
+    unauthorized: 'Authentifizierung fehlgeschlagen',
+    tls_error: 'TLS-Zertifikatsprüfung fehlgeschlagen',
+    unsupported: 'Plugin 5.6.0+ und Obsidian 1.15.1+ werden benötigt',
+    invalid_response:
+      'Der Endpunkt hat sich nicht als erwartetes Plugin identifiziert',
+  },
   integrationOpenConfig: '{name}-Konfiguration öffnen',
   settingsPreprocessing: 'Vorverarbeitung',
   settingsLayouts: 'Layouts',
