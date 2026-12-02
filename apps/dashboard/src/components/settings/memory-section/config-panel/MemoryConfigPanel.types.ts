@@ -3,6 +3,7 @@
  * the submenu icon selects which group the panel renders.
  */
 export type MemoryGroupId =
+  | 'connection'
   | 'spaces'
   | 'episodeProbe'
   | 'cognitionProfile'

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ENCYCLOPEDIA_TOOL_NAMES, type ToolName } from '@triplef/agent/schemas';
+import { ENCYCLOPEDIA_TOOL_NAMES } from '@triplef/agent/schemas';
 import { createEncyclopediaReadTool } from '@triplef/agent/tools';
 import { createEncyclopediaSearchTool } from '@triplef/agent/tools';
 import { createMemoryCognitionDeleteTool } from '@triplef/agent/tools';
@@ -16,10 +16,15 @@ import { MemoryCognitionService } from '../../memory-client/services/memory-cogn
 import { MemoryEncyclopediaService } from '../../memory-client/services/memory-encyclopedia.service.js';
 import { MemoryPartitionRecordsService } from '../../memory-client/services/memory-partition-records.service.js';
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
+import type { ProviderOverridesSnapshot } from '../../provider-overrides/services/provider-overrides.service.types.js';
 import { StockHistoryService } from '../../stock-data/services/stock-history.service.js';
 import { createEnabledTools } from '../tools/sources/create-enabled-tools.js';
 
-import type { ToolEventHandler } from './tool-selection.service.types.js';
+import type {
+  AlwaysOnToolName,
+  ExecutableToolName,
+  ToolEventHandler,
+} from './tool-selection.service.types.js';
 
 @Injectable()
 export class ToolSelectionService {
@@ -35,7 +40,7 @@ export class ToolSelectionService {
     private readonly memoryConfig: MemoryClientConfig,
   ) {}
 
-  private get liveConfig() {
+  private get liveConfig(): ProviderOverridesSnapshot {
     return this.providerOverrides.getConfig();
   }
 
@@ -63,7 +68,7 @@ export class ToolSelectionService {
     // is enabled AND a partition scope is threaded from the turn. There are
     // no remember tools in the wave — writes are the judged vectorize
     // pipeline's call, made after the turn with its gathered data in hand.
-    const memoryTools =
+    const memoryTools: ToolSet =
       memoryScope && this.memoryConfig.enabled
         ? {
             'memory-partition-recall': createMemoryPartitionRecallTool({
@@ -90,7 +95,7 @@ export class ToolSelectionService {
     // classifier-picked: the model itself decides when to consult the
     // knowledge base (chained after the memory probe) and when a document
     // deep-dive beats a live fetch. Global knowledge — no partition scope.
-    const encyclopediaTools = this.memoryConfig.enabled
+    const encyclopediaTools: ToolSet = this.memoryConfig.enabled
       ? {
           'encyclopedia-search': createEncyclopediaSearchTool({
             search: ({ text, url, domain, limit }) =>
@@ -119,12 +124,12 @@ export class ToolSelectionService {
    * the model's own knowledge-base probe, offered regardless of the picked
    * intent so it can consult the encyclopedia on any turn.
    */
-  getAlwaysOnToolNames(): string[] {
+  getAlwaysOnToolNames(): AlwaysOnToolName[] {
     return this.memoryConfig.enabled ? [...ENCYCLOPEDIA_TOOL_NAMES] : [];
   }
 
   selectToolsByName(
-    names: ToolName[],
+    names: ExecutableToolName[],
     notify?: (event: string, data?: unknown) => void,
     onToolEvent?: ToolEventHandler,
     enabledVariants?: string[],
@@ -150,7 +155,7 @@ export class ToolSelectionService {
 
   private resolveTool(
     all: ToolSet,
-    name: ToolName,
+    name: ExecutableToolName,
     onToolEvent?: ToolEventHandler,
   ): ToolWithSummary | undefined {
     const original = all[name];
@@ -164,24 +169,25 @@ export class ToolSelectionService {
     return this.wrapToolWithEvents(original, name, onToolEvent);
   }
 
-  private logMissingTool(name: ToolName): void {
+  private logMissingTool(name: ExecutableToolName): void {
     if (name) this.logger.warn(`Tool "${name}" not found — skipping`);
   }
 
   private wrapToolWithEvents(
     tool: ToolWithSummary,
-    name: string,
+    name: ExecutableToolName,
     onToolEvent: ToolEventHandler,
   ): ToolWithSummary {
     const originalExecute = tool.execute;
+    if (!originalExecute) return tool;
 
     return {
       ...tool,
-      execute: async (args: unknown) => {
+      execute: async (args, options) => {
         onToolEvent({ name, input: args, status: 'start' });
 
         try {
-          const result = await (originalExecute as any)(args);
+          const result = await originalExecute(args, options);
           onToolEvent({
             name,
             status: 'done',

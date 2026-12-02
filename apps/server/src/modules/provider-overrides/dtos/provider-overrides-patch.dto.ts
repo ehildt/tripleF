@@ -353,6 +353,45 @@ class SourcesOverrideDto {
   imageTaskReferenceCount?: number;
 }
 
+/** Obsidian Local REST API connection overrides. */
+class ObsidianOverrideDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  baseUrl?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  apiKey?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(65_536)
+  caCertificate?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(512)
+  vaultFolder?: string;
+
+  @ApiPropertyOptional({ minimum: 500, maximum: 60000 })
+  @IsOptional()
+  @IsInt()
+  @Min(500)
+  @Max(60_000)
+  requestTimeoutMs?: number;
+}
+
 /**
  * Runtime provider-overrides patch, keyed by provider id. Unknown provider
  * keys are rejected by the global ValidationPipe (`forbidNonWhitelisted`).
@@ -387,4 +426,10 @@ export class ProviderOverridesPatchDto {
   @ValidateNested()
   @Type(() => SourcesOverrideDto)
   sources?: SourcesOverrideDto;
+
+  @ApiPropertyOptional({ type: ObsidianOverrideDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ObsidianOverrideDto)
+  obsidian?: ObsidianOverrideDto;
 }

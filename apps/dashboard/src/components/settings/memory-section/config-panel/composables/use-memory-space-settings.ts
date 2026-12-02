@@ -7,23 +7,25 @@ import { getPersistentSocketSessionId } from '@/utils/get-persistent-socket-sess
 export function useMemorySpaceSettings() {
   const memorySpacesStore = useMemorySpacesStore();
 
-  function persistMemoryCognition(value: string): void {
-    saveConfig(getPersistentSocketSessionId(), {
-      memoryCognition: value,
-    }).catch(() => {
+  async function persistMemoryCognition(value: string): Promise<void> {
+    try {
+      await saveConfig(getPersistentSocketSessionId(), {
+        memoryCognition: value,
+      });
+    } catch {
       // Offline — the local value is kept; a later set retries.
-    });
+    }
   }
 
   function setMemoryCognition(value: string): void {
     memorySpacesStore.setMemoryCognition(value);
-    persistMemoryCognition(value.trim());
+    void persistMemoryCognition(value.trim());
   }
 
   function removeMemoryCognitionSpace(space: string): void {
     const removedActiveSpace = memorySpacesStore.memoryCognition === space;
     memorySpacesStore.removeMemoryCognitionSpace(space);
-    if (removedActiveSpace) persistMemoryCognition('');
+    if (removedActiveSpace) void persistMemoryCognition('');
   }
 
   return { setMemoryCognition, removeMemoryCognitionSpace };

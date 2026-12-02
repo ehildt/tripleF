@@ -63,8 +63,8 @@ import { ResearchModule } from './modules/research/research.module.js';
         // The catalog changes rarely in production; elsewhere keep it
         // effectively uncached so newly pulled models appear immediately.
         modelsCacheTtlMs: process.env.NODE_ENV === 'production' ? 300_000 : 1,
-        // The memory app has no models endpoint that warms the catalog
-        // lazily — refresh it periodically instead.
+        // Keep origin routing warm for background jobs even when no dashboard
+        // request has recently exercised the memory models endpoint.
         refreshIntervalMs: 60_000,
       }),
     }),

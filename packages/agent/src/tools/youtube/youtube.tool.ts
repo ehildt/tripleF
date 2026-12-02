@@ -57,12 +57,15 @@ async function fetchYoutubeVideoStats(
     id: videoIds.join(','),
     key: apiKey,
   });
-  const res = await fetchWithTimeout(`${VIDEOS_URL}?${params}`, {}, { timeoutMs: SEARCH_TIMEOUT_MS }).catch(
-    (err: unknown) => {
-      logger.warn(`YouTube stats fetch failed: ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`);
-      throw err;
-    },
-  );
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(`${VIDEOS_URL}?${params}`, {}, { timeoutMs: SEARCH_TIMEOUT_MS });
+  } catch (error) {
+    logger.warn(
+      `YouTube stats fetch failed: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`,
+    );
+    throw error;
+  }
   const map = new Map<string, VideoStats>();
   if (!res.ok) {
     const reason = await readErrorReason(res);
@@ -110,14 +113,15 @@ export function createYoutubeVideoSearch(deps: ToolDependencies): Tool {
       if (publishedAfter) params.set('publishedAfter', publishedAfter);
 
       deps.logger.log(`YouTube video search for "${query}"`);
-      const res = await fetchWithTimeout(`${SEARCH_URL}?${params}`, {}, { timeoutMs: SEARCH_TIMEOUT_MS }).catch(
-        (err: unknown) => {
-          deps.logger.warn(
-            `YouTube video search failed for "${query}": ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`,
-          );
-          throw err;
-        },
-      );
+      let res: Response;
+      try {
+        res = await fetchWithTimeout(`${SEARCH_URL}?${params}`, {}, { timeoutMs: SEARCH_TIMEOUT_MS });
+      } catch (error) {
+        deps.logger.warn(
+          `YouTube video search failed for "${query}": ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`,
+        );
+        throw error;
+      }
       if (!res.ok) {
         const reason = await readErrorReason(res);
         deps.logger.warn(

@@ -7,10 +7,12 @@ const PROVIDER_KEYS = [
   'eodhd',
   'youtube',
   'sources',
+  'obsidian',
 ] as const;
 
 /** Path params for the provider-overrides routes (`:provider`). */
 export class ProviderParamsDto {
+  /** Provider identifier accepted by the reset route. */
   @IsIn(PROVIDER_KEYS)
   provider!: (typeof PROVIDER_KEYS)[number];
 }

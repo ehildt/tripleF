@@ -2,7 +2,6 @@
   "name": "@triplef/triplef",
   "description": "tripleF (3F) monorepo — a source-available agentic AI workbench: conversation harness + dashboard, local-first via Ollama or Ollama Cloud.",
   "version": "1.8.1",
-  "packageManager": "pnpm@12.18.0",
   "license": "SEE LICENSE IN LICENSE",
   "author": {
     "email": "eugen.hildt@gmail.com",
@@ -10,6 +9,7 @@
   },
   "scripts": {
     "prepare": "husky",
+    "compose": "sh ./scripts/docker-compose.sh",
     "ncu:update": "npx npm-check-updates -u --format group --dep prod,dev,optional,packageManager,peer"
   },
   "devDependencies": {

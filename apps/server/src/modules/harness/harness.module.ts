@@ -10,7 +10,6 @@ import { ProviderOverridesModule } from '../provider-overrides/provider-override
 import { SharpModule } from '../sharp/sharp.module.js';
 import { StockDataModule } from '../stock-data/stock-data.module.js';
 
-import { ExecuteActionService } from './actions/execute.action.js';
 import { InterpretActionService } from './actions/interpret.action.js';
 import { RespondActionService } from './actions/respond.action.js';
 import { SanitizeActionService } from './actions/sanitize.action.js';
@@ -20,15 +19,21 @@ import { HarnessController } from './controllers/harness.controller.js';
 import { CloudImageIngestionService } from './services/cloud-image-ingestion.service.js';
 import { CognitionContextService } from './services/cognition-context.service.js';
 import { DocumentConversionService } from './services/document-conversion.service.js';
+import { ExecuteWorkflowService } from './services/execute-workflow.service.js';
 import { HarnessCancellationService } from './services/harness-cancellation.service.js';
 import { HarnessChatStreamingService } from './services/harness-chat-streaming.service.js';
 import { HarnessContextService } from './services/harness-context.service.js';
 import { HarnessQueueService } from './services/harness-queue.service.js';
 import { HarnessStepEngineService } from './services/harness-step-engine.service.js';
+import { ImagePlanExecutionService } from './services/image-plan-execution.service.js';
+import { MandatoryToolCompletionService } from './services/mandatory-tool-completion.service.js';
 import { MediaSanitizationService } from './services/media-sanitization.service.js';
 import { MediaUrlValidatorService } from './services/media-url-validator.service.js';
+import { ObsidianCurationService } from './services/obsidian-curation.service.js';
 import { PdfPageDescribeService } from './services/pdf-page-describe.service.js';
+import { ResearchExecutionService } from './services/research-execution.service.js';
 import { ResponseValidatorService } from './services/response-validator.service.js';
+import { SearchResultAutoFetchService } from './services/search-result-auto-fetch.service.js';
 import { ShownMediaService } from './services/shown-media.service.js';
 import { SourceContextService } from './services/source-context.service.js';
 import { StepRegistryService } from './services/step-registry.service.js';
@@ -38,6 +43,7 @@ import { MemoryProfileStepService } from './services/steps/memory-profile-step.s
 import { RespondStepService } from './services/steps/respond-step.service.js';
 import { SanitizeStepService } from './services/steps/sanitize-step.service.js';
 import { VectorizeStepService } from './services/steps/vectorize-step.service.js';
+import { ToolModelService } from './services/tool-model.service.js';
 import { ToolSelectionService } from './services/tool-selection.service.js';
 
 @Module({})
@@ -59,7 +65,6 @@ export class HarnessModule {
       InterpretStepService,
       InterpretActionService,
       ExecuteStepService,
-      ExecuteActionService,
       SanitizeStepService,
       SanitizeActionService,
       RespondStepService,
@@ -97,7 +102,13 @@ export class HarnessModule {
       InterpretStepService,
       InterpretActionService,
       ExecuteStepService,
-      ExecuteActionService,
+      ExecuteWorkflowService,
+      ImagePlanExecutionService,
+      ResearchExecutionService,
+      MandatoryToolCompletionService,
+      SearchResultAutoFetchService,
+      ObsidianCurationService,
+      ToolModelService,
       SanitizeStepService,
       SanitizeActionService,
       RespondStepService,

@@ -9,10 +9,9 @@ import { localeLoaders } from '@/i18n/messages';
  * anything else (e.g. a code the model picked that we don't ship) is a no-op
  * so the caller falls back to the active locale.
  */
-export function ensureActivityLocaleLoaded(code: string): Promise<void> {
-  if (!isLocaleCode(code)) return Promise.resolve();
-  if (i18n.global.getLocaleMessage(code)) return Promise.resolve();
-  return localeLoaders[code]().then((messages) => {
-    i18n.global.setLocaleMessage(code, messages);
-  });
+export async function ensureActivityLocaleLoaded(code: string): Promise<void> {
+  if (!isLocaleCode(code)) return;
+  if (i18n.global.getLocaleMessage(code)) return;
+  const messages = await localeLoaders[code]();
+  i18n.global.setLocaleMessage(code, messages);
 }

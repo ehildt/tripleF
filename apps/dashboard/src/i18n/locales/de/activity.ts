@@ -26,6 +26,12 @@ export default {
   variants: 'Optimiere die Bilddaten',
   executingTool: 'Führe {tool} aus',
   market: 'Rufe Marktdaten ab',
+  obsidianSearch: 'Durchsuche Obsidian-Notizen',
+  obsidianRead: 'Lese eine Obsidian-Notiz',
+  obsidianCreate: 'Kuratiere eine Obsidian-Notiz',
+  obsidianUpdate: 'Aktualisiere eine Obsidian-Notiz',
+  obsidianDelete: 'Verschiebe eine Obsidian-Notiz in den Papierkorb',
+  obsidianOpen: 'Öffne eine Obsidian-Notiz',
   forQuery: 'zum Thema „{query}“',
   sourcesCount: '({count} Suchen)',
 } satisfies ActivityMessages;

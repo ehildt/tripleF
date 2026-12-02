@@ -1,10 +1,28 @@
+import { tool, type ToolSet } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
 import { wrapToolsWithExecutionEvents } from './wrap-tools-with-execution-events.helper.js';
 
+async function executeTool(
+  tools: ToolSet,
+  name: string,
+  input: unknown,
+): Promise<unknown> {
+  const execute = tools[name]?.execute;
+  if (!execute) throw new Error(`Tool ${name} is not executable`);
+  return await execute(input, {
+    toolCallId: `test-${name}`,
+    messages: [],
+    context: undefined,
+  });
+}
+
 describe('wrapToolsWithExecutionEvents', () => {
   it('returns tools unchanged when there is no handler', () => {
-    const tools = { webSearch: { execute: vi.fn() } };
+    const tools = {
+      webSearch: tool({ inputSchema: z.unknown(), execute: vi.fn() }),
+    };
     expect(wrapToolsWithExecutionEvents(tools)).toBe(tools);
   });
 
@@ -12,15 +30,13 @@ describe('wrapToolsWithExecutionEvents', () => {
     const onToolEvent = vi.fn();
     const execute = vi.fn().mockResolvedValue('ok');
     const wrapped = wrapToolsWithExecutionEvents(
-      { webSearch: { execute } },
+      { webSearch: tool({ inputSchema: z.unknown(), execute }) },
       onToolEvent,
     );
-    const result = await (
-      wrapped.webSearch as {
-        execute: (...args: unknown[]) => Promise<unknown>;
-      }
-    ).execute({ query: 'hello' });
-    expect(result).toBe('ok');
+
+    expect(await executeTool(wrapped, 'webSearch', { query: 'hello' })).toBe(
+      'ok',
+    );
     expect(onToolEvent).toHaveBeenNthCalledWith(1, {
       name: 'webSearch',
       category: 'web',
@@ -38,16 +54,12 @@ describe('wrapToolsWithExecutionEvents', () => {
     const onToolEvent = vi.fn();
     const execute = vi.fn().mockResolvedValue('ok');
     const wrapped = wrapToolsWithExecutionEvents(
-      { webFetch: { execute } },
+      { webFetch: tool({ inputSchema: z.unknown(), execute }) },
       onToolEvent,
     );
     const input = { url: 'https://example.com/article' };
 
-    await (
-      wrapped.webFetch as {
-        execute: (...args: unknown[]) => Promise<unknown>;
-      }
-    ).execute(input);
+    await executeTool(wrapped, 'webFetch', input);
 
     expect(onToolEvent).toHaveBeenNthCalledWith(1, {
       name: 'webFetch',
@@ -62,23 +74,18 @@ describe('wrapToolsWithExecutionEvents', () => {
     const onToolEvent = vi.fn();
     const execute = vi.fn().mockRejectedValue(new Error('boom'));
     const wrapped = wrapToolsWithExecutionEvents(
-      { webSearch: { execute } },
+      { webSearch: tool({ inputSchema: z.unknown(), execute }) },
       onToolEvent,
     );
-    await expect(
-      (
-        wrapped.webSearch as {
-          execute: (...args: unknown[]) => Promise<unknown>;
-        }
-      ).execute({}),
-    ).rejects.toThrow('boom');
+
+    await expect(executeTool(wrapped, 'webSearch', {})).rejects.toThrow('boom');
     expect(onToolEvent).toHaveBeenLastCalledWith(
       expect.objectContaining({ status: 'error' }),
     );
   });
 
   it('leaves tools without an execute function unchanged', () => {
-    const tools = { webSearch: { description: 'x' } };
+    const tools = { webSearch: tool({ inputSchema: z.unknown() }) };
     const wrapped = wrapToolsWithExecutionEvents(tools, vi.fn());
     expect(wrapped.webSearch).toBe(tools.webSearch);
   });

@@ -36,6 +36,21 @@ describe('mapConversationSnapshot', () => {
     });
   });
 
+  it('retains Obsidian autonomy and the path-only working-note binding', () => {
+    expect(
+      mapConversationSnapshot({
+        conversationId: 'c1',
+        content: {
+          obsidianAutoSave: true,
+          obsidianWorkingNotePath: 'tripleF/Design.md',
+        },
+      }),
+    ).toMatchObject({
+      obsidianAutoSave: true,
+      obsidianWorkingNotePath: 'tripleF/Design.md',
+    });
+  });
+
   it('falls back to the conversation id and temporary type', () => {
     expect(
       mapConversationSnapshot({ conversationId: 'c1', content: null }),

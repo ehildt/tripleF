@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
-import { createConversation } from '@/stores/chat/conversation/helpers/create-conversation.helper';
+import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
 
 import { useConversationConfiguration } from './use-conversation-configuration';
 

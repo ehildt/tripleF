@@ -1,6 +1,8 @@
 import { watch } from 'vue';
 
 import { fetchConversation } from '@/api/conversations.api';
+import { LAST_ACTIVE_CONVERSATION_KEY } from '@/components/chat/composables/conversation-catalog.constant';
+import type { ConversationCatalogSurface } from '@/components/chat/composables/use-conversation-catalog.types';
 import { useConversationPersistence } from '@/components/chat/composables/use-conversation-persistence';
 import { useConversationSession } from '@/components/chat/shared/composables/use-conversation-session';
 import { useToast } from '@/composables/use-toast/use-toast';
@@ -11,44 +13,21 @@ import type {
   PersistedConversation,
 } from '@/stores/chat/conversation/conversation.model';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
-import { createConversation } from '@/stores/chat/conversation/helpers/create-conversation.helper';
+import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
 import { fromPersistedConversation } from '@/stores/chat/conversation/helpers/from-persisted-conversation.helper';
 import { useConversationSettingsStore } from '@/stores/chat/conversation-settings/conversation-settings.store';
 import type { MergedConversation } from '@/types/conversation.model';
 import { createId } from '@/utils/create-id/create-id.helper';
 import { getPersistentSocketSessionId } from '@/utils/get-persistent-socket-session-id/get-persistent-socket-session-id.helper';
 
+/** Shared socket identity for server-owned conversation loads. */
 const SESSION_ID = getPersistentSocketSessionId();
-const LAST_ACTIVE_CONVERSATION_KEY = 'last-active-conversation-id';
 
 /** Full-content loads are joined across every catalog consumer. */
 const inFlightLoads = new Map<string, Promise<boolean>>();
 
-interface ConversationCatalog {
-  bootstrapConversations: () => Promise<void>;
-  watchActiveConversationBookmark: () => void;
-  loadConversation: (conversationStoreId: string) => Promise<boolean>;
-  loadConversationForWrite: (
-    conversationStoreId: string,
-  ) => Promise<Conversation | undefined>;
-  ensureConversation: () => Conversation;
-  createNewConversation: (
-    type?: ConversationType,
-    event?: string,
-    roomId?: string,
-    initial?: Partial<Conversation>,
-  ) => Conversation;
-  restoreConversation: (conversation: Conversation) => Conversation;
-  setActiveConversation: (conversationStoreId: string) => void;
-  renameConversation: (
-    conversationStoreId: string,
-    title: string,
-  ) => Promise<void>;
-  toggleConversationType: (conversationStoreId: string) => Promise<void>;
-}
-
 /** Own catalog I/O, restore/load coordination, creation, and pin workflows. */
-export function useConversationCatalog(): ConversationCatalog {
+export function useConversationCatalog(): ConversationCatalogSurface {
   const conversationStore = useConversationStore();
   const conversationSession = useConversationSession();
   const persistence = useConversationPersistence();
@@ -104,15 +83,16 @@ export function useConversationCatalog(): ConversationCatalog {
     return true;
   }
 
+  async function loadConversationStubs(): Promise<void> {
+    const stubs = await persistence.loadConversations(
+      useConversationSettingsStore().temporaryRetentionMinutes,
+    );
+    conversationStore.mergeConversationStubs(stubs);
+  }
+
   async function bootstrapConversations(): Promise<void> {
     const savedId = localStorage.getItem(LAST_ACTIVE_CONVERSATION_KEY);
-    const listSettled = persistence
-      .loadConversations(
-        useConversationSettingsStore().temporaryRetentionMinutes,
-      )
-      .then((stubs) => {
-        conversationStore.mergeConversationStubs(stubs);
-      });
+    const listSettled = loadConversationStubs();
 
     const savedIsLocal = savedId
       ? (await persistence.loadTemporaryConversation(savedId)) !== undefined
@@ -272,68 +252,58 @@ export function useConversationCatalog(): ConversationCatalog {
     void loadConversation(conversationStoreId);
   }
 
-  function renameConversation(
+  async function renameConversation(
     conversationStoreId: string,
     title: string,
   ): Promise<void> {
-    const apply = (conversation: Conversation) => {
-      conversationStore.renameConversation(conversationStoreId, title);
-      return persistence.persistConversation(conversation);
-    };
     const current = conversationStore.getConversation(conversationStoreId);
-    if (current?.loaded) return apply(current);
-    return loadConversationForWrite(conversationStoreId).then(
-      (conversation) => {
-        if (conversation) return apply(conversation);
-      },
-    );
+    const conversation = current?.loaded
+      ? current
+      : await loadConversationForWrite(conversationStoreId);
+    if (!conversation) return;
+    conversationStore.renameConversation(conversationStoreId, title);
+    await persistence.persistConversation(conversation);
   }
 
-  function toggleConversationType(conversationStoreId: string): Promise<void> {
-    const apply = async (conversation: Conversation): Promise<void> => {
-      const previousType = conversation.type;
-      const nextType =
-        previousType === 'temporary' ? 'persistent' : 'temporary';
-      conversationStore.setConversationType(conversationStoreId, nextType);
-
-      // Write the destination before removing the surviving source copy. If
-      // the destination rejects, the original type and durable copy remain.
-      try {
-        await persistence.persistConversation(conversation, true);
-      } catch {
-        conversationStore.setConversationType(
-          conversationStoreId,
-          previousType,
-        );
-        toast.error(i18n.global.t('toast.conversationTypeChangeFailed'));
-        return;
-      }
-
-      try {
-        if (nextType === 'persistent') {
-          await persistence.removeConversationLocally(
-            conversation.conversationId,
-            true,
-          );
-        } else {
-          await persistence.deletePersistentConversation(
-            conversation.conversationId,
-            true,
-          );
-        }
-      } catch {
-        // The destination is already durable, so retain the new type. Any
-        // duplicate source copy is reconciled during the next bootstrap.
-        toast.error(i18n.global.t('toast.conversationTypeChangeFailed'));
-      }
-    };
+  async function toggleConversationType(
+    conversationStoreId: string,
+  ): Promise<void> {
     const current = conversationStore.getConversation(conversationStoreId);
-    if (current?.loaded) return apply(current);
-    return loadConversationForWrite(conversationStoreId).then(
-      (conversation) => {
-        if (conversation) return apply(conversation);
-      },
-    );
+    const conversation = current?.loaded
+      ? current
+      : await loadConversationForWrite(conversationStoreId);
+    if (!conversation) return;
+    const previousType = conversation.type;
+    const nextType = previousType === 'temporary' ? 'persistent' : 'temporary';
+    conversationStore.setConversationType(conversationStoreId, nextType);
+
+    // Write the destination before removing the surviving source copy. If
+    // the destination rejects, the original type and durable copy remain.
+    try {
+      await persistence.persistConversation(conversation, true);
+    } catch {
+      conversationStore.setConversationType(conversationStoreId, previousType);
+      toast.error(i18n.global.t('toast.conversationTypeChangeFailed'));
+      return;
+    }
+
+    try {
+      if (nextType === 'persistent') {
+        await persistence.removeConversationLocally(
+          conversation.conversationId,
+          true,
+        );
+      } else {
+        await persistence.deletePersistentConversation(
+          conversation.conversationId,
+          true,
+        );
+      }
+    } catch {
+      // The destination is already durable, so retain the new type. Any
+      // duplicate source copy is reconciled during the next bootstrap.
+      toast.error(i18n.global.t('toast.conversationTypeChangeFailed'));
+    }
   }
 
   return {

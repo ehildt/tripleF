@@ -15,6 +15,13 @@ describe('formatToolAvailabilityCatalog', () => {
     ).toBe(true);
   });
 
+  it('omits Obsidian entirely until enabled, then includes its descriptions', () => {
+    expect(formatToolAvailabilityCatalog([]).join('\n')).not.toContain('obsidianCreateNote');
+    expect(formatToolAvailabilityCatalog(['obsidianCreateNote']).join('\n')).toContain(
+      TOOL_DESCRIPTIONS.obsidianCreateNote,
+    );
+  });
+
   it('marks every tool in TOOL_NAMES', () => {
     const catalog = formatToolAvailabilityCatalog([]);
     expect(catalog.length).toBeGreaterThan(TOOL_NAMES.length);

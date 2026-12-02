@@ -1,8 +1,7 @@
 {
   "name": "@triplef/socketio",
   "description": "A NestJS module for building real-time applications with Socket.IO",
-  "version": "1.0.3",
-  "packageManager": "pnpm@12.25.1",
+  "version": "1.0.5",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "exports": {
@@ -73,15 +72,14 @@
     "reflect-metadata": "^0.2.2",
     "rimraf": "^6.1.4",
     "ts-unused-exports": "^11.0.1",
-    "tsup": "^8.5.1",
-    "typescript": "^5.9.3",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@nestjs/common": "^12.6.3",
-    "fastify-socket.io": "^5.1.0",
-    "zod": "^4.6.7",
-    "socket.io": "^4.8.4"
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
   }
 }

@@ -2,15 +2,10 @@ import type {
   SelectStepHistoryParams,
   StepHistorySelection,
 } from './select-step-history.helper.types.js';
-
-/**
- * Templates that recap the prior conversation by definition — they receive
- * the full transcript no matter what.
- */
-const FULL_HISTORY_TEMPLATES = new Set(['summary', 'evaluation', 'merge']);
-
-/** Short conversations never need filtering: there is nothing to lose. */
-const PASSTHROUGH_MAX_MESSAGES = 6;
+import {
+  FULL_HISTORY_TEMPLATES,
+  PASSTHROUGH_MAX_MESSAGES,
+} from './step-history.constant.js';
 
 /**
  * Select which conversation history a downstream step (execute/respond)
@@ -23,9 +18,10 @@ const PASSTHROUGH_MAX_MESSAGES = 6;
 export function selectStepHistory(
   params: SelectStepHistoryParams,
 ): StepHistorySelection {
-  const { messages, template } = params;
+  const { messages, template, preserveFullHistory } = params;
 
   if (
+    preserveFullHistory ||
     messages.length <= PASSTHROUGH_MAX_MESSAGES ||
     (template != null && FULL_HISTORY_TEMPLATES.has(template))
   ) {

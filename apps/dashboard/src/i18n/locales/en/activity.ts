@@ -26,6 +26,12 @@ export default {
   variants: 'Enhancing image data',
   executingTool: 'Executing {tool}',
   market: 'Pulling market data',
+  obsidianSearch: 'Searching Obsidian notes',
+  obsidianRead: 'Reading an Obsidian note',
+  obsidianCreate: 'Curating an Obsidian note',
+  obsidianUpdate: 'Updating an Obsidian note',
+  obsidianDelete: 'Moving an Obsidian note to trash',
+  obsidianOpen: 'Opening an Obsidian note',
   forQuery: 'for "{query}"',
   sourcesCount: '({count} searches)',
 } satisfies ActivityMessages;

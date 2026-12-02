@@ -71,7 +71,6 @@ export function useConstellationAnimation(
 
   /** Random float in [min, max) — organic visuals, predictability unneeded. */
   function randomBetween(min: number, max: number): number {
-    // eslint-disable-next-line sonarjs/pseudo-random
     return min + Math.random() * (max - min);
   }
 
@@ -87,9 +86,8 @@ export function useConstellationAnimation(
     now: number,
     opts?: { immediate?: boolean },
   ): Particle {
-    // eslint-disable-next-line sonarjs/pseudo-random
     const angle = Math.random() * Math.PI * 2;
-    // eslint-disable-next-line sonarjs/pseudo-random
+
     const speed = (Math.random() * 0.5 + 0.5) * CSS_BASE_SPEED * dpr;
 
     const lifetime = randomBetween(
@@ -101,9 +99,8 @@ export function useConstellationAnimation(
     const delay = computeRespawnDelay(opts?.immediate);
 
     return {
-      // eslint-disable-next-line sonarjs/pseudo-random
       x: Math.random() * canvasWidth,
-      // eslint-disable-next-line sonarjs/pseudo-random
+
       y: Math.random() * canvasHeight,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
@@ -117,7 +114,7 @@ export function useConstellationAnimation(
       const particle = createParticle(now, { immediate: true });
       // Stagger initial births across each dot's own lifetime so they fade
       // in and out independently instead of in one synchronized pulse.
-      // eslint-disable-next-line sonarjs/pseudo-random
+
       particle.birth = now - Math.random() * particle.lifetime;
       return particle;
     });

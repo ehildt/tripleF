@@ -6,15 +6,24 @@ import type {
 } from '@/stores/chat/conversation/conversation.model';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
 
+type ConversationConfigPatch = Partial<
+  Pick<
+    Conversation,
+    | 'model'
+    | 'numCtx'
+    | 'think'
+    | 'stream'
+    | 'event'
+    | 'roomId'
+    | 'obsidianAutoSave'
+    | 'obsidianWorkingNotePath'
+  >
+>;
+
 interface ConversationConfiguration {
   patchConversation: (
     conversationStoreId: string,
-    patch: Partial<
-      Pick<
-        Conversation,
-        'model' | 'numCtx' | 'think' | 'stream' | 'event' | 'roomId'
-      >
-    >,
+    patch: ConversationConfigPatch,
   ) => Promise<void>;
   setModel: (conversationStoreId: string, model: string) => Promise<void>;
   setNumCtx: (conversationStoreId: string, numCtx: string) => Promise<void>;
@@ -42,31 +51,22 @@ export function useConversationConfiguration(): ConversationConfiguration {
   const catalog = useConversationCatalog();
   const persistence = useConversationPersistence();
 
-  function write(
+  async function write(
     conversationStoreId: string,
     mutation: (conversation: Conversation) => void,
   ): Promise<void> {
-    const apply = (conversation: Conversation) => {
-      mutation(conversation);
-      return persistence.persistConversation(conversation);
-    };
     const current = conversationStore.getConversation(conversationStoreId);
-    if (current?.loaded) return apply(current);
-    return catalog
-      .loadConversationForWrite(conversationStoreId)
-      .then((conversation) => {
-        if (conversation) return apply(conversation);
-      });
+    const conversation = current?.loaded
+      ? current
+      : await catalog.loadConversationForWrite(conversationStoreId);
+    if (!conversation) return;
+    mutation(conversation);
+    await persistence.persistConversation(conversation);
   }
 
   function patchConversation(
     conversationStoreId: string,
-    patch: Partial<
-      Pick<
-        Conversation,
-        'model' | 'numCtx' | 'think' | 'stream' | 'event' | 'roomId'
-      >
-    >,
+    patch: ConversationConfigPatch,
   ): Promise<void> {
     return write(conversationStoreId, () => {
       conversationStore.patchConversation(conversationStoreId, patch);

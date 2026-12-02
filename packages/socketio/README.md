@@ -14,8 +14,6 @@ A NestJS module for building real-time applications with Socket.IO — room mana
 <!-- DEPBADGE:START -->
 <div align="center">
 
-
-
 # StatusBadges
 
 ![github](https://img.shields.io/github/release/ehildt/tripleF?labelColor=333&style=for-the-badge&cacheSeconds=3600&color=b16425&logo=github&logoColor=b16425&logoWidth=40&branch=main)
@@ -27,8 +25,6 @@ A NestJS module for building real-time applications with Socket.IO — room mana
 <br>
 
 <div align="center">
-
-
 
 # DevDependencies
 
@@ -65,13 +61,10 @@ A NestJS module for building real-time applications with Socket.IO — room mana
 
 <div align="center">
 
-
-
 # PeerDependencies
 
 [![@nestjs/common](https://img.shields.io/badge/_nestjs_common-v12.5.1-88de2b.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=88de2b&logoWidth=40&style=flat)](https://github.com/nestjs/nest)
 [![socket.io](https://img.shields.io/badge/socket_io-v4.8.4-2e42d6.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=2e42d6&logoWidth=40&style=flat)](https://github.com/socketio/socket.io)
-[![fastify-socket.io](https://img.shields.io/badge/fastify_socket_io-v5.1.0-c54e30.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=c54e30&logoWidth=40&style=flat)](https://github.com/ducktors/fastify-socket.io)
 
 </div>
 <!-- DEPBADGE:END -->
@@ -90,12 +83,6 @@ A NestJS module for building real-time applications with Socket.IO — room mana
 
 ```sh
 pnpm add @triplef/socketio
-```
-
-For Fastify support:
-
-```sh
-pnpm add fastify-socket.io
 ```
 
 ## Usage

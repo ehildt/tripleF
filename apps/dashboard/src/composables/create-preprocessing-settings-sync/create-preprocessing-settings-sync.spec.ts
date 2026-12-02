@@ -191,14 +191,17 @@ describe('createPreprocessingSettingsSync', () => {
     await sync.loadSettings();
     let flushed = false;
 
-    const flushing = sync.flushSettings().then(() => {
+    const flushing = sync.flushSettings();
+    async function observeFlush(): Promise<void> {
+      await flushing;
       flushed = true;
-    });
+    }
+    const observedFlush = observeFlush();
     await vi.advanceTimersByTimeAsync(0);
     expect(flushed).toBe(false);
 
     currentSave.resolve();
-    await flushing;
+    await observedFlush;
     expect(flushed).toBe(true);
   });
 

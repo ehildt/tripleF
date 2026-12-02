@@ -1,13 +1,19 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional, IsString } from 'class-validator';
+import { Transform, type TransformFnParams, Type } from 'class-transformer';
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 /**
  * Query params arrive as strings (`'true'`/`'false'`). `@Type(() => Boolean)`
  * would run `Boolean('false') === true`, so stream=false was always upgraded
  * to true and non-stream mode silently never worked. Parse explicitly.
  */
-const parseBoolean = ({ value }: { value: unknown }): boolean =>
+const parseBoolean = ({ value }: TransformFnParams): boolean =>
   value === true || value === 'true';
 
 export class HarnessStreamQueryDto {
@@ -116,6 +122,29 @@ export class HarnessStreamQueryDto {
   })
   @IsString()
   think!: string;
+
+  @ApiPropertyOptional({
+    name: 'obsidianAutoSave',
+    type: Boolean,
+    default: false,
+    description:
+      'Permit autonomous post-research Obsidian curation for this conversation.',
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(parseBoolean)
+  obsidianAutoSave?: boolean;
+
+  @ApiPropertyOptional({
+    name: 'obsidianWorkingNotePath',
+    type: String,
+    description:
+      'Optional vault-relative Markdown note explicitly adopted by this conversation.',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(512)
+  obsidianWorkingNotePath?: string;
 
   @ApiPropertyOptional({
     name: 'sessionMetadata',

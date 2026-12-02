@@ -403,8 +403,12 @@ export class TaxonomyService {
   async setIcon(id: string, icon: string | null): Promise<void> {
     const node = await this.taxonomy.findNode(id);
     if (!node) throw new NotFoundException('Taxonomy node not found');
-    const normalized = icon === null ? null : normalizeTaxonomyIcon(icon);
-    if (icon !== null && !normalized) {
+    if (icon === null) {
+      await this.taxonomy.setIcon(id, null);
+      return;
+    }
+    const normalized = normalizeTaxonomyIcon(icon);
+    if (!normalized) {
       throw new BadRequestException(
         'Unknown icon name — pick from the curated taxonomy icon set',
       );

@@ -39,20 +39,22 @@ export abstract class CapabilityDiscoveryService<T> {
     )
       return;
 
-    this.refreshInFlight = this.fetchCapabilities(key)
-      .then((capabilities) => {
-        this.cached = capabilities;
-        this.cachedKey = key;
-        this.lastRefreshAt = Date.now();
-      })
-      .catch((error) => {
-        this.logger.warn(
-          `Capability check failed: ${error instanceof Error ? error.message : error}`,
-        );
-      })
-      .finally(() => {
-        this.refreshInFlight = undefined;
-      });
+    this.refreshInFlight = this.refreshCapabilities(key);
+  }
+
+  private async refreshCapabilities(key: string): Promise<void> {
+    try {
+      const capabilities = await this.fetchCapabilities(key);
+      this.cached = capabilities;
+      this.cachedKey = key;
+      this.lastRefreshAt = Date.now();
+    } catch (error) {
+      this.logger.warn(
+        `Capability check failed: ${error instanceof Error ? error.message : error}`,
+      );
+    } finally {
+      this.refreshInFlight = undefined;
+    }
   }
 
   /**

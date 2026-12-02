@@ -11,3 +11,4 @@ export const TOAST_KEY_CONTEXT_CLAMPED = 'toast.contextClamped';
 export const TOAST_KEY_CONTEXT_FULL = 'toast.contextFull';
 export const TOAST_KEY_SEARCH_ENGINES_REDUNDANT =
   'toast.serperBrightDataRedundant';
+export const TOAST_KEY_OBSIDIAN_OUTAGE = 'toast.obsidianUnreachable';

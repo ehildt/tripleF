@@ -12,15 +12,35 @@ import {
   DEFAULT_SHOW_CACHE_TTL_MS,
   OLLAMA_API_CONFIG,
   OLLAMA_CLOUD_HOST,
-} from './ollama-api.constants.ts';
-import type {
-  ModelOrigin,
-  OllamaApiConfig,
-  OllamaModelsCatalog,
-  OllamaProvider,
-  ShowResult,
-  TaggedModel,
-} from './ollama-api.model.ts';
+} from './ollama-api.constant.ts';
+import type { ModelOrigin, OllamaModelsCatalog, OllamaProvider, ShowResult, TaggedModel } from './ollama-api.model.ts';
+import type { OllamaApiConfig } from './ollama-api.module.types.ts';
+
+/** Connection-scoped cached model catalog. */
+interface ModelsCacheEntry {
+  /** Enriched local and cloud model catalog. */
+  data: OllamaModelsCatalog;
+  /** Expiration timestamp in milliseconds. */
+  expires: number;
+  /** Host/API-key identity that produced this catalog. */
+  connection: string;
+}
+
+/** Connection-scoped cached `/api/show` response. */
+interface ShowCacheEntry {
+  /** Partial model metadata returned by Ollama. */
+  data: ShowResult;
+  /** Expiration timestamp in milliseconds. */
+  expires: number;
+  /** Host/API-key identity that produced this response. */
+  connection: string;
+}
+
+/** Partial response mirrored from Ollama's `/api/tags` endpoint. */
+interface OllamaTagsResponse {
+  /** Raw model entries consumed by the tag mapper. */
+  models?: Array<Record<string, unknown>>;
+}
 
 /**
  * Lean Ollama API client: the merged local + Ollama Cloud model catalog,
@@ -33,9 +53,10 @@ import type {
 export class OllamaApiService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(OllamaApiService.name);
   private refreshTimer?: NodeJS.Timeout;
-  private modelsCache?: { data: OllamaModelsCatalog; expires: number };
-  private showCache = new Map<string, { data: ShowResult; expires: number }>();
+  private modelsCache?: ModelsCacheEntry;
+  private showCache = new Map<string, ShowCacheEntry>();
   private originByModel = new Map<string, ModelOrigin>();
+  private catalogConnection?: string;
   private clients = new Map<string, OllamaProvider>();
 
   constructor(@Inject(OLLAMA_API_CONFIG) private readonly config: OllamaApiConfig) {}
@@ -48,13 +69,35 @@ export class OllamaApiService implements OnModuleInit, OnModuleDestroy {
    */
   onModuleInit(): void {
     if (!this.config.refreshIntervalMs) return;
-    this.refreshTimer = setInterval(() => void this.getModels(), this.config.refreshIntervalMs);
+    this.refreshTimer = setInterval(() => {
+      void this.refreshModels();
+    }, this.config.refreshIntervalMs);
     this.refreshTimer.unref();
-    void this.getModels();
+    void this.refreshModels();
   }
 
   onModuleDestroy(): void {
     clearInterval(this.refreshTimer);
+  }
+
+  /** Background refresh must never become an uncaught process-level rejection. */
+  private async refreshModels(): Promise<void> {
+    try {
+      await this.getModels();
+    } catch (error) {
+      this.logger.warn(
+        `Ollama catalog refresh failed; retaining the last catalog for this connection: ${error instanceof Error ? error.message : error}`,
+      );
+    }
+  }
+
+  /** Switch catalog-derived state only when the effective connection changes. */
+  private activateConnection(connection: string): void {
+    if (this.catalogConnection === connection) return;
+    this.catalogConnection = connection;
+    this.modelsCache = undefined;
+    this.showCache.clear();
+    this.originByModel.clear();
   }
 
   /**
@@ -83,9 +126,13 @@ export class OllamaApiService implements OnModuleInit, OnModuleDestroy {
    * Cloud, every model is cloud — no second catalog is fetched.
    */
   async getModels(): Promise<OllamaModelsCatalog> {
-    if (this.modelsCache && this.modelsCache.expires > Date.now()) return this.modelsCache.data;
-
     const { host, apiKey } = this.config.resolveConnection();
+    const connection = `${host}|${apiKey ?? ''}`;
+    this.activateConnection(connection);
+    if (this.modelsCache?.connection === connection && this.modelsCache.expires > Date.now()) {
+      return this.modelsCache.data;
+    }
+
     const hostIsCloud = isOllamaCloudHost(host);
 
     const tagged: TaggedModel[] = (await this.fetchTags(host, apiKey)).map((model) =>
@@ -112,12 +159,15 @@ export class OllamaApiService implements OnModuleInit, OnModuleDestroy {
       }),
     );
 
-    this.originByModel = new Map(models.map((m) => [m.model, m.origin]));
     const data = { models };
-    this.modelsCache = {
-      data,
-      expires: Date.now() + (this.config.modelsCacheTtlMs ?? DEFAULT_MODELS_CACHE_TTL_MS),
-    };
+    if (this.catalogConnection === connection) {
+      this.originByModel = new Map(models.map((m) => [m.model, m.origin]));
+      this.modelsCache = {
+        data,
+        expires: Date.now() + (this.config.modelsCacheTtlMs ?? DEFAULT_MODELS_CACHE_TTL_MS),
+        connection,
+      };
+    }
     return data;
   }
 
@@ -128,7 +178,9 @@ export class OllamaApiService implements OnModuleInit, OnModuleDestroy {
    */
   createModel(name: string): ReturnType<OllamaProvider> {
     const { host, apiKey } = this.config.resolveConnection();
-    const baseURL = this.getModelOrigin(name) === 'cloud' ? OLLAMA_CLOUD_HOST : host;
+    const connection = `${host}|${apiKey ?? ''}`;
+    const origin = this.catalogConnection === connection ? this.getModelOrigin(name) : 'local';
+    const baseURL = origin === 'cloud' ? OLLAMA_CLOUD_HOST : host;
     const fingerprint = `${baseURL}|${apiKey ?? ''}`;
     let client = this.clients.get(fingerprint);
     if (!client) {
@@ -171,18 +223,21 @@ export class OllamaApiService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (!tagsRes.ok) throw new Error(`Ollama API error: ${tagsRes.status}`);
-    const tags = await tagsRes.json();
+    const tags = (await tagsRes.json()) as OllamaTagsResponse;
 
     return (tags.models ?? []).map(mapRawTag);
   }
 
   private async getModelShow(name: string, origin?: ModelOrigin): Promise<ShowResult | null> {
-    const cached = this.showCache.get(name);
-    if (cached && cached.expires > Date.now()) return cached.data;
-
-    const resolvedOrigin = origin ?? this.getModelOrigin(name);
     const { host, apiKey } = this.config.resolveConnection();
+    const catalogConnection = `${host}|${apiKey ?? ''}`;
+    const resolvedOrigin =
+      origin ?? (this.catalogConnection === catalogConnection ? this.getModelOrigin(name) : 'local');
     const showHost = resolvedOrigin === 'cloud' ? OLLAMA_CLOUD_HOST : host;
+    const connection = `${showHost}|${apiKey ?? ''}`;
+    const cached = this.showCache.get(name);
+    if (cached && cached.connection === connection && cached.expires > Date.now()) return cached.data;
+
     const url = showHost.startsWith('http') ? `${showHost}/show` : `http://${showHost}/api/show`;
 
     try {
@@ -199,6 +254,7 @@ export class OllamaApiService implements OnModuleInit, OnModuleDestroy {
       this.showCache.set(name, {
         data,
         expires: Date.now() + (this.config.showCacheTtlMs ?? DEFAULT_SHOW_CACHE_TTL_MS),
+        connection,
       });
       return data;
     } catch {

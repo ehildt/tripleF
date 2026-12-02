@@ -1,19 +1,24 @@
 import type { EncyclopediaSourceDocument } from '@triplef/agent/schemas';
 
 import { deterministicPointId } from '../../../qdrant/helpers/deterministic-point-id.helper.js';
+import type { EncyclopediaChunkPoint } from '../../../qdrant/models/encyclopedia-chunk.model.js';
+
+type StoredEncyclopediaSourceDocument = EncyclopediaSourceDocument & {
+  url: string;
+};
 
 /** Assemble one encyclopedia chunk point from a document chunk. */
 export function mapContentToChunk(
   content: string,
   index: number,
   vectors: number[][],
-  doc: EncyclopediaSourceDocument,
+  doc: StoredEncyclopediaSourceDocument,
   domain: string,
   fetchedAt: string,
   contentHash: string,
   chunkCount: number,
   partitionScope: string,
-) {
+): EncyclopediaChunkPoint {
   return {
     id: deterministicPointId(`${doc.url}|${contentHash}|${index}`),
     vector: vectors[index],

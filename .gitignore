@@ -21,7 +21,3 @@ core.*
 storybook-static
 Modelfile 
 .agents
-
-# Apps own standalone lockfiles for their isolated container builds.
-# Published workspace libraries remain covered by the root lockfile.
-packages/*/pnpm-lock.yaml

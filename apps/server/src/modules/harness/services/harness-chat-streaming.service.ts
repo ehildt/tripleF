@@ -3,10 +3,8 @@ import { isImageTaskTemplate } from '@triplef/agent/schemas';
 import { SocketIOService } from '@triplef/socketio';
 
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
-import {
-  emitHarnessEvent,
-  HARNESS_EVENT_TYPES,
-} from '../helpers/emit-harness-event.helper.js';
+import { HARNESS_EVENT_TYPES } from '../constants/harness-event-types.constant.js';
+import { emitHarnessEvent } from '../emitters/emit-harness-event.emitter.js';
 import {
   buildGalleryItems,
   limitLocalGalleryItems,

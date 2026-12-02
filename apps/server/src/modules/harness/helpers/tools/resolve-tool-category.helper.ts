@@ -1,19 +1,5 @@
-export type ToolCategory =
-  | 'memoryRecall'
-  | 'memoryDelete'
-  | 'knowledgeSearch'
-  | 'knowledgeRead'
-  | 'web'
-  | 'images'
-  | 'videos'
-  | 'news'
-  | 'shopping'
-  | 'reviews'
-  | 'places'
-  | 'fetch'
-  | 'variants'
-  | 'market'
-  | 'other';
+import { resolveStaticToolCategory } from './resolve-static-tool-category.helper.js';
+import type { ToolCategory } from './resolve-tool-category.helper.types.js';
 
 /**
  * Map a concrete tool name to a stable activity category. The client groups
@@ -31,8 +17,8 @@ export function resolveToolCategory(toolName: string): ToolCategory {
     return 'memoryDelete';
   if (toolName === 'encyclopedia-search') return 'knowledgeSearch';
   if (toolName === 'encyclopedia-read') return 'knowledgeRead';
-  if (toolName.startsWith('request')) return 'variants';
-  if (toolName.startsWith('eodhd')) return 'market';
+  const staticCategory = resolveStaticToolCategory(toolName);
+  if (staticCategory) return staticCategory;
   if (/shopping/i.test(toolName)) return 'shopping';
   if (/review/i.test(toolName)) return 'reviews';
   if (/place/i.test(toolName)) return 'places';

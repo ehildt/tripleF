@@ -3,9 +3,8 @@ import {
   buildClusterSummaryPrompt,
   MEMORY_CLUSTER_INSTRUCTIONS,
 } from '@triplef/agent/prompts';
-import { MemoryClusterSummarySchema } from '@triplef/agent/schemas';
+import type { MemoryClusterSummary } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
-import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
 import { OllamaConfigService } from '../../../../ollama/configs/ollama-config.service.js';
 import { buildProviderOptions } from '../../../../ollama/helpers/provider-options.helper.js';
@@ -20,8 +19,6 @@ import type { MemoryMainNodeRow } from '../../../../persistence/services/memory-
 import {
   clampClusterMinMembers,
   CLUSTER_MEMBER_TEXT_LIMIT,
-  CLUSTER_SUMMARY_LIMIT,
-  CLUSTER_TITLE_LIMIT,
   type MemoryClusterLane,
 } from '../../../../qdrant/constants/cluster.constant.js';
 import { QDRANT_CONFIG } from '../../../../qdrant/constants/qdrant.constants.js';
@@ -36,15 +33,16 @@ import { SynopsisRepository } from '../../../../qdrant/services/synopsis.reposit
 import type { SynopsisPoint } from '../../../../qdrant/services/synopsis.repository.types.js';
 import {
   type ClusterPoint,
-  cosineSimilarity,
   detectClusters,
 } from '../../../helpers/detect-clusters.helper.js';
 import { groupMainNodeLeaves } from '../../../helpers/group-main-node-leaves.helper.js';
 
+import { buildPairwiseEdges } from './helpers/build-pairwise-edges.helper.js';
 import { existingFingerprintOf } from './helpers/existing-fingerprint-of.helper.js';
 import { fallbackTitle } from './helpers/fallback-title.helper.js';
 import { fallbackTitleOfClusters } from './helpers/fallback-title-of-clusters.helper.js';
 import { modalCategory } from './helpers/modal-category.helper.js';
+import { parseMemoryClusterSummary } from './helpers/parse-memory-cluster-summary.helper.js';
 import { synopsisPointId } from './helpers/synopsis-point-id.helper.js';
 
 /**
@@ -53,13 +51,93 @@ import { synopsisPointId } from './helpers/synopsis-point-id.helper.js';
  * document title, source domain, uploaded-document flag).
  */
 type ScopePoint = ClusterPoint & {
+  /** Coarse community label supplied by extraction or classification. */
   community?: string;
+  /** Subject used to group partition-lane main-node leaves. */
   subject?: string;
+  /** Topic used to group encyclopedia-lane main-node leaves. */
   topic?: string;
+  /** Source document title used by encyclopedia grouping. */
   title?: string;
+  /** Source domain used by encyclopedia grouping. */
   domain?: string;
+  /** Original upload hash identifying document-derived points. */
   originalHash?: string;
 };
+
+/** Inputs for constructing the hierarchy above the leaf clusters. */
+interface BuildSynopsisLevelsParams {
+  /** Repository lane whose scope is being clustered. */
+  lane: MemoryClusterLane;
+  /** Qdrant collection backing the selected lane. */
+  collection: string;
+  /** Partition or encyclopedia scope being summarized. */
+  scopeKey: string;
+  /** Stable seed for deterministic cluster identifiers. */
+  scopeSeed: string;
+  /** Model used for newly required summaries. */
+  model: string;
+  /** Minimum structural cluster size after clamping. */
+  minMembers: number;
+  /** Leaf rows that form the base of the synopsis hierarchy. */
+  baseRows: MemoryClusterRow[];
+  /** Existing rows keyed by level and membership fingerprint. */
+  existingByFingerprint: Map<string, MemoryClusterRecord>;
+}
+
+/** Detected cluster at one synopsis level above the leaf rows. */
+interface DetectedSynopsisCluster {
+  /** Deterministic upper-level cluster identifier. */
+  id: string;
+  /** Hash of the sorted child cluster identifiers. */
+  fingerprint: string;
+  /** Child cluster identifiers belonging to this upper-level cluster. */
+  memberIds: string[];
+  /** Number of child clusters in the upper-level cluster. */
+  memberCount: number;
+}
+
+/** Inputs for constructing one upper-level cluster row. */
+interface BuildUpperClusterRowParams {
+  /** Repository lane whose scope is being clustered. */
+  lane: MemoryClusterLane;
+  /** Qdrant collection backing the selected lane. */
+  collection: string;
+  /** Partition or encyclopedia scope being summarized. */
+  scopeKey: string;
+  /** Model used when the changed cluster needs a new summary. */
+  model: string;
+  /** Hierarchy depth of the upper-level row. */
+  depth: number;
+  /** Detected upper-level cluster identity and membership. */
+  cluster: DetectedSynopsisCluster;
+  /** Lower-level rows belonging to the upper-level cluster. */
+  members: MemoryClusterRow[];
+  /** Existing rows keyed by level and membership fingerprint. */
+  existingByFingerprint: Map<string, MemoryClusterRecord>;
+}
+
+/** Inputs for refreshing the scope's main-node title tier. */
+interface SyncMainNodesParams {
+  /** Repository lane whose main nodes are being refreshed. */
+  lane: MemoryClusterLane;
+  /** Qdrant collection backing the selected lane. */
+  collection: string;
+  /** Partition or encyclopedia scope being refreshed. */
+  scopeKey: string;
+  /** Model used for changed main-node summaries. */
+  model: string;
+  /** Full set of scope points available for main-node grouping. */
+  points: ScopePoint[];
+}
+
+/** Counts produced by the main-node refresh. */
+interface MainNodeSyncResult {
+  /** Number of persisted main-node rows. */
+  rows: number;
+  /** Number of rows that required a fresh LLM summary. */
+  summarized: number;
+}
 
 /**
  * Cluster-detection + summarization job handler (vectorize queue): the
@@ -241,16 +319,9 @@ export class MemoryClusterJobService {
    * plus the sorted CHILD cluster ids, and unchanged fingerprints keep their
    * stored title/summary — an unchanged scope stays a zero-LLM re-run.
    */
-  private async buildSynopsisLevels(params: {
-    lane: MemoryClusterLane;
-    collection: string;
-    scopeKey: string;
-    scopeSeed: string;
-    model: string;
-    minMembers: number;
-    baseRows: MemoryClusterRow[];
-    existingByFingerprint: Map<string, MemoryClusterRecord>;
-  }): Promise<MemoryClusterRow[]> {
+  private async buildSynopsisLevels(
+    params: BuildSynopsisLevelsParams,
+  ): Promise<MemoryClusterRow[]> {
     const maxDepth = this.overrides.getRaptorMaxDepth();
     const rows: MemoryClusterRow[] = [];
     let lower = params.baseRows;
@@ -275,7 +346,7 @@ export class MemoryClusterJobService {
           : [];
       });
       if (synopsisPoints.length < 2) break;
-      const edges = this.pairwiseEdges(
+      const edges = buildPairwiseEdges(
         synopsisPoints,
         this.config.linkScoreThreshold,
       );
@@ -323,21 +394,9 @@ export class MemoryClusterJobService {
    * stored title/summary; otherwise the LLM summarizes the member synopses
    * (cluster-of-summaries text) with the largest child's title as fallback.
    */
-  private async buildUpperClusterRow(params: {
-    lane: MemoryClusterLane;
-    collection: string;
-    scopeKey: string;
-    model: string;
-    depth: number;
-    cluster: {
-      id: string;
-      fingerprint: string;
-      memberIds: string[];
-      memberCount: number;
-    };
-    members: MemoryClusterRow[];
-    existingByFingerprint: Map<string, MemoryClusterRecord>;
-  }): Promise<MemoryClusterRow> {
+  private async buildUpperClusterRow(
+    params: BuildUpperClusterRowParams,
+  ): Promise<MemoryClusterRow> {
     const prior = existingFingerprintOf(
       params.existingByFingerprint,
       params.depth,
@@ -364,8 +423,8 @@ export class MemoryClusterJobService {
       collection: params.collection,
       scopeKey: params.scopeKey,
       fingerprint: params.cluster.fingerprint,
-      title,
-      summary,
+      title: title ?? fallbackTitleOfClusters(params.members),
+      summary: summary ?? '',
       memberCount: params.cluster.memberCount,
       memberIds: params.cluster.memberIds,
       level: params.depth,
@@ -382,13 +441,9 @@ export class MemoryClusterJobService {
    * get no row: they render directly, and their summary would echo the one
    * chunk.
    */
-  private async syncMainNodes(params: {
-    lane: MemoryClusterLane;
-    collection: string;
-    scopeKey: string;
-    model: string;
-    points: ScopePoint[];
-  }): Promise<{ rows: number; summarized: number }> {
+  private async syncMainNodes(
+    params: SyncMainNodesParams,
+  ): Promise<MainNodeSyncResult> {
     const groups = groupMainNodeLeaves(
       `${params.lane}|${params.collection}|${params.scopeKey}`,
       params.lane,
@@ -525,31 +580,11 @@ export class MemoryClusterJobService {
     );
   }
 
-  /**
-   * Every synopsis pair above the semantic threshold becomes an edge — the
-   * upper-level link graph. Cluster counts per level are small, so all-pairs
-   * cosine is cheap and needs no relink machinery.
-   */
-  private pairwiseEdges(
-    points: ClusterPoint[],
-    threshold: number,
-  ): Array<{ source: string; target: string }> {
-    const edges: Array<{ source: string; target: string }> = [];
-    for (let i = 0; i < points.length; i++) {
-      for (let j = i + 1; j < points.length; j++) {
-        if (cosineSimilarity(points[i].vector, points[j].vector) >= threshold) {
-          edges.push({ source: points[i].id, target: points[j].id });
-        }
-      }
-    }
-    return edges;
-  }
-
   /** One LLM summary call; undefined when the answer is unusable. */
   private async summarize(
     model: string,
     members: ClusterPoint[],
-  ): Promise<{ title: string; summary: string } | undefined> {
+  ): Promise<MemoryClusterSummary | undefined> {
     const capped = members.slice(0, CLUSTER_MEMBER_TEXT_LIMIT);
     const { text } = await this.aiSdkService.generateChat({
       model,
@@ -569,17 +604,7 @@ export class MemoryClusterJobService {
       }),
       tools: {},
     });
-    if (!text?.trim()) return undefined;
-    try {
-      const parsed = MemoryClusterSummarySchema.safeParse(parseLlmJson(text));
-      if (!parsed.success) return undefined;
-      return {
-        title: parsed.data.title.trim().slice(0, CLUSTER_TITLE_LIMIT),
-        summary: parsed.data.summary.trim().slice(0, CLUSTER_SUMMARY_LIMIT),
-      };
-    } catch {
-      return undefined;
-    }
+    return parseMemoryClusterSummary(text);
   }
 
   private async scrollPoints(
