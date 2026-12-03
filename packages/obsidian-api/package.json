@@ -1,7 +1,7 @@
 {
   "name": "@triplef/obsidian-api",
   "description": "A lean Node.js client for the Obsidian Local REST API — typed note CRUD, search, document maps, conditional writes, and bounded HTTP transport.",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "exports": {
