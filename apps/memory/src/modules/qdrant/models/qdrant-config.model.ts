@@ -7,7 +7,7 @@ export interface QdrantConfig {
   collection: string;
   /**
    * Name of the collection that holds the shared knowledge encyclopedia
-   * (ENCYCLOPEDIA_COLLECTION, default `memory-encyclopedia`) — model-namespaced like
+   * (MEMORY_ENCYCLOPEDIA_COLLECTION, default `memory-encyclopedia`) — model-namespaced like
    * the episodic collection. Global scope: public web content, shared across
    * partitions.
    */
@@ -19,17 +19,17 @@ export interface QdrantConfig {
    * config value is the fallback until then.
    */
   vectorSize: number;
-  /** Embedding model used by the vectorize pipeline (QDRANT_EMBED_MODEL). */
+  /** Embedding model used by the vectorize pipeline (VECTOR_DATABASE_EMBED_MODEL). */
   embedModel: string;
   /**
-   * Minimum cosine score for memory search hits (QDRANT_SCORE_THRESHOLD,
+   * Minimum cosine score for memory search hits (VECTOR_DATABASE_SCORE_THRESHOLD,
    * default 0.3). Below it a result is more noise than recall. Calibrated
    * for nomic-embed-text-v2-moe, whose sentence-pair cosines cluster lower
    * than the 0.5 the collection originally assumed.
    */
   scoreThreshold: number;
   /**
-   * Timeout for the Ollama embed call in ms (QDRANT_EMBED_TIMEOUT_MS,
+   * Timeout for the Ollama embed call in ms (VECTOR_DATABASE_EMBED_TIMEOUT_MS,
    * default 60_000). A hung Ollama would otherwise stall a vectorize job
    * until BullMQ stalled-recovery re-runs it — the timeout turns that into a
    * clean transient failure that retries normally.

@@ -109,7 +109,11 @@ function onCancel() {
     >
       <CircleX />
     </ExchangeHeaderAction>
-    <WorkingIndicator v-if="isLive" class="exchange-header__working" />
+    <WorkingIndicator
+      v-if="isLive"
+      class="exchange-header__working"
+      color="var(--color-accent-primary)"
+    />
     <ExchangeActivityLabel
       v-if="isLive && activityLabel"
       :label="activityLabel"

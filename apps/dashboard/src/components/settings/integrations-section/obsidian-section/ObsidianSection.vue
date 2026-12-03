@@ -3,7 +3,6 @@ import {
   Folder,
   KeyRound,
   PlugZap,
-  Power,
   RotateCcw,
   Server,
   Timer,
@@ -63,6 +62,14 @@ const {
             rel="noopener noreferrer"
           >
             {{ $t('common.obsidianSetupGuide') }}
+          </a>
+          <br />
+          <a
+            href="https://github.com/ehildt/tripleF/wiki/1.9-obsidian"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {{ $t('common.obsidianSetupProjectGuide') }}
           </a>
         </p>
         <ol class="obsidian-section__setup-steps">
@@ -145,13 +152,6 @@ const {
     </MenuRow>
 
     <FieldGrid :items-per-row="1">
-      <NumberFieldCard
-        :icon="Power"
-        :label="$t('common.obsidianEnabled')"
-        :description="$t('common.obsidianEnabledDescription')"
-        :checked="config.enabled"
-        @toggle="emit('toggleEnabled')"
-      />
       <TextFieldCard
         v-model="baseUrl"
         :icon="Server"

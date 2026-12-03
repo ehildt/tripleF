@@ -128,15 +128,17 @@ function handleClick() {
   align-self: center;
 }
 
-/* Layout constraints for the FloatingVideoFigure root (class fallthrough),
-   exactly like the video gallery items: the hero's 2:1 frame lives on the
-   figure root — wider than the standard 3:2 video frame (a cinematic
-   strip). The header is an overlay, so its former height belongs to the
-   video. No deep override of the media box inside. */
+/* Layout constraints for the FloatingVideoFigure root (class fallthrough).
+   Match the lone final video-list card: a 2:1 frame with automatic height
+   keeps the hero slim. The header is an overlay, so its former height
+   belongs to the video. No deep override of the media box inside. */
 .hero-media-card__video {
   position: relative;
   width: 100%;
-  aspect-ratio: 5 / 3;
+  aspect-ratio: 2 / 1;
+  min-height: 0;
+  height: auto;
+  max-height: 100%;
 }
 
 /* ---------- header row (title + playlist toggle above the video) ---------- */

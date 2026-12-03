@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import obsidianIcon from '@/assets/icons/obsidian-icon.svg?raw';
+import { ObsidianIcon } from '@dev.icons/vue/mono';
+
+import MotionIcon from '@/components/shared/ui/motion-icon/MotionIcon.vue';
 import Tooltip from '@/components/shared/ui/tooltip/Tooltip.vue';
 
 import type { ObsidianMenuProps } from './ObsidianMenu.types';
@@ -23,14 +25,9 @@ const emit = defineEmits<{ activate: [] }>();
       "
       @click="emit('activate')"
     >
-      <!-- Trusted first-party SVG; its gradient artwork is preserved. -->
-      <!-- eslint-disable vue/no-v-html -- static project asset, same as WorkingIndicator -->
-      <span
-        class="obsidian-menu__icon"
-        aria-hidden="true"
-        v-html="obsidianIcon"
-      />
-      <!-- eslint-enable vue/no-v-html -->
+      <MotionIcon>
+        <ObsidianIcon class="obsidian-menu__icon" aria-hidden="true" />
+      </MotionIcon>
     </button>
   </Tooltip>
 </template>
@@ -39,17 +36,11 @@ const emit = defineEmits<{ activate: [] }>();
 .obsidian-menu {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 1.4rem;
-  height: 1.4rem;
-  padding: 0.2rem;
-  border: 1px solid currentColor;
-  border-radius: 50%;
+  padding: 0;
+  border: none;
   background: none;
   cursor: pointer;
-  transition:
-    color 0.2s ease,
-    background-color 0.2s ease;
+  transition: color 0.2s ease;
 }
 
 .obsidian-menu:focus-visible {
@@ -58,14 +49,8 @@ const emit = defineEmits<{ activate: [] }>();
 }
 
 .obsidian-menu__icon {
-  display: inline-flex;
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
-.obsidian-menu__icon :deep(svg) {
-  width: 100%;
-  height: 100%;
+  width: 0.8rem;
+  height: 0.8rem;
 }
 
 .obsidian-menu--grey {
@@ -73,17 +58,8 @@ const emit = defineEmits<{ activate: [] }>();
   cursor: not-allowed;
 }
 
-.obsidian-menu--grey .obsidian-menu__icon {
-  opacity: 0.45;
-}
-
 .obsidian-menu--red {
   color: var(--color-status-error);
-  background-color: color-mix(
-    in srgb,
-    var(--color-status-error) 10%,
-    transparent
-  );
 }
 
 .obsidian-menu--yellow {
@@ -92,10 +68,5 @@ const emit = defineEmits<{ activate: [] }>();
 
 .obsidian-menu--green {
   color: var(--color-status-success);
-  background-color: color-mix(
-    in srgb,
-    var(--color-status-success) 10%,
-    transparent
-  );
 }
 </style>

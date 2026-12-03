@@ -599,6 +599,39 @@ describe('useHarnessEvents', () => {
     expect(conversation.obsidianAutoSave).toBe(true);
   });
 
+  it('persists only the first conversation folder without changing other Obsidian state', () => {
+    const harnessEvents = useHarnessEvents();
+    const conversation = useConversationStore().conversations[0];
+    useConversationStore().patchConversation(conversation.id, {
+      obsidianAutoSave: true,
+      obsidianWorkingNotePath: 'tripleF/Existing.md',
+    });
+
+    harnessEvents.handleHarnessEvent(
+      'harness',
+      envelope('harness:obsidian-conversation-folder', {
+        conversationId: conversation.conversationId,
+        path: 'tripleF/Design - conversation-123',
+      }),
+    );
+    expect(conversation.obsidianConversationFolder).toBe(
+      'tripleF/Design - conversation-123',
+    );
+    expect(conversation.obsidianWorkingNotePath).toBe('tripleF/Existing.md');
+    expect(conversation.obsidianAutoSave).toBe(true);
+
+    harnessEvents.handleHarnessEvent(
+      'harness',
+      envelope('harness:obsidian-conversation-folder', {
+        conversationId: conversation.conversationId,
+        path: 'tripleF/Replacement - conversation-123',
+      }),
+    );
+    expect(conversation.obsidianConversationFolder).toBe(
+      'tripleF/Design - conversation-123',
+    );
+  });
+
   it('ignores envelopes without a request id or a known type', () => {
     const harnessEvents = useHarnessEvents();
     const conversationStore = useConversationStore();

@@ -50,10 +50,10 @@ export interface EncyclopediaSelectInput {
   documents: EncyclopediaSourceDocument[];
   /**
    * Search results seen this turn — the ingest triage persists the on-topic
-   * ones as cheap Tier-1 snippet points (ENCYCLOPEDIA_INGEST_TRIAGE_ENABLED).
+   * ones as cheap Tier-1 snippet points (MEMORY_ENCYCLOPEDIA_INGEST_TRIAGE_ENABLED).
    */
   searchResults?: EncyclopediaSearchResult[];
-  /** Selection budget in chars; undefined → server-side default (ENCYCLOPEDIA_BUDGET_CHARS). */
+  /** Selection budget in chars; undefined → server-side default (MEMORY_ENCYCLOPEDIA_BUDGET_CHARS). */
   budgetChars?: number;
   /**
    * Partition that fetched the documents — recorded as provenance on stored
@@ -63,7 +63,7 @@ export interface EncyclopediaSelectInput {
   /**
    * The turn's chat model — threaded to the classification job when the
    * select call crosses the classify threshold, so classification can run
-   * without a dedicated ENCYCLOPEDIA_CLASSIFY_MODEL. Optional.
+   * without a dedicated MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL. Optional.
    */
   model?: string;
 }
@@ -74,7 +74,7 @@ export interface EncyclopediaSelectResult {
   consideredChunks: number;
   selectedChunks: number;
   droppedByThreshold: number;
-  /** Chunks never scored because ENCYCLOPEDIA_MAX_CHUNKS rounded off the tail (round-robin across docs). */
+  /** Chunks never scored because MEMORY_ENCYCLOPEDIA_MAX_CHUNKS rounded off the tail (round-robin across docs). */
   inputChunksDropped: number;
   /**
    * Global probe hits from previously persisted sources (neighbor-expanded,

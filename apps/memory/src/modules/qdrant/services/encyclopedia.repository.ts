@@ -263,7 +263,7 @@ export class EncyclopediaRepository {
 
   /**
    * Vector query with an optional url filter (Lane A / Lane B). Hybrid when
-   * the collection has the sparse vector and ENCYCLOPEDIA_HYBRID_ENABLED:
+   * the collection has the sparse vector and MEMORY_ENCYCLOPEDIA_HYBRID_ENABLED:
    * dense + lexical prefetches fused by RRF/DBSF in one call (the dense leg
    * keeps `scoreThreshold` as its noise floor); fused results are rank-scored.
    * Legacy collections (unnamed vectors) stay on the plain dense query.

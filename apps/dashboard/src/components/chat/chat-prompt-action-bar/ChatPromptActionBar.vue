@@ -94,12 +94,7 @@ onActivated(refresh);
 <template>
   <div class="chat-prompt-action-bar panel-glow">
     <SourceTagsStrip
-      v-if="
-        sourceTags.length ||
-        eodhdState?.available ||
-        sectionToggles.length ||
-        obsidianState !== 'hidden'
-      "
+      v-if="sourceTags.length || eodhdState?.available || sectionToggles.length"
     >
       <SourcesMenu
         v-if="sourceTags.length || eodhdState?.available"
@@ -112,12 +107,6 @@ onActivated(refresh);
         @toggle="toggleSourceMenuCollapsed"
         @toggle-source="toggleSource"
         @toggle-eodhd="toggleEodhd"
-      />
-      <ObsidianMenu
-        v-if="obsidianState !== 'hidden'"
-        :state="obsidianState"
-        :title="obsidianTitle"
-        @activate="activateObsidian"
       />
       <ViewMenu
         :scroll-mode="scrollMode"
@@ -155,6 +144,12 @@ onActivated(refresh);
         @open-context-size="onContextSizeOpen"
         @file-select="triggerFileSelect"
         @toggle-search-engine="toggleSearchEngine"
+      />
+      <ObsidianMenu
+        v-if="obsidianState !== 'hidden'"
+        :state="obsidianState"
+        :title="obsidianTitle"
+        @activate="activateObsidian"
       />
     </PromptMenu>
 

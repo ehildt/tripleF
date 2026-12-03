@@ -50,6 +50,7 @@ export class ExecuteWorkflowService {
       inputTokens: inputTokens || undefined,
       outputTokens: outputTokens || undefined,
       obsidianWorkingNotePath: curation.workingNotePath,
+      obsidianConversationFolder: curation.conversationFolder,
       obsidianClarification: curation.clarification,
     };
   }

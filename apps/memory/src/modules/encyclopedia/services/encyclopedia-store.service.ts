@@ -255,7 +255,7 @@ export class EncyclopediaStoreService {
       model ?? this.overrides.getClassifyModel() ?? this.config.classifyModel;
     if (!classifyModel) {
       this.logger.warn(
-        'encyclopedia classify auto-trigger skipped: no model (pass one, set a client override, or set ENCYCLOPEDIA_CLASSIFY_MODEL)',
+        'encyclopedia classify auto-trigger skipped: no model (pass one, set a client override, or set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL)',
       );
       return;
     }
@@ -266,7 +266,7 @@ export class EncyclopediaStoreService {
 
   /**
    * Chunk one document's content per the configured strategy: heading-aware
-   * sections when ENCYCLOPEDIA_CHUNK_BY_HEADINGS, else plain sentence
+   * sections when MEMORY_ENCYCLOPEDIA_CHUNK_BY_HEADINGS, else plain sentence
    * packing.
    */
   private chunkDocument(content: string): string[] {

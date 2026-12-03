@@ -119,7 +119,6 @@ export default {
   integrationObsidianDesc:
     'Kuratierte Markdown-Notizen über deine authentifizierte Obsidian Local REST API',
   enableObsidian: 'Obsidian aktivieren',
-  obsidianEnabled: 'Obsidian-Integration',
   obsidianDisabled:
     'Obsidian ist konfiguriert, aber deaktiviert. Aktiviere es unter Einstellungen → Integrationen.',
   obsidianIncomplete:
@@ -133,6 +132,7 @@ export default {
   obsidianSetupGuidance:
     'Folge diesen Schritten auf dem Rechner, auf dem Obsidian läuft:',
   obsidianSetupGuide: 'Dokumentation zur Plugin-Einrichtung',
+  obsidianSetupProjectGuide: 'tripleF-Obsidian-Einrichtungsanleitung',
   obsidianSetupToggle: 'Obsidian-Einrichtung und Windows-Diagnose',
   obsidianPowerShellTitle: 'Windows-PowerShell-Diagnose',
   obsidianPowerShellGuidance:
@@ -140,7 +140,7 @@ export default {
   obsidianPowerShellDiscoverTitle:
     '1. Hostnamen, DNS-Suffix und Netzwerk ermitteln',
   obsidianPowerShellDiscoverDescription:
-    'Verwende den aufgelösten HostName, wenn er ein DNS-Suffix enthält. Kombiniere andernfalls den Computernamen mit dem ConnectionSpecificSuffix der aktiven Schnittstelle. Wenn das Suffix leer ist und nur ein Computername verfügbar ist, ist kein lokaler FQDN konfiguriert—rate keinen. Verwende einen von dir kontrollierten LAN-/VPN-DNS-Namen oder host.docker.internal für die portable Docker/WSL2-Einrichtung.',
+    'Verwende den aufgelösten HostName, wenn er ein DNS-Suffix enthält. Kombiniere andernfalls den Computernamen mit dem ConnectionSpecificSuffix der aktiven Schnittstelle. Wenn das Suffix leer ist und nur ein Computername verfügbar ist, ist kein lokaler FQDN konfiguriert—rate keinen. Verwende einen von dir kontrollierten LAN-/VPN-DNS-Namen oder host.windows.internal für Docker/WSL2. Wenn Docker innerhalb von WSL2 läuft, setze WINDOWS_HOST_IP in der .env im Projektstamm auf die Windows-Adresse, die als Standard-Gateway von WSL angezeigt wird.',
   obsidianPowerShellConnectivityTitle: '2. DNS- und TCP-Konnektivität prüfen',
   obsidianPowerShellConnectivityDescription:
     'Ersetze your-host.example nur durch den gewählten Hostnamen, ohne https:// oder Port. Ändere 27124, falls das Plugin einen anderen Port verwendet. TcpTestSucceeded sollte True sein. Diese Prüfung unter Windows beweist nicht die Erreichbarkeit aus dem Container; schließe mit Obsidian-Verbindung testen ab.',
@@ -163,8 +163,6 @@ export default {
     'Betreibe APIs im LAN, VPN oder auf entfernten Rechnern nur in vertrauenswürdigen privaten Netzwerken und niemals direkt im öffentlichen Internet.',
   obsidianTestConnection: 'Obsidian-Verbindung testen',
   resetObsidianToDefaults: 'Obsidian auf Standardwerte zurücksetzen',
-  obsidianEnabledDescription:
-    'Erlaubt explizite Vault-Tools; autonomes Speichern wird separat pro Unterhaltung aktiviert.',
   obsidianBaseUrl: 'Obsidian-Basis-URL',
   obsidianBaseUrlDescription:
     'URL des Rechners, auf dem Obsidian läuft. Unter Windows die für tripleF erreichbare Windows-Obsidian-URL verwenden.',

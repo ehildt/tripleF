@@ -17,6 +17,7 @@ type ConversationConfigPatch = Partial<
     | 'roomId'
     | 'obsidianAutoSave'
     | 'obsidianWorkingNotePath'
+    | 'obsidianConversationFolder'
   >
 >;
 

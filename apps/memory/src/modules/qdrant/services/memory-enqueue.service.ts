@@ -176,7 +176,7 @@ export class MemoryEnqueueService {
     if (!this.config.enabled) return;
     if (!data.model) {
       this.logger.warn(
-        'Encyclopedia classify enqueue skipped: no model (set ENCYCLOPEDIA_CLASSIFY_MODEL or pass one)',
+        'Encyclopedia classify enqueue skipped: no model (set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL or pass one)',
       );
       return;
     }

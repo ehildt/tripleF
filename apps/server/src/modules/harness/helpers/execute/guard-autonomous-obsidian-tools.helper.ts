@@ -23,7 +23,7 @@ function invalidDestination(path?: string) {
     ok: false as const,
     code: 'invalid_path' as const,
     message:
-      'Autonomous Obsidian edits must stay under the configured folder, except for the bound working note',
+      'Autonomous Obsidian edits must stay under the configured or established conversation folder, except for the bound working note',
     path,
   };
 }
@@ -37,6 +37,12 @@ export function guardAutonomousObsidianTools(
   const root = normalizeObsidianFolder(options.defaultFolder);
   const underRoot = (path: string) =>
     !root || path === root || path.startsWith(`${root}/`);
+  const conversationFolder = options.conversationFolder
+    ? normalizeObsidianFolder(options.conversationFolder)
+    : undefined;
+  const underConversationFolder = (path: string) =>
+    conversationFolder !== undefined &&
+    (path === conversationFolder || path.startsWith(`${conversationFolder}/`));
   const explicitCreate = options.intentTools.includes('obsidianCreateNote');
   const explicitUpdate = options.intentTools.includes('obsidianUpdateNote');
   const guarded: ToolSet = { ...tools };
@@ -54,7 +60,8 @@ export function guardAutonomousObsidianTools(
         const folder = normalizeObsidianFolder(
           values.folder ?? options.defaultFolder,
         );
-        if (!underRoot(folder)) return invalidDestination(folder);
+        if (!underRoot(folder) && !underConversationFolder(folder))
+          return invalidDestination(folder);
         return execute(values, executionOptions);
       },
     };
@@ -68,7 +75,11 @@ export function guardAutonomousObsidianTools(
       execute: async (input: unknown, executionOptions) => {
         const values = input as ObsidianUpdateInput;
         const path = normalizeObsidianNotePath(values.path);
-        if (!underRoot(path) && path !== workingNote) {
+        if (
+          !underRoot(path) &&
+          !underConversationFolder(path) &&
+          path !== workingNote
+        ) {
           return invalidDestination(path);
         }
         return execute(values, executionOptions);

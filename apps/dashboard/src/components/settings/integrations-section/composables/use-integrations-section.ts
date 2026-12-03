@@ -43,7 +43,7 @@ interface IntegrationsSectionSurface {
   /** Drops the drawer body after its leave transition finishes. */
   onDrawerClosed: () => void;
   /** Applies credential gating before toggling an integration. */
-  toggleIntegration: (id: IntegrationId) => void;
+  toggleIntegration: (id: IntegrationId) => Promise<void>;
   /** Persists a capped endpoint result count. */
   handleUpdateResults: (
     provider: ResultsProvider,
@@ -60,8 +60,6 @@ interface IntegrationsSectionSurface {
   handleObsidianPatch: (
     payload: ObsidianSectionEmits['patch'][0],
   ) => Promise<void>;
-  /** Toggles Obsidian and refreshes availability. */
-  handleObsidianToggle: () => Promise<void>;
   /** Resets Obsidian configuration and refreshes availability. */
   handleObsidianReset: () => Promise<void>;
   /** Saves an Obsidian API key and refreshes availability after success. */
@@ -155,7 +153,7 @@ export function useIntegrationsSection(): IntegrationsSectionSurface {
    * click falls through to the configuration drawer instead. Disabling and
    * re-enabling a configured integration flip the switch instantly.
    */
-  function toggleIntegration(id: IntegrationId): void {
+  async function toggleIntegration(id: IntegrationId): Promise<void> {
     const meta = INTEGRATIONS.find((entry) => entry.id === id);
     if (!meta?.toggleable || !config.value) return;
     if (
@@ -165,7 +163,8 @@ export function useIntegrationsSection(): IntegrationsSectionSurface {
       openIntegration(id);
       return;
     }
-    void settings.toggleProviderEnabled(id as ProviderKey);
+    await settings.toggleProviderEnabled(id as ProviderKey);
+    if (id === 'obsidian') await refreshObsidian(true);
   }
 
   function handleUpdateResults(
@@ -230,11 +229,6 @@ export function useIntegrationsSection(): IntegrationsSectionSurface {
     await refreshObsidian(true);
   }
 
-  async function handleObsidianToggle(): Promise<void> {
-    await settings.toggleProviderEnabled('obsidian');
-    await refreshObsidian(true);
-  }
-
   async function handleObsidianReset(): Promise<void> {
     await settings.resetProvider('obsidian');
     await refreshObsidian(true);
@@ -261,7 +255,6 @@ export function useIntegrationsSection(): IntegrationsSectionSurface {
     handleSourcesPatch,
     handleSourcesReset,
     handleObsidianPatch,
-    handleObsidianToggle,
     handleObsidianReset,
     handleObsidianApiKey,
   };

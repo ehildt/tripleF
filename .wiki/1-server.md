@@ -66,7 +66,7 @@ A request therefore has **two results**: the synchronous `202` carrying the real
 
 ## Configuration stack
 
-Every subsystem reads through a typed `ConfigService` (Joi schemas at startup — invalid env fails fast). Groups in `apps/server/.env.example`: server base, logger, health thresholds, CORS, Socket.IO, BullMQ (connection/TLS/job options/backoff/logger), Ollama (+ stream timeouts, smooth stream), Postgres, memory client (`MEMORY_URL` + `MEMORY_ENABLED`), harness budgets (`NUM_CTX`, `HARNESS_*` source/reference caps), Serper (all tool families), Bright Data (SERP + Web Unlocker), YouTube (Data API v3), EODHD, sources policy, object storage/sharp (incl. `PPROC_*` preprocessing defaults), DLQ retention (`DLQ_*`), and the secrets cipher. Nothing is read ad-hoc from `process.env` in feature code. How these baselines interact with runtime overrides — and what each knob changes — is the subject of **1.8**.
+Every subsystem reads through a typed `ConfigService` (Joi schemas at startup — invalid env fails fast). Groups in `apps/server/.env.example`: server base, logger, health thresholds, CORS, Socket.IO, BullMQ (connection/TLS/job options/backoff/logger), Ollama (+ stream timeouts, smooth stream), Postgres, memory client (`MEMORY_URL` + `MEMORY_ENABLED`), harness budgets (`NUM_CTX`, `HARNESS_*` source/reference caps), Serper (all tool families), Bright Data (SERP + Web Unlocker), YouTube (Data API v3), EODHD, sources policy, object storage/sharp (incl. `IMAGE_PREPROCESSING_*` preprocessing defaults), DLQ retention (`DLQ_*`), and the secrets cipher. Nothing is read ad-hoc from `process.env` in feature code. How these baselines interact with runtime overrides — and what each knob changes — is the subject of **1.8**.
 
 ## Error-handling strategy
 

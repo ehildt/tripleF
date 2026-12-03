@@ -173,6 +173,7 @@ export class HarnessController {
         graphRag: query.graphRag,
         obsidianAutoSave: query.obsidianAutoSave ?? false,
         obsidianWorkingNotePath: query.obsidianWorkingNotePath,
+        obsidianConversationFolder: query.obsidianConversationFolder,
       },
     });
 

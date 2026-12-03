@@ -13,7 +13,7 @@
 # Networking note: development env files can point at localhost, but inside
 # the container network infra is reached by service name (postgres, keydb,
 # rustfs). The environment overrides below retarget those hosts. The
-# POSTGRES_URL defaults reuse the local infra credentials from
+# DATABASE_URL defaults reuse the local infra credentials from
 # infra.compose.yml — replace them with real production secrets for a real
 # deployment (e.g. via a top-level .env used at Compose invocation time).
 
@@ -28,12 +28,14 @@ services:
     env_file:
       - ./apps/server/.env
     # Resolve host.docker.internal to the Docker host for WSL-hosted Ollama.
+    # On WSL2, set WINDOWS_HOST_IP in the root .env for Windows Obsidian.
     extra_hosts:
       - "host.docker.internal:host-gateway"
+      - "host.windows.internal:${WINDOWS_HOST_IP:-host-gateway}"
     environment:
       NODE_ENV: production
-      POSTGRES_URL: postgresql://${POSTGRES_USER:-triplef}:${POSTGRES_PASSWORD:-triplef}@postgres:5432/${POSTGRES_DB:-triplef}
-      BULLMQ_HOST: keydb
+      DATABASE_URL: postgresql://${POSTGRES_USER:-triplef}:${POSTGRES_PASSWORD:-triplef}@postgres:5432/${POSTGRES_DB:-triplef}
+      QUEUE_HOST: keydb
       OBJECT_STORAGE_ENDPOINT: http://rustfs:9000
       MEMORY_URL: http://memory:3400
     ports:

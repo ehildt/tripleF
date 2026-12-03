@@ -20,12 +20,45 @@ describe('Obsidian curation prompt', () => {
   it('defaults substantial multi-part content to a linked nested hierarchy', () => {
     const prompt = buildObsidianCurationPrompt({ autonomous: true });
     expect(prompt).toContain('DEFAULT NOTE STRUCTURE');
-    expect(prompt).toContain('<defaultFolder>/<Topic>/<Category>/<Subcategory>.md');
+    expect(prompt).toContain('<defaultFolder>/<Topic> - <conversationId>/<Topic> Overview.md');
+    expect(prompt).toContain('<conversationFolder>/<Category>/<Subcategory>/<Subcategory> Overview.md');
     expect(prompt).toContain('Create the root note first');
     expect(prompt).toContain('## Contents');
-    expect(prompt).toContain('[[tripleF/My Game/Regions/Deserts|Deserts]]');
+    expect(prompt).toContain('[[tripleF/My Game - conv-123/Regions/Deserts/Deserts Overview|Deserts]]');
     expect(prompt).toContain('never a fixed taxonomy');
     expect(prompt).not.toContain('do not invent deep hierarchies');
+  });
+
+  it('establishes one fully suffixed conversation folder and reuses its persisted path', () => {
+    const initial = buildObsidianCurationPrompt({
+      autonomous: true,
+      defaultFolder: 'tripleF',
+      conversationId: 'conversation-123',
+    });
+    expect(initial).toContain('<Topic> - conversation-123');
+    expect(initial).toContain('conversationRoot to true');
+    expect(initial).toContain('Never add the identifier to notes or nested folders');
+
+    const existing = buildObsidianCurationPrompt({
+      autonomous: true,
+      conversationId: 'conversation-123',
+      conversationFolder: 'tripleF/Space Roguelike - conversation-123',
+    });
+    expect(existing).toContain('The established conversation folder is "tripleF/Space Roguelike - conversation-123"');
+    expect(existing).toContain('Reuse this exact folder');
+    expect(existing).toContain('never create or adopt a second conversation folder');
+  });
+
+  it('prohibits note and folder basename collisions and duplicate-note suffixes', () => {
+    const prompt = buildObsidianCurationPrompt({
+      autonomous: true,
+      conversationId: 'conversation-123',
+    });
+    expect(prompt).toContain('NOTE AND FOLDER NAMES');
+    expect(prompt).toContain('must never equal any folder segment');
+    expect(prompt).toContain('AVOID DUPLICATE NOTES');
+    expect(prompt).toContain('Search by title and topic before every create');
+    expect(prompt).toContain('Never create "Copy", "Copy 2", numeric, random, or date variants');
   });
 
   it('honors an explicit single-note override without creating child notes', () => {

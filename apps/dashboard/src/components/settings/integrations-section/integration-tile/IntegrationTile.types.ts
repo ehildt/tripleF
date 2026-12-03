@@ -1,12 +1,10 @@
-import type { LucideIcon } from '@lucide/vue';
+import type { Component } from 'vue';
 
 export type IntegrationTileStateTone = 'ok' | 'warn' | 'error' | null;
 
 export interface IntegrationTileProps {
-  /** Lucide glyph rendered when no trusted first-party SVG is supplied. */
-  icon?: LucideIcon;
-  /** Trusted first-party SVG source; takes precedence over the Lucide icon. */
-  iconSvg?: string;
+  /** Vue icon component rendered for the integration. */
+  icon?: Component;
   /** Provider name, also used as the drawer title. */
   name: string;
   /** One-line summary shown under the name. */

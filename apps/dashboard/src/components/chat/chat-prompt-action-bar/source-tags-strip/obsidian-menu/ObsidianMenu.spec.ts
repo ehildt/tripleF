@@ -13,10 +13,10 @@ function mountMenu(state: 'grey' | 'red' | 'yellow' | 'green') {
 }
 
 describe('ObsidianMenu', () => {
-  it('renders the supplied gradient SVG and semantic state', () => {
+  it('renders the monochrome SVG and semantic state', () => {
     const wrapper = mountMenu('green');
     expect(wrapper.find('svg').exists()).toBe(true);
-    expect(wrapper.find('radialGradient').exists()).toBe(true);
+    expect(wrapper.find('path').attributes('fill')).toBe('currentColor');
     expect(wrapper.find('button').classes()).toContain('obsidian-menu--green');
   });
 

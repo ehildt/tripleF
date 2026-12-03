@@ -93,7 +93,7 @@ export class EncyclopediaMaintenanceController {
       this.config.classifyModel;
     if (!model) {
       throw new BadRequestException(
-        'Pass a model, set a client override, or set ENCYCLOPEDIA_CLASSIFY_MODEL',
+        'Pass a model, set a client override, or set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL',
       );
     }
     const pending = await this.ledger.countPendingClassification();

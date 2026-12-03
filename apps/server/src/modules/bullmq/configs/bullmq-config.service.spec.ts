@@ -6,16 +6,16 @@ import { BullMQConfigService } from './bullmq-config.service.js';
 describe('BullMQConfigAdapter', () => {
   it('returns expected config from env object', () => {
     const config = BullMQConfigAdapter({
-      BULLMQ_HOST: 'redis.example.com',
-      BULLMQ_PORT: '6380',
-      BULLMQ_USER: 'admin',
-      BULLMQ_PASS: 'secret',
-      BULLMQ_USE_TLS: 'true',
-      BULLMQ_TLS_REJECT_UNAUTHORIZED: 'false',
-      BULLMQ_TLS_CERT: 'cert-data',
-      BULLMQ_TLS_KEY: 'key-data',
-      BULLMQ_TLS_CA: 'ca-data',
-      BULLMQ_PASSPHRASE: 'passphrase',
+      QUEUE_HOST: 'redis.example.com',
+      QUEUE_PORT: '6380',
+      QUEUE_USERNAME: 'admin',
+      QUEUE_PASSWORD: 'secret',
+      QUEUE_USE_TLS: 'true',
+      QUEUE_TLS_REJECT_UNAUTHORIZED: 'false',
+      QUEUE_TLS_CERT: 'cert-data',
+      QUEUE_TLS_KEY: 'key-data',
+      QUEUE_TLS_CA: 'ca-data',
+      QUEUE_TLS_PASSPHRASE: 'passphrase',
     });
 
     expect(config.connection!.host).toBe('redis.example.com');
@@ -43,7 +43,7 @@ describe('BullMQConfigAdapter', () => {
       type?: string;
       delay: number;
     };
-    // Unset BULLMQ_BACKOFF_TYPE used to produce `{ type: undefined }` and
+    // Unset QUEUE_BACKOFF_TYPE used to produce `{ type: undefined }` and
     // crash retries with "Unknown backoff strategy undefined" — the adapter
     // defaults to exponential (see the backoff fix in todo.md round 3).
     expect(backoff.type).toBe('exponential');
@@ -62,15 +62,15 @@ describe('BullMQConfigAdapter', () => {
     expect(config.failedJobReinstateBatchSize).toBe(50);
   });
 
-  it('does not set TLS when BULLMQ_USE_TLS is not set', () => {
+  it('does not set TLS when QUEUE_USE_TLS is not set', () => {
     const config = BullMQConfigAdapter({});
 
     expect(config.connection!.tls).toBeUndefined();
   });
 
-  it('applies default TLS rejectUnauthorized when BULLMQ_USE_TLS is set', () => {
+  it('applies default TLS rejectUnauthorized when QUEUE_USE_TLS is set', () => {
     const config = BullMQConfigAdapter({
-      BULLMQ_USE_TLS: 'true',
+      QUEUE_USE_TLS: 'true',
     });
 
     expect(config.connection!.tls).toBeDefined();
@@ -82,8 +82,8 @@ describe('BullMQConfigService', () => {
   let service: BullMQConfigService;
 
   beforeEach(() => {
-    vi.stubEnv('BULLMQ_HOST', 'test-redis');
-    vi.stubEnv('BULLMQ_PORT', '6380');
+    vi.stubEnv('QUEUE_HOST', 'test-redis');
+    vi.stubEnv('QUEUE_PORT', '6380');
     service = new BullMQConfigService();
   });
 

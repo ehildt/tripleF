@@ -268,7 +268,7 @@ export class MemoryOverridesDto {
 
   @ApiPropertyOptional({
     description:
-      'Chat model for the encyclopedia classification job (overrides ENCYCLOPEDIA_CLASSIFY_MODEL).',
+      'Chat model for the encyclopedia classification job (overrides MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL).',
     example: 'qwen3:8b',
   })
   @IsOptional()

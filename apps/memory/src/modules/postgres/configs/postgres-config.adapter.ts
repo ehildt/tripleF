@@ -21,7 +21,7 @@ export type PostgresConfig = z.infer<typeof PostgresConfigSchema>;
 
 export function PostgresConfigAdapter(env = process.env): PostgresConfig {
   return {
-    url: env.POSTGRES_URL!,
+    url: env.DATABASE_URL!,
     failed: {
       retainAmount: getNumberEnv(env.DLQ_FAILED_RETAIN, 100) as number,
       maxAgeMs: getNumberEnv(env.DLQ_FAILED_AGE_MS, 604_800_000) as number,

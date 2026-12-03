@@ -4,6 +4,10 @@ export interface ObsidianCurationPromptOptions {
   autonomous: boolean;
   /** An explicitly adopted working note, if one is bound to the conversation. */
   workingNotePath?: string;
-  /** Configured root for newly created autonomous notes. */
+  /** Configured integration root beneath which new conversation folders are created. */
   defaultFolder?: string;
+  /** Stable conversation identifier appended in full to a newly established root folder. */
+  conversationId?: string;
+  /** Previously confirmed conversation root, reused unchanged when present. */
+  conversationFolder?: string;
 }
