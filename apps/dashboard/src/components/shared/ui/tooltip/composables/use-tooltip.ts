@@ -145,8 +145,20 @@ export function useTooltip(props: TooltipBehaviorProps): TooltipBehavior {
     };
   }
 
+  function hasOverflowingTrigger(): boolean {
+    const trigger = getTriggerElement();
+    if (!trigger) return false;
+    return (
+      trigger.scrollWidth > trigger.clientWidth ||
+      trigger.scrollHeight > trigger.clientHeight
+    );
+  }
+
   function showTooltip(): void {
     if (props.disabled) return;
+    // Measure at the deliberate hover/focus gesture so the decision always
+    // uses the current font, content, and available width without observers.
+    if (props.onlyWhenOverflow && !hasOverflowingTrigger()) return;
     isVisible.value = true;
     // Measure against the current layout immediately on show.
     updatePanelStyle();

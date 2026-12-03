@@ -488,7 +488,7 @@ describe('useChatPromptActionBar', () => {
     setReadyObsidian(false);
     const { obsidianState, obsidianTitle } = setup();
 
-    expect(obsidianState.value).toBe('yellow');
+    expect(obsidianState.value).toBe('grey');
     expect(obsidianTitle.value).toBe('common.obsidianEnableAutonomy');
 
     refs.conversation.value = { id: 'conv-1', obsidianAutoSave: true };
@@ -513,7 +513,7 @@ describe('useChatPromptActionBar', () => {
     expect(state.refreshObsidian).toHaveBeenCalledWith();
   });
 
-  it('retries unavailable Obsidian without changing the conversation', async () => {
+  it('ignores unavailable Obsidian without retrying or changing the conversation', async () => {
     setReadyObsidian(false);
     refs.obsidianStatus.value = {
       state: 'unreachable',
@@ -522,7 +522,7 @@ describe('useChatPromptActionBar', () => {
 
     await setup().activateObsidian();
 
-    expect(state.refreshObsidian).toHaveBeenCalledWith(true);
+    expect(state.refreshObsidian).not.toHaveBeenCalled();
     expect(state.patchConversation).not.toHaveBeenCalled();
   });
 

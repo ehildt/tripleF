@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite';
 import MediaCaptionScrim from './MediaCaptionScrim.vue';
 
 const meta = {
-  title: 'Chat/AssistantResponse/Shared/UI/MediaCaptionScrim',
+  title: 'Shared/UI/MediaCaptionScrim',
   component: MediaCaptionScrim,
   tags: ['autodocs'],
   parameters: {
@@ -13,15 +13,15 @@ const meta = {
 Bottom-anchored caption overlay for media surfaces. Near-solid through the
 text band, then an eased fade to transparent so the caption has no hard top
 edge. With \`edge="top"\` it anchors to the media's top edge instead and the
-gradient fades downward. Renders a \`figcaption\` inside image figures and a
-\`div\` elsewhere. Content styling (title, caption text, actions) belongs to
-the consumer via the default slot.
+gradient fades downward. Renders a semantic \`figcaption\`, \`header\`, or
+\`div\` as appropriate. Content styling (title, caption text, actions)
+belongs to the consumer via the default slot.
 `,
       },
     },
   },
   argTypes: {
-    as: { control: 'select', options: ['div', 'figcaption'] },
+    as: { control: 'select', options: ['div', 'figcaption', 'header'] },
     edge: { control: 'select', options: ['bottom', 'top'] },
   },
   args: {

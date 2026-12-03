@@ -1,10 +1,12 @@
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, type CSSProperties, onUnmounted, ref, watch } from 'vue';
 
 import { usePausablePlayer } from '@/components/widgets/floating-player/composables/use-pausable-player';
 import { usePopupGeometry } from '@/components/widgets/floating-player/composables/use-popup-geometry';
 import type { PlaybackSession } from '@/composables/create-playback-session/create-playback-session';
 import { usePlaybackAnchorRegistry } from '@/composables/use-playback-anchor-registry/use-playback-anchor-registry';
 import { usePopoutSettingsStore } from '@/stores/widgets/popout-settings/popout-settings.store';
+
+const DEFAULT_WHEEL_LINE_HEIGHT_PX = 16;
 
 /**
  * State for the standalone floating player host — the single mounted player
@@ -170,8 +172,88 @@ export function useFloatingPlayerHost(session: PlaybackSession) {
 
   onUnmounted(stopAnchorTracking);
 
+  /** Convert the wheel unit before applying it to a concrete scroll box. */
+  function wheelDeltaInPixels(event: WheelEvent, element: HTMLElement): number {
+    if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) {
+      return event.deltaY * element.clientHeight;
+    }
+    if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) {
+      const lineHeight = Number.parseFloat(
+        window.getComputedStyle(element).lineHeight,
+      );
+      return (
+        event.deltaY *
+        (Number.isFinite(lineHeight)
+          ? lineHeight
+          : DEFAULT_WHEEL_LINE_HEIGHT_PX)
+      );
+    }
+    return event.deltaY;
+  }
+
+  /** Match the underlying anchor's native nearest-scroller behavior. */
+  function scrollAnchorAncestors(
+    anchor: HTMLElement,
+    scrollRoot: HTMLElement,
+    event: WheelEvent,
+  ): void {
+    let current = anchor.parentElement;
+    while (current) {
+      const overflowY = window.getComputedStyle(current).overflowY;
+      const canScroll =
+        (overflowY === 'auto' || overflowY === 'scroll') &&
+        current.scrollHeight > current.clientHeight;
+      if (canScroll) {
+        const previous = current.scrollTop;
+        const maximum = current.scrollHeight - current.clientHeight;
+        const next = Math.min(
+          maximum,
+          Math.max(0, previous + wheelDeltaInPixels(event, current)),
+        );
+        if (next !== previous) {
+          current.scrollTop = next;
+          return;
+        }
+      }
+      if (current === scrollRoot) return;
+      current = current.parentElement;
+    }
+  }
+
+  /**
+   * The docked overlay is app-level, outside Chat's DOM. Let the anchor's
+   * existing wheel listeners handle carousel edges, then reproduce ordinary
+   * nearest-ancestor scrolling because synthetic wheel events have no native
+   * default scroll action. Floating playback and browser zoom keep their own
+   * behavior.
+   */
+  function forwardDockedWheel(event: WheelEvent): void {
+    if (
+      !dockedInline.value ||
+      event.defaultPrevented ||
+      event.ctrlKey ||
+      event.deltaY === 0
+    ) {
+      return;
+    }
+    const candidate = session.dockedAnchorCandidate.value;
+    if (!candidate?.scrollRoot) return;
+
+    const forwarded = new WheelEvent('wheel', {
+      bubbles: true,
+      cancelable: true,
+      deltaY: event.deltaY,
+      deltaMode: event.deltaMode,
+    });
+    candidate.el.dispatchEvent(forwarded);
+    event.preventDefault();
+    if (!forwarded.defaultPrevented) {
+      scrollAnchorAncestors(candidate.el, candidate.scrollRoot, event);
+    }
+  }
+
   /** Overlay box while docked inline; the figure keeps its own box size. */
-  const dockedStyle = computed(() => {
+  const dockedStyle = computed<CSSProperties>(() => {
     const rect = anchorRect.value;
     if (!rect) return {};
     return {
@@ -189,7 +271,7 @@ export function useFloatingPlayerHost(session: PlaybackSession) {
    * would paint over neighboring chrome (chat input below, sticky header
    * above) while partially scrolled out. Fully inside: no clip at all.
    */
-  const dockedClipStyle = computed(() => {
+  const dockedClipStyle = computed<CSSProperties>(() => {
     const rect = anchorRect.value;
     const container = scrollRootRect.value;
     if (!rect || !container) return {};
@@ -202,6 +284,12 @@ export function useFloatingPlayerHost(session: PlaybackSession) {
       clipPath: `inset(${insetTop}px ${insetRight}px ${insetBottom}px ${insetLeft}px)`,
     };
   });
+
+  const playerStyle = computed<CSSProperties>(() =>
+    dockedInline.value
+      ? { ...dockedStyle.value, ...dockedClipStyle.value }
+      : geometry.popupStyle.value,
+  );
 
   // Lift the chat column only while the popup chrome (or hidden window) is
   // up: docked inline the player deliberately stays under the sticky chrome.
@@ -231,11 +319,11 @@ export function useFloatingPlayerHost(session: PlaybackSession) {
   return {
     launchedVideo,
     dockedInline,
-    dockedStyle,
-    dockedClipStyle,
+    playerStyle,
     windowHidden,
     embedSrc,
     opacityPercent,
+    forwardDockedWheel,
     geometry,
     pausablePlayer,
   };

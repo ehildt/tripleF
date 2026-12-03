@@ -8,9 +8,21 @@ const markdown = new MarkdownIt({
   breaks: true,
 });
 
+/** Separate immutable renderer configuration for non-linked text. Link labels
+ * and all other Markdown remain formatted, but anchor tags are omitted. */
+const markdownWithTextLinks = new MarkdownIt({
+  html: false,
+  linkify: true,
+  breaks: true,
+});
+markdownWithTextLinks.renderer.rules.link_open = () => '';
+markdownWithTextLinks.renderer.rules.link_close = () => '';
+
 interface RenderMarkdownOptions {
   /** Render single-paragraph content without a wrapping block element. */
   inline?: boolean;
+  /** Preserve link labels but omit anchors for plain or draggable text. */
+  linksAsText?: boolean;
 }
 
 /** Max memoized renderMarkdown results (FIFO eviction beyond the cap). */
@@ -24,21 +36,25 @@ const htmlCache = new Map<string, string>();
  * h6). Chat prose lives inside responses whose own outline is h2 (response
  * title) and h3 (sub-section titles); raw `#` headings would otherwise
  * render as page-level h1s inside a chat bubble.
+ *
+ * markdown-it keeps its StateCore type off the package root export; the
+ * rule only needs the token stream, so a structural view of it suffices.
  */
-markdown.core.ruler.push(
-  'shift-heading-levels',
-  // markdown-it keeps its StateCore type off the package root export; the
-  // rule only needs the token stream, so a structural view of it suffices.
-  (state: { tokens: { type: string; tag: string }[] }) => {
-    for (const token of state.tokens) {
-      if (token.type !== 'heading_open' && token.type !== 'heading_close')
-        continue;
-      const level = Number.parseInt(token.tag.slice(1), 10);
-      if (Number.isNaN(level)) continue;
-      token.tag = `h${Math.min(level + 2, 6)}`;
-    }
-  },
-);
+function shiftHeadingLevels(state: {
+  tokens: { type: string; tag: string }[];
+}): void {
+  for (const token of state.tokens) {
+    if (token.type !== 'heading_open' && token.type !== 'heading_close')
+      continue;
+    const level = Number.parseInt(token.tag.slice(1), 10);
+    if (Number.isNaN(level)) continue;
+    token.tag = `h${Math.min(level + 2, 6)}`;
+  }
+}
+
+for (const renderer of [markdown, markdownWithTextLinks]) {
+  renderer.core.ruler.push('shift-heading-levels', shiftHeadingLevels);
+}
 
 /**
  * Render a markdown string to sanitized HTML, safe for v-html. Raw HTML in
@@ -56,12 +72,13 @@ export function renderMarkdown(
   options: RenderMarkdownOptions = {},
 ): string {
   if (!content) return '';
-  const cacheKey = `${options.inline ? 'inline' : 'block'}:${content}`;
+  const cacheKey = `${options.inline ? 'inline' : 'block'}:${options.linksAsText ? 'text-links' : 'links'}:${content}`;
   const cached = htmlCache.get(cacheKey);
   if (cached !== undefined) return cached;
+  const renderer = options.linksAsText ? markdownWithTextLinks : markdown;
   const rendered = options.inline
-    ? markdown.renderInline(content)
-    : markdown.render(content);
+    ? renderer.renderInline(content)
+    : renderer.render(content);
   const html = sanitizeHtml(rendered);
   if (htmlCache.size >= CACHE_CAP) {
     const oldest = htmlCache.keys().next().value;

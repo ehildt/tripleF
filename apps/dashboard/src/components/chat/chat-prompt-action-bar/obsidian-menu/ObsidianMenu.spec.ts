@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import ObsidianMenu from './ObsidianMenu.vue';
 
-function mountMenu(state: 'grey' | 'red' | 'yellow' | 'green') {
+function mountMenu(state: 'grey' | 'green') {
   return mount(ObsidianMenu, {
     props: { state, title: 'Obsidian' },
     global: {
@@ -20,12 +20,16 @@ describe('ObsidianMenu', () => {
     expect(wrapper.find('button').classes()).toContain('obsidian-menu--green');
   });
 
-  it('disables grey and emits retry/toggle activation for other states', async () => {
-    expect(
-      mountMenu('grey').find('button').attributes('disabled'),
-    ).toBeDefined();
-    const red = mountMenu('red');
-    await red.find('button').trigger('click');
-    expect(red.emitted('activate')).toHaveLength(1);
+  it('enables both visible states and exposes auto mode as pressed', async () => {
+    const grey = mountMenu('grey');
+    expect(grey.find('button').attributes('disabled')).toBeUndefined();
+    expect(grey.find('button').attributes('aria-pressed')).toBe('false');
+    await grey.find('button').trigger('click');
+    expect(grey.emitted('activate')).toHaveLength(1);
+
+    const green = mountMenu('green');
+    expect(green.find('button').attributes('aria-pressed')).toBe('true');
+    await green.find('button').trigger('click');
+    expect(green.emitted('activate')).toHaveLength(1);
   });
 });

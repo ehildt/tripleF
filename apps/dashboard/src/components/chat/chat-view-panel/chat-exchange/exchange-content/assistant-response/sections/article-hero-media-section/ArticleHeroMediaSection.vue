@@ -3,8 +3,8 @@ import { computed } from 'vue';
 
 import { buildVideoPosterUrl } from '@/components/chat/shared/helpers/assistant-response/media/build-video-poster-url.helper';
 import FloatingVideoFigure from '@/components/chat/shared/ui/floating-video-figure/FloatingVideoFigure.vue';
-import MediaCaptionScrim from '@/components/chat/shared/ui/media-caption-scrim/MediaCaptionScrim.vue';
-import MediaCardHeader from '@/components/chat/shared/ui/media-card-header/MediaCardHeader.vue';
+import MediaCaptionScrim from '@/components/shared/ui/media-caption-scrim/MediaCaptionScrim.vue';
+import MediaCardHeader from '@/components/shared/ui/media-card-header/MediaCardHeader.vue';
 import PlaylistToggleButton from '@/components/shared/ui/playlist-toggle-button/PlaylistToggleButton.vue';
 import { usePlaylistToggle } from '@/composables/use-playlist-toggle/use-playlist-toggle';
 import type { VideoGalleryItem } from '@/types/assistant-response-data.model';
@@ -63,6 +63,7 @@ function handleClick() {
         :url="heroVideoUrl"
         :clamp="2"
         flush
+        markdown
       >
         <template #actions>
           <PlaylistToggleButton
@@ -83,6 +84,7 @@ function handleClick() {
       class="hero-media-card__video"
       :video-url="heroVideoUrl"
       :title="heroVideoTitle"
+      :caption="heroVideoCaption"
       :poster-url="heroPosterUrl"
     />
 
@@ -115,9 +117,8 @@ function handleClick() {
 }
 
 /* Layout constraints for the FloatingVideoFigure root (class fallthrough).
-   Match the lone final video-list card: a 2:1 frame with automatic height
-   keeps the hero slim. The header is an overlay, so its former height
-   belongs to the video. No deep override of the media box inside. */
+   The hero uses a 2:1 frame with automatic height to keep the presentation
+   slim. The header is an overlay, so its former height belongs to the video. No deep override of the media box inside. */
 .hero-media-card__video {
   position: relative;
   width: 100%;

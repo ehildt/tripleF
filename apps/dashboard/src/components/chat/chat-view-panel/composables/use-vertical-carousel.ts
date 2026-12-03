@@ -1,4 +1,12 @@
-import { nextTick, onMounted, onUnmounted, type Ref, ref, watch } from 'vue';
+import {
+  nextTick,
+  onActivated,
+  onMounted,
+  onUnmounted,
+  type Ref,
+  ref,
+  watch,
+} from 'vue';
 
 import { useActiveConversation } from './use-active-conversation';
 import { useCarouselScrollState } from './use-carousel-scroll-state';
@@ -97,6 +105,23 @@ export function useVerticalCarousel(isCompact: Ref<boolean>) {
       carouselScrollState.syncScrollRefs(container);
       savedScrollTop.value = null;
     });
+  }
+
+  /**
+   * KeepAlive reinserts the same element, but the browser may reset its
+   * detached scroll offset. Restore the cached reading position, then mirror
+   * the actual (possibly clamped) metrics so no slide is blended to zero by a
+   * stale offset.
+   */
+  async function restoreActivatedScrollPosition(): Promise<void> {
+    await nextTick();
+    const container = getContainer();
+    if (!container) return;
+    if (container.scrollTop !== scrollTop.value) {
+      armProgrammaticScroll();
+      container.scrollTop = scrollTop.value;
+    }
+    carouselScrollState.syncScrollRefs(container);
   }
 
   function onScroll() {
@@ -231,6 +256,8 @@ export function useVerticalCarousel(isCompact: Ref<boolean>) {
     await nextTick();
     scrollToBottom();
   });
+
+  onActivated(restoreActivatedScrollPosition);
 
   onUnmounted(() => {
     unobserveContainer();

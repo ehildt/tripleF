@@ -9,7 +9,6 @@ function mountComponent(
   return mount(FloatingMediaBar, {
     props: {
       title: 'Some video',
-      showTitleMarquee: false,
       opacityPercent: 100,
       isInPlaylist: false,
       closeTitle: 'Close video',
@@ -25,14 +24,6 @@ describe('FloatingMediaBar', () => {
       'Some video',
     );
     expect(wrapper.find('.marquee__track').exists()).toBe(false);
-  });
-
-  it('renders the marquee when requested', () => {
-    const wrapper = mountComponent({ showTitleMarquee: true });
-    const texts = wrapper.findAll('.marquee__text');
-    expect(texts).toHaveLength(2);
-    expect(texts[0].text()).toBe('Some video');
-    expect(texts[1].attributes('aria-hidden')).toBe('true');
   });
 
   it('shows the add-to-playlist icon with an add tooltip', () => {

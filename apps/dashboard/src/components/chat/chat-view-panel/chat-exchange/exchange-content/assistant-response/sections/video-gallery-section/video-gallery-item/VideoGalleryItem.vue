@@ -3,16 +3,16 @@ import { Info } from '@lucide/vue';
 
 import { useVideoGalleryTile } from '@/components/chat/shared/composables/use-video-gallery-tile';
 import FloatingVideoFigure from '@/components/chat/shared/ui/floating-video-figure/FloatingVideoFigure.vue';
-import MediaCaptionScrim from '@/components/chat/shared/ui/media-caption-scrim/MediaCaptionScrim.vue';
-import MediaCardHeader from '@/components/chat/shared/ui/media-card-header/MediaCardHeader.vue';
 import IconButton from '@/components/shared/ui/icon-button/IconButton.vue';
+import MediaCaptionScrim from '@/components/shared/ui/media-caption-scrim/MediaCaptionScrim.vue';
+import MediaCardHeader from '@/components/shared/ui/media-card-header/MediaCardHeader.vue';
 import PlaylistToggleButton from '@/components/shared/ui/playlist-toggle-button/PlaylistToggleButton.vue';
+import Tooltip from '@/components/shared/ui/tooltip/Tooltip.vue';
 import { usePlaylistToggle } from '@/composables/use-playlist-toggle/use-playlist-toggle';
-import type { VideoGalleryItem } from '@/types/assistant-response-data.model';
 
-const props = defineProps<{
-  item: VideoGalleryItem;
-}>();
+import type { VideoGalleryItemProps } from './VideoGalleryItem.types';
+
+const props = defineProps<VideoGalleryItemProps>();
 
 const { posterUrl } = useVideoGalleryTile(() => props.item);
 const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
@@ -30,7 +30,13 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
            whole card. The title + actions row stays adjacent to the edge,
            keeping the add-to-playlist toggle pinned to the top corner. -->
       <MediaCaptionScrim edge="top">
-        <MediaCardHeader :title="item.title" :url="item.videoUrl" tooltip flush>
+        <MediaCardHeader
+          :title="item.title"
+          :url="item.videoUrl"
+          tooltip
+          flush
+          markdown
+        >
           <template #actions>
             <!-- Info toggle: only shown when the video carries a description;
                  the caption itself is visible in the row below. -->
@@ -56,9 +62,14 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
             />
           </template>
         </MediaCardHeader>
-        <p v-if="item.caption" class="video-gallery__caption-text">
-          {{ item.caption }}
-        </p>
+        <Tooltip
+          v-if="item.caption"
+          :text="item.caption"
+          max-width="280px"
+          only-when-overflow
+        >
+          <p class="video-gallery__caption-text">{{ item.caption }}</p>
+        </Tooltip>
       </MediaCaptionScrim>
 
       <!-- The media sits flush inside the card, exactly like the video list:
@@ -69,7 +80,10 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
         class="video-gallery__video"
         :video-url="item.videoUrl"
         :title="item.title"
+        :caption="item.caption"
+        :description="item.description"
         :poster-url="posterUrl"
+        is-wide
       />
     </div>
   </li>
@@ -98,7 +112,7 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
 .video-gallery__tooltip {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: var(--spacing-1);
 }
 
 .video-gallery__tooltip-desc {
@@ -137,7 +151,6 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
   flex: 0 0 auto;
   min-height: 0;
   width: 100%;
-  aspect-ratio: 3 / 2;
   height: auto;
   max-height: 100%;
 }
@@ -148,7 +161,6 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
 .video-gallery__item .video-gallery__video {
   position: relative;
   width: 100%;
-  aspect-ratio: 3 / 2;
   min-height: 180px;
   flex: 1 1 auto;
 }
