@@ -1,5 +1,11 @@
 # @triplef/config-factory
 
+## 1.2.5
+
+### Patch Changes
+
+- e9c2d8e: Settle stale-while-revalidate cache refreshes with async/await while preserving stale-value fallback and cache behavior.
+
 ## 1.2.3
 
 ### Patch Changes

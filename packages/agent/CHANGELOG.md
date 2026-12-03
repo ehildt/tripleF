@@ -1,5 +1,20 @@
 # @triplef/agent
 
+## 4.0.0
+
+### Major Changes
+
+- e9c2d8e: Move the low-level Obsidian Local REST API client, transport, errors, and REST contracts to `@triplef/obsidian-api`. Import those APIs from the dedicated package; the agent retains its Obsidian AI SDK tools, schemas, prompts, and result adaptation.
+
+### Minor Changes
+
+- 0223556: Give each conversation a stable, model-named Obsidian root folder suffixed with its full conversation ID. Persist and reuse that folder across turns, mark the initial root-note creation explicitly, search before creating to avoid duplicate notes, use distinct Overview names for branch notes, and reject new note paths whose basename matches a destination folder. Preserve working-note semantics and require clarification instead of automatically restructuring legacy colliding layouts.
+
+### Patch Changes
+
+- Updated dependencies [0223556]
+  - @triplef/obsidian-api@1.0.3
+
 ## 2.2.0
 
 ### Minor Changes

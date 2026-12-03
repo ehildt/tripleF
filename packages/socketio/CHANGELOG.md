@@ -1,5 +1,12 @@
 # @triplef/socketio
 
+## 1.0.6
+
+### Patch Changes
+
+- e9c2d8e: Attach Socket.IO directly to Fastify's HTTP server, preserving disconnect and close hooks while removing the unsupported fastify-socket.io peer dependency.
+- e9c2d8e: Dispatch socket lookup callbacks through async/await while preserving the chainable `fetchSockets` API and callback behavior.
+
 ## 1.0.3
 
 ### Patch Changes

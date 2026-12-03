@@ -1,5 +1,12 @@
 # @triplef/ollama-api
 
+## 1.0.3
+
+### Patch Changes
+
+- e9c2d8e: Handle detached model-catalog refreshes with async/await while retaining the last catalog and containing refresh failures.
+- e9c2d8e: Contain background catalog refresh failures and scope cached catalogs, model details, and origin routing to the active Ollama connection.
+
 ## 1.0.0
 
 ### Major Changes

@@ -1,5 +1,16 @@
 # @triplef/dashboard
 
+## 0.7.1
+
+### Patch Changes
+
+- 0223556: Normalize application-owned environment configuration around explicit, vendor-neutral names: `DATABASE_URL`, `QUEUE_*`, `IMAGE_PREPROCESSING_*`, `VECTOR_DATABASE_*`, and `MEMORY_ENCYCLOPEDIA_*`. Remove unused free-form logger base metadata settings and synchronize runtime adapters, Prisma, Compose, environment examples, localized dashboard guidance, and current operator documentation.
+
+  **Migration:** Rename existing server and memory deployment variables according to their `.env.example` files before upgrading; the previous application-specific names are no longer read. Provider-mandated and intentionally provider-specific variable names remain unchanged.
+
+- d251e9a: Preserve conversations when changing storage type by writing destinations before source cleanup, surface conversion and deletion failures, and clean pending socket listeners and rooms when temporary conversations are deleted. Implements #145.
+- 88975c5: Unify video surfaces and floating playback with sanitized Markdown titles, dedicated source-link actions, shared title/control overlays, draggable popout titles, non-draggable inline/list media, and reduced-motion-aware fades. Use 16:9 media for video lists and popouts, retain playback metadata across surfaces, add persistent pointer-region tracking and keyboard-accessible controls without remounting the player, and remove the obsolete always-show-bar preference. Extract the poster presentation and move shared media primitives to their consumer-appropriate UI location.
+
 ## 0.7.0
 
 ### Minor Changes
