@@ -1,6 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 
-import { PostgresModule } from '../postgres/postgres.module.js';
+import { DatabaseModule } from '../database/database.module.js';
 
 import { LifecycleService } from './services/lifecycle.service.js';
 import { DeadLetterRepository } from './services/repository.service.js';
@@ -17,7 +17,7 @@ export class DeadLetterModule {
   private static readonly registration: DynamicModule = {
     module: DeadLetterModule,
     exports: [LifecycleService, DeadLetterRepository],
-    imports: [PostgresModule.register()],
+    imports: [DatabaseModule.register()],
     providers: [LifecycleService, DeadLetterRepository],
   };
 

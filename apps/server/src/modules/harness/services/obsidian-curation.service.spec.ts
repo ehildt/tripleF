@@ -174,6 +174,45 @@ describe('ObsidianCurationService', () => {
     expect(status.check).not.toHaveBeenCalled();
   });
 
+  it('returns a newly confirmed conversation folder from the marked root note', async () => {
+    const { service, toolModel } = await createService({ autoSave: false });
+    const ctx = createContext(false);
+    ctx.filters.conversationId = 'conversation-123';
+    const conversationFolder = 'tripleF/Space Roguelike - conversation-123';
+    vi.mocked(toolModel.generateWithTools).mockResolvedValue({
+      text: '',
+      toolResults: [
+        {
+          toolName: 'obsidianCreateNote',
+          result: {
+            created: true,
+            path: `${conversationFolder}/Space Roguelike Overview.md`,
+            conversationFolder,
+          },
+        },
+      ],
+      usage: {},
+    });
+
+    const result = await service.curateVault({
+      ctx,
+      intent: createIntent(['obsidianCreateNote']),
+      researchResults: [],
+    });
+
+    expect(result.conversationFolder).toBe(conversationFolder);
+    expect(result.workingNotePath).toBe(
+      `${conversationFolder}/Space Roguelike Overview.md`,
+    );
+    expect(
+      vi.mocked(toolModel.generateWithTools).mock.calls[0][0].messages[0],
+    ).toMatchObject({
+      content: expect.stringContaining(
+        'The exact conversation identifier is "conversation-123"',
+      ),
+    });
+  });
+
   it('skips autonomous curation during a known outage', async () => {
     const { service, selection, toolModel } = await createService({
       autoSave: true,

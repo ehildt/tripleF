@@ -63,6 +63,8 @@ describe('buildObsidianCurationMessages', () => {
         autoSave: true,
         workingNotePath: 'tripleF/Design.md',
         defaultFolder: 'tripleF',
+        conversationId: 'conversation-123',
+        conversationFolder: 'tripleF/Design - conversation-123',
         toolResults,
       }),
     );
@@ -72,6 +74,11 @@ describe('buildObsidianCurationMessages', () => {
     });
     expect(result[0]).toMatchObject({
       content: expect.stringContaining('tripleF/Design.md'),
+    });
+    expect(result[0]).toMatchObject({
+      content: expect.stringContaining(
+        'The established conversation folder is "tripleF/Design - conversation-123"',
+      ),
     });
     expect(result.at(-1)).toMatchObject({
       role: 'system',

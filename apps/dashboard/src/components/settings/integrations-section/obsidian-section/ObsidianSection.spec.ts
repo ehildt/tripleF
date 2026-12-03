@@ -1,11 +1,10 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
-import { OBSIDIAN_WINDOWS_TLS_COMMAND } from './obsidian-powershell.constant';
 import ObsidianSection from './ObsidianSection.vue';
 
 describe('ObsidianSection', () => {
-  it('starts the setup guide collapsed and renders safe PowerShell diagnostics', async () => {
+  it('renders one integration-guide link without the old setup diagnostics', () => {
     const wrapper = mount(ObsidianSection, {
       props: {
         config: {
@@ -29,19 +28,15 @@ describe('ObsidianSection', () => {
       },
     });
 
-    const details = wrapper.get('details.obsidian-section__setup');
-    expect(details.attributes('open')).toBeUndefined();
-    expect(details.get('summary').text()).toBe(
-      'Obsidian setup and Windows diagnostics',
+    const links = wrapper.findAll('a');
+    expect(links).toHaveLength(1);
+    expect(links[0].attributes('href')).toBe(
+      'https://github.com/ehildt/tripleF/wiki/1.9-obsidian',
     );
-    expect(wrapper.text()).toContain('Get-DnsClient');
-    expect(wrapper.text()).toContain('Resolve-DnsName');
-    expect(wrapper.text()).toContain('Test-NetConnection');
-    expect(wrapper.text()).toContain('curl.exe --include');
-    expect(OBSIDIAN_WINDOWS_TLS_COMMAND).not.toContain('--insecure');
-
-    await details.get('summary').trigger('click');
-    expect(details.attributes('open')).toBe('');
+    expect(links[0].text()).toBe('Open the Obsidian integration guide');
+    expect(wrapper.find('details').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('PowerShell');
+    expect(wrapper.text()).not.toContain('Get-DnsClient');
 
     wrapper.unmount();
   });

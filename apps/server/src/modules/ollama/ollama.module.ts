@@ -1,5 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 
+import { MemoryClientModule } from '../memory-client/memory-client.module.js';
 import { PersistenceModule } from '../persistence/persistence.module.js';
 import { SecretsModule } from '../secrets/secrets.module.js';
 
@@ -22,7 +23,11 @@ export class OllamaModule {
     module: OllamaModule,
     controllers: [OllamaOverridesController],
     exports: [OllamaConfigService, OllamaOverridesService, ModelWarmupService],
-    imports: [PersistenceModule.register(), SecretsModule.register()],
+    imports: [
+      MemoryClientModule.register(),
+      PersistenceModule.register(),
+      SecretsModule.register(),
+    ],
     providers: [
       OllamaConfigService,
       OllamaOverridesService,

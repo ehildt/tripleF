@@ -7,13 +7,13 @@ import { AiSdkService } from '@triplef/ai-sdk';
 
 import { OllamaConfigService } from '../../ollama/configs/ollama-config.service.js';
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
-import { BRIDGE_TAG } from '../../qdrant/constants/conviction.constant.js';
-import { deterministicPointId } from '../../qdrant/helpers/deterministic-point-id.helper.js';
-import type { MemoryConvictionJobData } from '../../qdrant/models/memory.model.js';
-import { EmbeddingService } from '../../qdrant/services/embedding.service.js';
-import { MemoryRepository } from '../../qdrant/services/memory.repository.js';
-import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+import { BRIDGE_TAG } from '../../vector-database/constants/conviction.constant.js';
+import { deterministicPointId } from '../../vector-database/helpers/deterministic-point-id.helper.js';
+import type { MemoryConvictionJobData } from '../../vector-database/models/memory.model.js';
+import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
+import { MemoryRepository } from '../../vector-database/services/memory.repository.js';
+import { MemoryEnqueueService } from '../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { classifyStaleConvictions } from '../helpers/classify-stale-convictions.helper.js';
 import { parseConvictionSynthesis } from '../helpers/parse-conviction-synthesis.helper.js';
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CLUSTER_SUMMARY_LIMIT,
   CLUSTER_TITLE_LIMIT,
-} from '../../../../../qdrant/constants/cluster.constant.js';
+} from '../../../../../vector-database/constants/cluster.constant.js';
 
 import { parseMemoryClusterSummary } from './parse-memory-cluster-summary.helper.js';
 

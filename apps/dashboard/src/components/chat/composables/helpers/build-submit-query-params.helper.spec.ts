@@ -40,16 +40,20 @@ describe('buildSubmitQueryParams', () => {
     expect(params.get('think')).toBe('high');
   });
 
-  it('forwards Obsidian autonomy and the working-note path', () => {
+  it('forwards Obsidian autonomy and the path-only conversation bindings', () => {
     const params = buildSubmitQueryParams(
       createOptions({
         obsidianAutoSave: true,
         obsidianWorkingNotePath: 'tripleF/Game Design.md',
+        obsidianConversationFolder: 'tripleF/Game - cid-1',
       }),
     );
     expect(params.get('obsidianAutoSave')).toBe('true');
     expect(params.get('obsidianWorkingNotePath')).toBe(
       'tripleF/Game Design.md',
+    );
+    expect(params.get('obsidianConversationFolder')).toBe(
+      'tripleF/Game - cid-1',
     );
   });
 

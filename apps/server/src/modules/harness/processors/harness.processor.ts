@@ -4,11 +4,11 @@ import { BullMQLoggerService } from '@triplef/bullmq-logger';
 import { CoreLoggerService } from '@triplef/core-logger';
 import { Job } from 'bullmq';
 
+import { LifecycleService } from '../../dead-letter/services/lifecycle.service.js';
 import {
   HARNESS_QUEUE,
   HARNESS_WORKER_CONCURRENCY,
-} from '../../bullmq/constants/bullmq.constants.js';
-import { LifecycleService } from '../../dead-letter/services/lifecycle.service.js';
+} from '../../queue/constants/queue.constants.js';
 import { HarnessJobPayload } from '../dtos/harness-job.dto.js';
 import { HarnessCancellationService } from '../services/harness-cancellation.service.js';
 import { HarnessChatStreamingService } from '../services/harness-chat-streaming.service.js';

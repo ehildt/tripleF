@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Queue } from 'bullmq';
 
-import { VECTORIZE_QUEUE } from '../../bullmq/constants/bullmq.constants.js';
+import { VECTORIZE_QUEUE } from '../../queue/constants/queue.constants.js';
 import type { MemoryClientConfig } from '../configs/memory-client-config.adapter.js';
 import {
   MEMORY_CLIENT_CONFIG,

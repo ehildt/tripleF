@@ -11,8 +11,8 @@ import {
 import { MemoryClusterResponseDto } from '../../memory-partition/dtos/memory-cluster-response.dto.js';
 import { MemoryReflectResponseDto } from '../../memory-partition/dtos/memory-reflect-response.dto.js';
 import { EncyclopediaLedgerRepository } from '../../persistence/services/encyclopedia-ledger.repository.js';
-import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+import { MemoryEnqueueService } from '../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { ENCYCLOPEDIA_CONFIG } from '../constants/encyclopedia.constants.js';
 import {
   ApePostEncyclopediaClassify,
@@ -93,7 +93,7 @@ export class EncyclopediaMaintenanceController {
       this.config.classifyModel;
     if (!model) {
       throw new BadRequestException(
-        'Pass a model, set a client override, or set ENCYCLOPEDIA_CLASSIFY_MODEL',
+        'Pass a model, set a client override, or set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL',
       );
     }
     const pending = await this.ledger.countPendingClassification();

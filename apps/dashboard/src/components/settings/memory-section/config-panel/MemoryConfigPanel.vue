@@ -3,7 +3,7 @@
  * The Memory tab's configuration panel: renders one configuration group at a
  * time, selected by the icon submenu in MemorySection. Groups:
  *
- * - Memory Ollama connection: the independent host and API key used by
+ * - Memory Ollama connection: the host, API key, and warm-up preference used by
  *   memory jobs and the memory model catalog.
  * - Memory spaces: the identity keys your memory lanes are stored under
  *   (partition facts + cognition key space).
@@ -135,6 +135,9 @@ const {
 /** Memory connection and its own Ollama catalog, independent of the server. */
 const {
   isLoading: isConnectionLoading,
+  isShared: isConnectionShared,
+  warmModelOnSelect,
+  isWarmUpDisabled,
   modelsLoading,
   modelsError,
   localModels,
@@ -142,6 +145,7 @@ const {
   apiKeyForm,
   hostForm,
   resetConnection,
+  toggleWarmModelOnSelect,
 } = useMemoryOllamaConnection();
 
 const {
@@ -162,6 +166,10 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
       v-model:api-key-draft="apiKeyDraft"
       v-model:host-draft="hostDraft"
       :is-loading="isConnectionLoading"
+      :is-shared="isConnectionShared"
+      :warm-model-on-select="warmModelOnSelect"
+      :is-warm-up-disabled="isWarmUpDisabled"
+      @warm-up-toggle="toggleWarmModelOnSelect"
       @reset="resetConnection"
       @api-key-commit="submitApiKey"
       @host-commit="submitHost"

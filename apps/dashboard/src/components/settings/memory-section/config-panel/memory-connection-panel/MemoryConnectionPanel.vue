@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { KeyRound, RotateCcw, Server } from '@lucide/vue';
+import { Flame, KeyRound, RotateCcw, Server } from '@lucide/vue';
 
 import FieldGrid from '@/components/shared/ui/field-grid/FieldGrid.vue';
 import MenuButton from '@/components/shared/ui/menu-button/MenuButton.vue';
 import MenuRow from '@/components/shared/ui/menu-row/MenuRow.vue';
+import NumberFieldCard from '@/components/shared/ui/number-field-card/NumberFieldCard.vue';
 import SectionHeader from '@/components/shared/ui/section-header/SectionHeader.vue';
 import TextFieldCard from '@/components/shared/ui/text-field-card/TextFieldCard.vue';
 
@@ -39,11 +40,15 @@ function onApiKeyFocus(event: FocusEvent): void {
       :title="$t('common.memoryOllamaConnection')"
     />
 
+    <p v-if="isShared" class="memory-connection-panel__shared-hint">
+      {{ $t('common.memoryOllamaSharedHint') }}
+    </p>
+
     <MenuRow variant="panel" role="toolbar">
       <MenuButton
         :icon="RotateCcw"
         :label="$t('common.resetMemoryOllamaToDefaults')"
-        :disabled="isLoading"
+        :disabled="isLoading || isShared"
         @click="emit('reset')"
       />
     </MenuRow>
@@ -55,7 +60,7 @@ function onApiKeyFocus(event: FocusEvent): void {
         :label="$t('common.apiKey')"
         :description="$t('common.ollamaCloudAccessKey')"
         name="memory-ollama-api-key"
-        :disabled="isLoading"
+        :disabled="isLoading || isShared"
         :on-commit="onApiKeyCommit"
         :on-focus="onApiKeyFocus"
       />
@@ -66,8 +71,17 @@ function onApiKeyFocus(event: FocusEvent): void {
         :label="$t('common.host')"
         :description="$t('common.memoryOllamaHostDescription')"
         name="memory-ollama-host"
-        :disabled="isLoading"
+        :disabled="isLoading || isShared"
         :on-commit="onHostCommit"
+      />
+
+      <NumberFieldCard
+        :icon="Flame"
+        :label="$t('common.warmModelOnSelect')"
+        :description="$t('common.warmModelOnSelectDesc')"
+        :checked="warmModelOnSelect"
+        :disabled="isWarmUpDisabled"
+        @toggle="emit('warmUpToggle')"
       />
     </FieldGrid>
   </div>
@@ -78,5 +92,11 @@ function onApiKeyFocus(event: FocusEvent): void {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
+}
+
+.memory-connection-panel__shared-hint {
+  margin: 0;
+  color: var(--color-fg-muted);
+  font-size: 0.75rem;
 }
 </style>

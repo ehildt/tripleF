@@ -11,11 +11,9 @@ import { useSelectedModel } from './use-selected-model';
 
 const warmModel = vi.hoisted(() => vi.fn());
 const modelCatalog = vi.hoisted(() => ({ selectModel: vi.fn() }));
-const warming = vi.hoisted(() => ({ warmModelOnSelect: { value: false } }));
 const toast = vi.hoisted(() => ({ warning: vi.fn() }));
 const configuration = vi.hoisted(() => ({
-  setModel: vi.fn(),
-  setNumCtx: vi.fn(),
+  patchConversation: vi.fn(),
 }));
 
 vi.mock('@/components/chat/composables/use-conversation-configuration', () => ({
@@ -25,11 +23,6 @@ vi.mock('@/components/chat/composables/use-conversation-configuration', () => ({
 vi.mock('@/components/app/composables/use-model-catalog', () => ({
   useModelCatalog: () => modelCatalog,
 }));
-vi.mock(
-  '@/composables/use-model-warming-preference/use-model-warming-preference',
-  () => ({ useModelWarmingPreference: () => warming }),
-);
-
 vi.mock('@/api/warm-model.api', () => ({ warmModel }));
 vi.mock('@/composables/use-toast/use-toast', () => ({ useToast: () => toast }));
 vi.mock('@/i18n/i18n', () => ({
@@ -54,10 +47,8 @@ describe('useSelectedModel', () => {
     vi.restoreAllMocks();
     warmModel.mockClear();
     modelCatalog.selectModel.mockClear();
-    warming.warmModelOnSelect.value = false;
     toast.warning.mockClear();
-    configuration.setModel.mockClear();
-    configuration.setNumCtx.mockClear();
+    configuration.patchConversation.mockClear();
   });
 
   it('falls back to the global selection when no conversation is active', () => {
@@ -92,9 +83,8 @@ describe('useSelectedModel', () => {
     expect(isModelMissing.value).toBe(true);
   });
 
-  it('changeModel warms local models only', () => {
+  it('changeModel asks the server to warm local models', () => {
     const modelsStore = useModelsStore();
-    warming.warmModelOnSelect.value = true;
     modelsStore.models = [model({ origin: 'local' })];
 
     const { changeModel } = useSelectedModel();
@@ -105,7 +95,6 @@ describe('useSelectedModel', () => {
 
   it('changeModel skips warming cloud models', () => {
     const modelsStore = useModelsStore();
-    warming.warmModelOnSelect.value = true;
     modelsStore.models = [model({ origin: 'cloud' })];
 
     const { changeModel } = useSelectedModel();
@@ -129,9 +118,9 @@ describe('useSelectedModel', () => {
     const { changeModel } = useSelectedModel();
     changeModel('llama');
 
-    expect(configuration.setNumCtx).toHaveBeenCalledWith(
+    expect(configuration.patchConversation).toHaveBeenCalledWith(
       conversation.id,
-      '8192',
+      { numCtx: '8192' },
     );
     expect(toast.warning).toHaveBeenCalled();
   });
@@ -151,9 +140,9 @@ describe('useSelectedModel', () => {
     const { changeModel } = useSelectedModel();
     changeModel('llama');
 
-    expect(configuration.setNumCtx).toHaveBeenCalledWith(
+    expect(configuration.patchConversation).toHaveBeenCalledWith(
       conversation.id,
-      '8192',
+      { numCtx: '8192' },
     );
     expect(toast.warning).not.toHaveBeenCalled();
   });

@@ -72,6 +72,15 @@ const {
       </MenuRow>
     </div>
 
+    <a
+      class="provider-section__guide"
+      :href="guideUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {{ $t('common.openIntegrationGuide', { name: guideName }) }}
+    </a>
+
     <!-- … and finally the endpoint fields (checkbox + results number). -->
     <div class="provider-section__fields">
       <FieldGrid
@@ -142,6 +151,22 @@ const {
 
 .provider-section__api-key :deep(.text-field-card__field) {
   flex: 1 1 auto;
+}
+
+.provider-section__guide {
+  width: fit-content;
+  color: var(--color-accent-primary);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.provider-section__guide:hover {
+  text-decoration: underline;
+}
+
+.provider-section__guide:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: var(--spacing-1);
 }
 
 .provider-section__metadata-row {

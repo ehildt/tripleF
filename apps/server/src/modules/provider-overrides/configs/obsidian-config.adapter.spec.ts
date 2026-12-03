@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { ObsidianConfigAdapter } from './obsidian-config.adapter.js';
 
 describe('ObsidianConfigAdapter', () => {
-  it('defaults to disabled with the local Docker URL and no API key', () => {
+  it('defaults to disabled with the Windows host URL and no API key', () => {
     expect(ObsidianConfigAdapter({})).toEqual({
       enabled: false,
-      baseUrl: 'https://host.docker.internal:27124',
+      baseUrl: 'https://host.windows.internal:27124',
       apiKey: undefined,
       caCertificate: undefined,
       vaultFolder: 'tripleF',

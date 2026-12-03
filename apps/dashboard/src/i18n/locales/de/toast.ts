@@ -27,6 +27,10 @@ export default {
   apiKeySaved: 'API-Schlüssel gespeichert',
   failedSaveApiKey: 'Der API-Schlüssel konnte nicht gespeichert werden',
   failedSaveOllamaHost: 'Der Ollama-Host konnte nicht gespeichert werden',
+  failedSaveOllamaWarmUp:
+    'Die Ollama-Vorwärmung konnte nicht gespeichert werden',
+  failedSaveOllamaSharing:
+    'Die Ollama-Freigabe konnte nicht aktualisiert werden. Gedächtnis ist möglicherweise nicht erreichbar; die Server-Einstellungen wurden nicht geändert.',
   retried: '{count} Job erneut versucht | {count} Jobs erneut versucht',
   retryFailed: 'Der Job konnte nicht erneut versucht werden',
   jobArchived: 'Job archiviert',

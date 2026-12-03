@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 
 import { EncyclopediaLedgerRepository } from '../../persistence/services/encyclopedia-ledger.repository.js';
-import type { EncyclopediaSweepJobData } from '../../qdrant/models/memory.model.js';
-import { EncyclopediaRepository } from '../../qdrant/services/encyclopedia.repository.js';
+import type { EncyclopediaSweepJobData } from '../../vector-database/models/memory.model.js';
+import { EncyclopediaRepository } from '../../vector-database/services/encyclopedia.repository.js';
 
 import { latestHash } from './helpers/latest-hash.helper.js';
 

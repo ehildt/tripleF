@@ -48,7 +48,7 @@ export function useChatThink() {
     selectedThink.value = think;
     localStorage.setItem(THINK_KEY, think);
     if (conversationId.value) {
-      void configuration.setThink(conversationId.value, think);
+      void configuration.patchConversation(conversationId.value, { think });
     }
   }
 

@@ -15,8 +15,8 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 
 import { Prisma } from '../../../generated/prisma/client.js';
-import { HARNESS_QUEUE } from '../../bullmq/constants/bullmq.constants.js';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
+import { HARNESS_QUEUE } from '../../queue/constants/queue.constants.js';
 import {
   ApiCreateDlqEntry,
   ApiDeleteDlqEntry,

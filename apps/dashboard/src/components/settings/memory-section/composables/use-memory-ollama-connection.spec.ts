@@ -7,6 +7,7 @@ import { useMemoryOllamaConnection } from './use-memory-ollama-connection';
 
 const api = vi.hoisted(() => ({
   fetchConfig: vi.fn(),
+  fetchServerConfig: vi.fn(),
   updateConfig: vi.fn(),
   resetConfig: vi.fn(),
   fetchModels: vi.fn(),
@@ -14,6 +15,9 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/api/fetch-memory-ollama-overrides.api', () => ({
   fetchMemoryOllamaOverrides: api.fetchConfig,
+}));
+vi.mock('@/api/fetch-ollama-overrides.api', () => ({
+  fetchOllamaOverrides: api.fetchServerConfig,
 }));
 vi.mock('@/api/update-memory-ollama-overrides.api', () => ({
   updateMemoryOllamaOverrides: api.updateConfig,
@@ -46,13 +50,21 @@ describe('useMemoryOllamaConnection', () => {
     api.fetchConfig.mockResolvedValue({
       host: 'https://memory:11434/api',
       apiKey: '****************',
+      warmUpModels: false,
+    });
+    api.fetchServerConfig.mockResolvedValue({
+      host: 'https://server:11434/api',
+      shareWithMemory: false,
+      warmUpModels: false,
     });
     api.updateConfig.mockImplementation(async (patch) => ({
       host: patch.host ?? 'https://memory:11434/api',
       apiKey: '****************',
+      warmUpModels: patch.warmUpModels ?? false,
     }));
     api.resetConfig.mockResolvedValue({
       host: 'https://127.0.0.1:11434/api',
+      warmUpModels: false,
     });
     api.fetchModels.mockResolvedValue({
       models: [
@@ -82,6 +94,9 @@ describe('useMemoryOllamaConnection', () => {
       'cloud:latest',
     ]);
     expect(api.fetchConfig).toHaveBeenCalledTimes(1);
+    expect(api.fetchServerConfig).toHaveBeenCalledTimes(1);
+    expect(connection.isShared.value).toBe(false);
+    expect(connection.warmModelOnSelect.value).toBe(false);
     expect(api.fetchModels).toHaveBeenCalledTimes(1);
     wrapper.unmount();
   });
@@ -122,6 +137,37 @@ describe('useMemoryOllamaConnection', () => {
     expect(api.resetConfig).toHaveBeenCalledTimes(1);
     expect(connection.hostForm.draft.value).toBe('https://127.0.0.1:11434/api');
     expect(api.fetchModels).toHaveBeenCalledTimes(2);
+    wrapper.unmount();
+  });
+
+  it('writes independent Memory warm-up without refreshing the catalog', async () => {
+    const { connection, wrapper } = await setup();
+
+    await connection.toggleWarmModelOnSelect();
+
+    expect(api.updateConfig).toHaveBeenCalledWith({ warmUpModels: true });
+    expect(api.fetchModels).toHaveBeenCalledTimes(1);
+    wrapper.unmount();
+  });
+
+  it('blocks independent writes when System sharing is enabled', async () => {
+    api.fetchServerConfig.mockResolvedValue({
+      host: 'https://server:11434/api',
+      shareWithMemory: true,
+      warmUpModels: true,
+    });
+    const { connection, wrapper } = await setup();
+    connection.hostForm.draft.value = 'https://other-memory:11434/api';
+    connection.apiKeyForm.draft.value = 'new-secret';
+
+    await connection.hostForm.submit();
+    await connection.apiKeyForm.submit();
+    await connection.resetConnection();
+    await connection.toggleWarmModelOnSelect();
+
+    expect(connection.isShared.value).toBe(true);
+    expect(api.updateConfig).not.toHaveBeenCalled();
+    expect(api.resetConfig).not.toHaveBeenCalled();
     wrapper.unmount();
   });
 

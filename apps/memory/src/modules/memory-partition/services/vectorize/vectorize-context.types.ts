@@ -4,7 +4,7 @@ import { Job } from 'bullmq';
 import type {
   MemoryRole,
   VectorizeJobData,
-} from '../../../qdrant/models/memory.model.js';
+} from '../../../vector-database/models/memory.model.js';
 
 /**
  * Pipeline ids of the vectorize step machine — mirrors the harness's StepId

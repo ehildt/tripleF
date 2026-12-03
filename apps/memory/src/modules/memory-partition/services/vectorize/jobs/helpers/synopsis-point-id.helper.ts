@@ -1,4 +1,4 @@
-import { deterministicPointId } from '../../../../../qdrant/helpers/deterministic-point-id.helper.js';
+import { deterministicPointId } from '../../../../../vector-database/helpers/deterministic-point-id.helper.js';
 
 /**
  * Deterministic synopsis-point id for a cluster (`synopsis|<clusterId>`,

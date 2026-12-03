@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   HARNESS_QUEUE,
   VECTORIZE_QUEUE,
-} from '../../bullmq/constants/bullmq.constants.js';
+} from '../../queue/constants/queue.constants.js';
 
 import { JobReinstatementService } from './job-reinstatement.service.js';
 import type { DeadLetterRepository } from './repository.service.js';

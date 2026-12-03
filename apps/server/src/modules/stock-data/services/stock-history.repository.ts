@@ -7,8 +7,8 @@ import {
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { PrismaClient } from '../../../generated/prisma/client.js';
-import type { PostgresConfig } from '../../dead-letter/configs/postgres-config.adapter.js';
-import { POSTGRES_CONFIG } from '../../dead-letter/constants/postgres.constants.js';
+import type { DatabaseConfig } from '../../database/configs/database-config.adapter.js';
+import { DATABASE_CONFIG } from '../../database/constants/database.constants.js';
 import type { MarketDailyBar } from '../market-data.types.js';
 
 import { mapBarRowToDailyBar } from './helpers/map-bar-row-to-daily-bar.helper.js';
@@ -24,8 +24,8 @@ export class StockHistoryRepository implements OnModuleInit, OnModuleDestroy {
   private _prisma: PrismaClient | null = null;
 
   constructor(
-    @Inject(POSTGRES_CONFIG)
-    private readonly _config: PostgresConfig,
+    @Inject(DATABASE_CONFIG)
+    private readonly _config: DatabaseConfig,
   ) {}
 
   get prisma() {

@@ -4,9 +4,6 @@ import { ConfigFactoryModule } from '@triplef/config-factory';
 import { OllamaApiModule, OllamaApiService } from '@triplef/ollama-api';
 
 import { AppConfigService } from './configs/app-config.service.js';
-import { BullMQModule } from './modules/bullmq/bullmq.module.js';
-import { BullMQConfigService } from './modules/bullmq/configs/bullmq-config.service.js';
-import { BullMQLoggerConfigService } from './modules/bullmq/configs/bullmq-logger-config.service.js';
 import { CoreLoggerConfigService } from './modules/core-logger/configs/core-logger-config.service.js';
 import { CoreLoggerModule } from './modules/core-logger/core-logger.module.js';
 import { EncyclopediaConfigService } from './modules/encyclopedia/configs/encyclopedia-config.service.js';
@@ -18,15 +15,18 @@ import { MemoryTaxonomyModule } from './modules/memory-taxonomy/memory-taxonomy.
 import { OllamaConfigService } from './modules/ollama/configs/ollama-config.service.js';
 import { OllamaModule } from './modules/ollama/ollama.module.js';
 import { OllamaOverridesService } from './modules/ollama/services/ollama-overrides.service.js';
-import { QdrantConfigService } from './modules/qdrant/configs/qdrant-config.service.js';
-import { QdrantModule } from './modules/qdrant/qdrant.module.js';
+import { QueueConfigService } from './modules/queue/configs/queue-config.service.js';
+import { QueueLoggerConfigService } from './modules/queue/configs/queue-logger-config.service.js';
+import { QueueModule } from './modules/queue/queue.module.js';
 import { ResearchConfigService } from './modules/research/configs/research-config.service.js';
 import { ResearchModule } from './modules/research/research.module.js';
+import { VectorDatabaseConfigService } from './modules/vector-database/configs/vector-database-config.service.js';
+import { VectorDatabaseModule } from './modules/vector-database/vector-database.module.js';
 
 /**
  * Memory app composition root: the global env-config registry, the shared
- * connection-class registrations (qdrant storage, the Ollama API client,
- * the AI SDK), and one `register()` call per feature module. Controllers,
+ * connection-class registrations (vector-database storage, the Ollama API
+ * client, the AI SDK), and one `register()` call per feature module. Controllers,
  * services, and indicators live in their feature modules.
  *
  * Qdrant storage + the vectorize pipeline (embed/extract/store) are driven
@@ -40,19 +40,19 @@ import { ResearchModule } from './modules/research/research.module.js';
       global: true,
       providers: [
         AppConfigService,
-        QdrantConfigService,
+        VectorDatabaseConfigService,
         EncyclopediaConfigService,
         OllamaConfigService,
-        BullMQConfigService,
-        BullMQLoggerConfigService,
+        QueueConfigService,
+        QueueLoggerConfigService,
         CoreLoggerConfigService,
         ResearchConfigService,
       ],
     }),
-    QdrantModule.registerAsync({
+    VectorDatabaseModule.registerAsync({
       global: true,
-      inject: [QdrantConfigService],
-      useFactory: async ({ config }: QdrantConfigService) => config,
+      inject: [VectorDatabaseConfigService],
+      useFactory: async ({ config }: VectorDatabaseConfigService) => config,
     }),
     OllamaApiModule.registerAsync({
       global: true,
@@ -83,7 +83,7 @@ import { ResearchModule } from './modules/research/research.module.js';
       }),
     }),
     CoreLoggerModule.register(),
-    BullMQModule.register(),
+    QueueModule.register(),
     MemoryTaxonomyModule.register(),
     MemoryCognitionModule.register(),
     MemoryPartitionModule.register(),

@@ -1,6 +1,6 @@
 import { formatProvenanceLine } from '@triplef/agent/prompts';
 
-import type { MemoryPoint } from '../../qdrant/models/memory.model.js';
+import type { MemoryPoint } from '../../vector-database/models/memory.model.js';
 
 /**
  * Render prior-memory hits as an "ALREADY STORED" block for the extraction

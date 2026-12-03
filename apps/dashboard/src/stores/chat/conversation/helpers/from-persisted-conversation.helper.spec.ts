@@ -35,15 +35,19 @@ describe('fromPersistedConversation', () => {
     expect(conversation.obsidianAutoSave).toBe(false);
   });
 
-  it('hydrates Obsidian permission and the path-only working note', () => {
+  it('hydrates Obsidian permission and the path-only conversation bindings', () => {
     const conversation = fromPersistedConversation(
       makePersisted({
         obsidianAutoSave: true,
         obsidianWorkingNotePath: 'tripleF/Research.md',
+        obsidianConversationFolder: 'tripleF/Research - c1',
       }),
     );
     expect(conversation.obsidianAutoSave).toBe(true);
     expect(conversation.obsidianWorkingNotePath).toBe('tripleF/Research.md');
+    expect(conversation.obsidianConversationFolder).toBe(
+      'tripleF/Research - c1',
+    );
   });
 
   it('marks uploaded images without a selection as selected', () => {

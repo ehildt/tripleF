@@ -51,7 +51,7 @@ export class InterpretActionService {
       getEnabledToolNames(
         this.providerOverrides.getConfig(),
         // Memory tools (remember/recall) are classifier-visible only when the
-        // memory feature is on — they are gated by QDRANT_CONFIG, not the
+        // memory feature is on — they are gated by VECTOR_DATABASE_CONFIG, not the
         // provider overrides, so they are merged here.
         this.memoryConfig.enabled,
       ),

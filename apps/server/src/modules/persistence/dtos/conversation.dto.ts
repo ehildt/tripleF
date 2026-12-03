@@ -216,6 +216,13 @@ class ConversationContentDto {
   @IsString()
   obsidianWorkingNotePath?: string;
 
+  @ApiPropertyOptional({
+    example: 'tripleF/Space Roguelike - conversation-123',
+  })
+  @IsOptional()
+  @IsString()
+  obsidianConversationFolder?: string;
+
   @ApiPropertyOptional({ example: 'harness' })
   @IsOptional()
   @IsString()

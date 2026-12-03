@@ -7,10 +7,10 @@ import { TaxonomyProbeService } from '../../memory-taxonomy/services/taxonomy-pr
 import { TaxonomyResolutionService } from '../../memory-taxonomy/services/taxonomy-resolution.service.js';
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
 import { EncyclopediaLedgerRepository } from '../../persistence/services/encyclopedia-ledger.repository.js';
-import type { EncyclopediaClassifyJobData } from '../../qdrant/models/memory.model.js';
-import { EncyclopediaRepository } from '../../qdrant/services/encyclopedia.repository.js';
-import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+import type { EncyclopediaClassifyJobData } from '../../vector-database/models/memory.model.js';
+import { EncyclopediaRepository } from '../../vector-database/services/encyclopedia.repository.js';
+import { MemoryEnqueueService } from '../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { parseEncyclopediaClassification } from '../helpers/parse-encyclopedia-classification.helper.js';
 
 /** Hard cap on pending documents processed per run (mirrors the sweep). */

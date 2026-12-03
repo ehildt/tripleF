@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
-import { MemoryItemDto } from '../../qdrant/dtos/memory-item.dto.js';
+import { MemoryItemDto } from '../../vector-database/dtos/memory-item.dto.js';
 
 /** The AI's cognition of one space: the structured profile document plus the derived insight records. */
 export class MemoryCognitionSnapshotDto {

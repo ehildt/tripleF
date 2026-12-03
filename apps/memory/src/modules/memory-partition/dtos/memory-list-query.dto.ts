@@ -11,7 +11,7 @@ import {
   Min,
 } from 'class-validator';
 
-import type { MemoryRole } from '../../qdrant/models/memory.model.js';
+import type { MemoryRole } from '../../vector-database/models/memory.model.js';
 
 /** `?tags=a,b` (query-string arrays) → string[] for the keyword filter. */
 const parseTags = ({ value }: { value: unknown }): string[] | undefined => {

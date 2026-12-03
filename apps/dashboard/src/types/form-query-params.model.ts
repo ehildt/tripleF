@@ -76,6 +76,8 @@ export interface FormQueryOptions {
   obsidianAutoSave?: boolean;
   /** Vault-relative Markdown working note explicitly adopted by the conversation. */
   obsidianWorkingNotePath?: string;
+  /** Stable root folder dedicated to notes created for this conversation. */
+  obsidianConversationFolder?: string;
   /** Whether this request includes newly uploaded image files. */
   hasNewImages?: boolean;
   /** Attachment and merge metadata, or an explicit null for empty metadata. */

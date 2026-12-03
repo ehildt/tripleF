@@ -29,9 +29,14 @@ export default {
   serverOllamaConnection: 'Server Ollama connection',
   memoryOllamaConnection: 'Memory Ollama connection',
   serverOllamaHostDescription:
-    'Used by the server for chat and harness model calls; memory is configured separately.',
+    'Used by the server for chat and harness model calls.',
   memoryOllamaHostDescription:
-    'Used only by memory jobs and memory model discovery; the server connection is unchanged.',
+    'Used by memory jobs and memory model discovery; sharing is controlled in System.',
+  shareOllamaWithMemory: 'Share server Ollama with Memory',
+  shareOllamaWithMemoryDescription:
+    'Share host, API key, and model warm-up. Enabling turns warm-up on in both apps and synchronizes later server edits and resets.',
+  memoryOllamaSharedHint:
+    'Memory uses the server Ollama host, API key, and warm-up setting. Turn off sharing in System to edit them independently.',
   brightData: 'Bright Data',
   serperApi: 'Serper',
   youtubeApi: 'YouTube',
@@ -119,7 +124,6 @@ export default {
   integrationObsidianDesc:
     'Curated Markdown notes through your authenticated Obsidian Local REST API',
   enableObsidian: 'Enable Obsidian',
-  obsidianEnabled: 'Obsidian integration',
   obsidianDisabled:
     'Obsidian is configured but disabled. Open Settings → Integrations to enable it.',
   obsidianIncomplete:
@@ -129,39 +133,8 @@ export default {
     'Obsidian is connected. Click to allow autonomous curation for this conversation.',
   obsidianDisableAutonomy:
     'Autonomous Obsidian curation is on for this conversation. Click to use explicit requests only.',
-  obsidianSetupGuidance: 'Follow these steps on the machine running Obsidian:',
-  obsidianSetupGuide: 'Plugin setup documentation',
-  obsidianSetupToggle: 'Obsidian setup and Windows diagnostics',
-  obsidianPowerShellTitle: 'Windows PowerShell diagnostics',
-  obsidianPowerShellGuidance:
-    'Run these commands in PowerShell on the Windows machine running Obsidian. They inspect configuration and connectivity without changing network settings.',
-  obsidianPowerShellDiscoverTitle:
-    '1. Find the hostname, DNS suffix, and network',
-  obsidianPowerShellDiscoverDescription:
-    'Use the resolved HostName when it contains a DNS suffix. Otherwise, combine the computer name with the active interface’s ConnectionSpecificSuffix. If the suffix is empty and only a computer name is available, no local FQDN is configured—do not guess one. Use a LAN/VPN DNS name you control or host.docker.internal for the portable Docker/WSL2 setup.',
-  obsidianPowerShellConnectivityTitle: '2. Check DNS and TCP connectivity',
-  obsidianPowerShellConnectivityDescription:
-    'Replace your-host.example with the chosen hostname only, without https:// or a port. Change 27124 if the plugin uses another port. TcpTestSucceeded should be True. This Windows-side check does not prove container reachability; finish with Test Obsidian connection.',
-  obsidianPowerShellTlsTitle: '3. Check HTTPS certificate trust',
-  obsidianPowerShellTlsDescription:
-    'After downloading the new CA into Downloads, run this command with the variables from step 2; adjust its path if needed. An HTTP 401 response is expected without an API key and confirms DNS, TCP, and TLS worked. Certificate errors mean the hostname or CA still needs correction. Never use -k or --insecure.',
-  obsidianSetupStepInstall:
-    'Install and enable Local REST API with MCP 5.6.0+ in Obsidian 1.15.1+.',
-  obsidianSetupStepServer:
-    'Enable HTTPS. If tripleF runs in Docker/WSL2, set Advanced → Binding host to 0.0.0.0 and allow TCP 27124 on Private networks only.',
-  obsidianSetupStepAddress:
-    'Enter the Obsidian machine’s reachable HTTPS hostname and port below. On Windows, use a Windows hostname; for Docker/WSL2, not 127.0.0.1 or a WSL address.',
-  obsidianSetupStepCertificate:
-    'Add exactly that hostname under Certificate hostnames and select Re-generate certificates. Never use 0.0.0.0 as a URL or certificate hostname.',
-  obsidianSetupStepCredentials:
-    'Copy the API key. Download the new obsidian-local-rest-api.crt and paste that CA certificate below—not a server certificate or private key.',
-  obsidianSetupStepTest: 'Enable Obsidian and select Test Obsidian connection.',
-  obsidianRemoteGuidance:
-    'Keep LAN, VPN, and remote APIs on trusted private networks; never expose them directly to the public Internet.',
   obsidianTestConnection: 'Test Obsidian connection',
   resetObsidianToDefaults: 'Reset Obsidian to defaults',
-  obsidianEnabledDescription:
-    'Allow explicit vault tools; autonomous saving remains a separate per-conversation choice.',
   obsidianBaseUrl: 'Obsidian base URL',
   obsidianBaseUrlDescription:
     'Enter the URL of the machine running Obsidian. On Windows, use its Windows Obsidian URL that tripleF can reach.',
@@ -189,6 +162,7 @@ export default {
     invalid_response: 'The endpoint did not identify the expected plugin',
   },
   integrationOpenConfig: 'Open {name} configuration',
+  openIntegrationGuide: 'Open the {name} integration guide',
   settingsPreprocessing: 'Preprocessing',
   settingsLayouts: 'Layouts',
   settingsWidgets: 'Widgets',
@@ -241,7 +215,7 @@ export default {
   ollamaCloudAccessKey: 'Access key from ollama.com',
   warmModelOnSelect: 'Warm up model on selection',
   warmModelOnSelectDesc:
-    'Pre-load local model weights so the first prompt starts fast',
+    'Pre-load local model weights after selection so the first model call starts fast',
   youtubeVideosWithViews: 'YouTube videos with views and duration',
   socketsDesc:
     'Show the sockets menu and subscribed-socket list in the chat toolbar at the top of the chat',

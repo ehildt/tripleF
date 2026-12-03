@@ -33,6 +33,15 @@ const {
 
 <template>
   <div class="sources-panel">
+    <a
+      class="sources-panel__guide"
+      href="https://github.com/ehildt/tripleF/wiki/1.14-sources"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {{ $t('common.openIntegrationGuide', { name: 'Sources' }) }}
+    </a>
+
     <div class="sources-panel__lists">
       <!-- One line, gap-1: label block on top, text input below it -->
       <SourceListCard
@@ -81,6 +90,22 @@ const {
   flex-direction: column;
   gap: var(--spacing-3);
   padding: var(--spacing-1);
+}
+
+.sources-panel__guide {
+  width: fit-content;
+  color: var(--color-accent-primary);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.sources-panel__guide:hover {
+  text-decoration: underline;
+}
+
+.sources-panel__guide:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: var(--spacing-1);
 }
 
 .sources-panel__lists {

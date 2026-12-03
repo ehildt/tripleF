@@ -1,4 +1,4 @@
-import { CLUSTER_TITLE_LIMIT } from '../../../../../qdrant/constants/cluster.constant.js';
+import { CLUSTER_TITLE_LIMIT } from '../../../../../vector-database/constants/cluster.constant.js';
 import type { ClusterPoint } from '../../../../helpers/detect-clusters.helper.js';
 
 import { modalCategory } from './modal-category.helper.js';

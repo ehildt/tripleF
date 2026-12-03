@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { deterministicPointId } from '../../../../qdrant/helpers/deterministic-point-id.helper.js';
+import { deterministicPointId } from '../../../../vector-database/helpers/deterministic-point-id.helper.js';
 import type { VectorizeContext } from '../vectorize-context.types.js';
 
 import { StoreStepService } from './store-step.service.js';

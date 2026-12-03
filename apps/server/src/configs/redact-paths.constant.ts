@@ -1,5 +1,5 @@
 /**
- * pino `redact` paths shared by the core and BullMQ logger config adapters.
+ * pino `redact` paths shared by the core and queue logger config adapters.
  * Each secret-shaped key is listed bare (top-level) and `*.`-prefixed (one
  * level deep); the `req.headers.*` entries cover request-shaped objects.
  */

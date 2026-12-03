@@ -17,6 +17,14 @@ vi.mock('@/api/fetch-memory-ollama-overrides.api', () => ({
   fetchMemoryOllamaOverrides: vi.fn(async () => ({
     host: 'https://memory-ollama:11434/api',
     apiKey: '****************',
+    warmUpModels: false,
+  })),
+}));
+vi.mock('@/api/fetch-ollama-overrides.api', () => ({
+  fetchOllamaOverrides: vi.fn(async () => ({
+    host: 'https://server-ollama:11434/api',
+    shareWithMemory: false,
+    warmUpModels: false,
   })),
 }));
 vi.mock('@/api/update-memory-ollama-overrides.api', () => ({
@@ -81,6 +89,7 @@ describe('MemorySection', () => {
     expect(wrapper.find('input[name="memory-ollama-api-key"]').exists()).toBe(
       true,
     );
+    expect(wrapper.text()).toContain('Warm up model on selection');
     expect(wrapper.text()).not.toContain('Memory partition');
   });
 

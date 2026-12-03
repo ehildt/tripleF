@@ -7,16 +7,16 @@ import {
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
-import type { PostgresConfig } from '../../dead-letter/configs/postgres-config.adapter.js';
-import { POSTGRES_CONFIG } from '../../dead-letter/constants/postgres.constants.js';
+import type { DatabaseConfig } from '../../database/configs/database-config.adapter.js';
+import { DATABASE_CONFIG } from '../../database/constants/database.constants.js';
 
 @Injectable()
 export class ConfigRepository implements OnModuleInit, OnModuleDestroy {
   private _prisma: PrismaClient | null = null;
 
   constructor(
-    @Inject(POSTGRES_CONFIG)
-    private readonly _config: PostgresConfig,
+    @Inject(DATABASE_CONFIG)
+    private readonly _config: DatabaseConfig,
   ) {}
 
   get prisma() {

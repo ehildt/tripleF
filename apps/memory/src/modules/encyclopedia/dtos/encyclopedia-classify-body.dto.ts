@@ -15,7 +15,7 @@ import {
 export class EncyclopediaClassifyBodyDto {
   @ApiPropertyOptional({
     description:
-      'Chat model for the classification calls. Falls back to ENCYCLOPEDIA_CLASSIFY_MODEL.',
+      'Chat model for the classification calls. Falls back to MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL.',
     example: 'qwen3:8b',
   })
   @IsString()

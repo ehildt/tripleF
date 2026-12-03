@@ -2,12 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { TextToLines } from '@triplef/helpers/text-to-lines';
 
 import { MemoryClusterRepository } from '../../persistence/services/memory-cluster.repository.js';
-import type { MemoryPoint } from '../../qdrant/models/memory.model.js';
-import { EmbeddingService } from '../../qdrant/services/embedding.service.js';
-import { MemoryRepository } from '../../qdrant/services/memory.repository.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
-import { SynopsisRepository } from '../../qdrant/services/synopsis.repository.js';
-import type { SynopsisHit } from '../../qdrant/services/synopsis.repository.types.js';
+import type { MemoryPoint } from '../../vector-database/models/memory.model.js';
+import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
+import { MemoryRepository } from '../../vector-database/services/memory.repository.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
+import { SynopsisRepository } from '../../vector-database/services/synopsis.repository.js';
+import type { SynopsisHit } from '../../vector-database/services/synopsis.repository.types.js';
 
 import type {
   MemorySearchWithClusters,

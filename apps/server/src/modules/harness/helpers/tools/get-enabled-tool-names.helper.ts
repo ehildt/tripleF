@@ -5,7 +5,7 @@ import type { ToolProviderConfig } from './get-enabled-tool-names.helper.types.j
 /**
  * Return only the tool names whose search engines are currently enabled.
  * Memory tools join the classifier vocabulary when the memory feature is
- * enabled — they are gated by QDRANT_CONFIG, not the provider overrides.
+ * enabled — they are gated by VECTOR_DATABASE_CONFIG, not the provider overrides.
  */
 export function getEnabledToolNames(
   cfg: ToolProviderConfig,

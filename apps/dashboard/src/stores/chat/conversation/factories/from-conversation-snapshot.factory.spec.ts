@@ -45,6 +45,7 @@ describe('fromConversationSnapshot', () => {
       stream: false,
       obsidianAutoSave: true,
       obsidianWorkingNotePath: 'tripleF/Design.md',
+      obsidianConversationFolder: 'tripleF/Design - c1',
       type: 'persistent',
       contextUsagePercent: '45%',
     });
@@ -54,6 +55,7 @@ describe('fromConversationSnapshot', () => {
     expect(result.stream).toBe(false);
     expect(result.obsidianAutoSave).toBe(true);
     expect(result.obsidianWorkingNotePath).toBe('tripleF/Design.md');
+    expect(result.obsidianConversationFolder).toBe('tripleF/Design - c1');
     expect(result.type).toBe('persistent');
     expect(result.contextUsagePercent).toBe('45%');
   });

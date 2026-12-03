@@ -1,3 +1,4 @@
+import { assertObsidianNoteNameIsDistinct } from './assert-obsidian-note-name-is-distinct.helper.js';
 import { hasObsidianControlCharacters } from './has-obsidian-control-characters.helper.js';
 import { normalizeObsidianFolder } from './normalize-obsidian-folder.helper.js';
 import { normalizeObsidianNotePath } from './normalize-obsidian-note-path.helper.js';
@@ -12,9 +13,8 @@ export function buildObsidianNotePath(title: string, folder: string): string {
     .replace(/[. ]+$/g, '')
     .slice(0, 200)
     .trim();
-  if (!filename) {
-    return normalizeObsidianNotePath('Untitled.md');
-  }
+  const resolvedFilename = filename || 'Untitled';
   const normalizedFolder = normalizeObsidianFolder(folder);
-  return normalizeObsidianNotePath(`${normalizedFolder ? `${normalizedFolder}/` : ''}${filename}.md`);
+  assertObsidianNoteNameIsDistinct(resolvedFilename, normalizedFolder);
+  return normalizeObsidianNotePath(`${normalizedFolder ? `${normalizedFolder}/` : ''}${resolvedFilename}.md`);
 }

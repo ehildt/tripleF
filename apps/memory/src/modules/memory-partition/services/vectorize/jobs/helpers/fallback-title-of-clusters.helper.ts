@@ -1,5 +1,5 @@
 import type { MemoryClusterRow } from '../../../../../persistence/services/memory-cluster.repository.types.js';
-import { CLUSTER_TITLE_LIMIT } from '../../../../../qdrant/constants/cluster.constant.js';
+import { CLUSTER_TITLE_LIMIT } from '../../../../../vector-database/constants/cluster.constant.js';
 
 /**
  * Fallback title for an upper-level (synopsis) cluster when the summary

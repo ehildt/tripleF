@@ -39,6 +39,8 @@ const icons = {
     :descriptions="descriptions"
     :icons="icons"
     :configured="configured"
+    guide-name="YouTube"
+    guide-url="https://github.com/ehildt/tripleF/wiki/1.12-youtube"
     @toggle-endpoint="emit('toggleEndpoint', $event)"
     @update-results="emit('updateResults', $event)"
   >

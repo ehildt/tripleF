@@ -1,4 +1,4 @@
-import type { EncyclopediaChunkHit } from '../../../qdrant/models/encyclopedia-chunk.model.js';
+import type { EncyclopediaChunkHit } from '../../../vector-database/models/encyclopedia-chunk.model.js';
 
 /** Project a encyclopedia hit into the selected-chunk shape. */
 export function mapHitToChunk(hit: EncyclopediaChunkHit) {

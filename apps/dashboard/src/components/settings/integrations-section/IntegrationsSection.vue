@@ -40,7 +40,6 @@ const {
   handleSourcesPatch,
   handleSourcesReset,
   handleObsidianPatch,
-  handleObsidianToggle,
   handleObsidianReset,
   handleObsidianApiKey,
 } = useIntegrationsSection();
@@ -65,11 +64,9 @@ const { status: obsidianStatus, refresh: refreshObsidian } =
         v-for="tile in tiles"
         :key="tile.meta.id"
         :icon="tile.meta.icon"
-        :icon-svg="tile.meta.iconSvg"
         :name="tile.name"
         :description="tile.description"
         :is-enabled="tile.isEnabled"
-        :is-configured="tile.isConfigured"
         :state-tone="tile.stateTone"
         :toggle-title="tile.toggleTitle"
         :open-label="tile.openLabel"
@@ -139,7 +136,6 @@ const { status: obsidianStatus, refresh: refreshObsidian } =
       :config="config.obsidian"
       :status="obsidianStatus"
       :update-api-key="handleObsidianApiKey"
-      @toggle-enabled="handleObsidianToggle"
       @patch="handleObsidianPatch"
       @reset="handleObsidianReset"
       @test="refreshObsidian(true)"

@@ -10,6 +10,16 @@ function mountPanel(sources = { preferred: ['bbc.com'], blocked: [] }) {
 }
 
 describe('SourcesPanel', () => {
+  it('links to the Sources integration guide', () => {
+    const wrapper = mountPanel();
+    const link = wrapper.get('a.sources-panel__guide');
+
+    expect(link.text()).toBe('Open the Sources integration guide');
+    expect(link.attributes('href')).toBe(
+      'https://github.com/ehildt/tripleF/wiki/1.14-sources',
+    );
+  });
+
   it('prefills the preferred and blocked textareas from the sources prop', () => {
     const wrapper = mountPanel({
       preferred: ['bbc.com', 'arstechnica.com'],

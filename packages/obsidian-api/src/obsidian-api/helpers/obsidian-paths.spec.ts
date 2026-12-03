@@ -35,6 +35,21 @@ describe('Obsidian paths and note content', () => {
     expect(buildObsidianNotePath('Space: Roguelike / Design', 'tripleF')).toBe('tripleF/Space- Roguelike - Design.md');
   });
 
+  it.each([
+    ['Combat', 'tripleF/Game/Combat'],
+    ['game', 'tripleF/Game/Combat'],
+    ['Combat', 'tripleF/combat'],
+  ])('rejects note %s when its basename matches a destination folder in %s', (title, folder) => {
+    expect(() => buildObsidianNotePath(title, folder)).toThrowError(expect.objectContaining({ code: 'invalid_path' }));
+  });
+
+  it('allows overview and leaf names that differ from every folder segment', () => {
+    expect(buildObsidianNotePath('Combat Overview', 'tripleF/Game/Combat')).toBe(
+      'tripleF/Game/Combat/Combat Overview.md',
+    );
+    expect(buildObsidianNotePath('Weapons', 'tripleF/Game/Combat')).toBe('tripleF/Game/Combat/Weapons.md');
+  });
+
   it('builds frontmatter and body without injecting a duplicate title', () => {
     expect(buildObsidianNoteContent('## Mechanics\n\nTurn-based.', ['game', 'draft'])).toBe(
       '---\ntags:\n  - "game"\n  - "draft"\n---\n\n## Mechanics\n\nTurn-based.\n',

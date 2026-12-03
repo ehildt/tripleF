@@ -10,10 +10,10 @@ import type { MemoryTaxonomyLane } from '../../persistence/constants/memory-taxo
 import { TAXONOMY_ROOT_PARENT } from '../../persistence/constants/memory-taxonomy.constant.js';
 import { MemoryTaxonomyRepository } from '../../persistence/services/memory-taxonomy.repository.js';
 import type { MemoryTaxonomyNodeRecord } from '../../persistence/services/memory-taxonomy.repository.types.js';
-import { EmbeddingService } from '../../qdrant/services/embedding.service.js';
-import { EncyclopediaRepository } from '../../qdrant/services/encyclopedia.repository.js';
-import { MemoryRepository } from '../../qdrant/services/memory.repository.js';
-import { TaxonomyVectorRepository } from '../../qdrant/services/taxonomy-vector.repository.js';
+import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
+import { EncyclopediaRepository } from '../../vector-database/services/encyclopedia.repository.js';
+import { MemoryRepository } from '../../vector-database/services/memory.repository.js';
+import { TaxonomyVectorRepository } from '../../vector-database/services/taxonomy-vector.repository.js';
 import { TAXONOMY_LANE_FIELDS } from '../constants/taxonomy-fields.constant.js';
 import { normalizeTaxonomyIcon } from '../helpers/normalize-taxonomy-icon.helper.js';
 import { normalizeTaxonomyLabel } from '../helpers/normalize-taxonomy-label.helper.js';

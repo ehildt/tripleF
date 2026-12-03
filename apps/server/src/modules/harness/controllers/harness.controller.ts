@@ -173,6 +173,7 @@ export class HarnessController {
         graphRag: query.graphRag,
         obsidianAutoSave: query.obsidianAutoSave ?? false,
         obsidianWorkingNotePath: query.obsidianWorkingNotePath,
+        obsidianConversationFolder: query.obsidianConversationFolder,
       },
     });
 
@@ -213,7 +214,7 @@ export class HarnessController {
   async getModels(
     @Headers('if-none-match') ifNoneMatch: string | undefined,
     @Res() res: FastifyReply,
-  ) {
+  ): Promise<FastifyReply> {
     const models = await this.ollamaApiService.getModels();
     const payload = {
       ...models,

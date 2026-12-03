@@ -137,7 +137,7 @@ export default {
     'Chat model for the partition consolidation sweep (env baseline MEMORY_CONSOLIDATE_MODEL)',
   memoryClassifyModel: 'Classify model',
   memoryClassifyModelDesc:
-    'Chat model for the encyclopedia classification job (env baseline ENCYCLOPEDIA_CLASSIFY_MODEL)',
+    'Chat model for the encyclopedia classification job (env baseline MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL)',
   memoryReflectModel: 'Reflect model',
   memoryReflectModelDesc:
     'Chat model for the reflection friction verdicts (env baseline MEMORY_REFLECT_MODEL)',

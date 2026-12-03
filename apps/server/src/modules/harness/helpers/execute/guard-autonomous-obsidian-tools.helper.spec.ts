@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { guardAutonomousObsidianTools } from './guard-autonomous-obsidian-tools.helper.js';
 
 describe('guardAutonomousObsidianTools', () => {
-  it('confines autonomous creates to the configured root', async () => {
+  it('confines autonomous creates to the configured root or established conversation folder', async () => {
     const execute = vi.fn().mockResolvedValue({ created: true });
     const tools = guardAutonomousObsidianTools(
       { obsidianCreateNote: { execute } } as never,
@@ -11,6 +11,7 @@ describe('guardAutonomousObsidianTools', () => {
         autoSave: true,
         intentTools: [],
         defaultFolder: 'tripleF',
+        conversationFolder: 'Elsewhere/Design - conversation-123',
       },
     );
     const create = tools.obsidianCreateNote.execute!;
@@ -21,9 +22,14 @@ describe('guardAutonomousObsidianTools', () => {
     expect(execute).not.toHaveBeenCalled();
     await create({ folder: 'tripleF/Design' }, {} as never);
     expect(execute).toHaveBeenCalledOnce();
+    await create(
+      { folder: 'Elsewhere/Design - conversation-123/Combat' },
+      {} as never,
+    );
+    expect(execute).toHaveBeenCalledTimes(2);
   });
 
-  it('allows autonomous updates only in root or at the bound working note', async () => {
+  it('allows autonomous updates in the configured root, conversation folder, or bound working note', async () => {
     const execute = vi.fn().mockResolvedValue({ updated: true });
     const tools = guardAutonomousObsidianTools(
       { obsidianUpdateNote: { execute } } as never,
@@ -31,6 +37,7 @@ describe('guardAutonomousObsidianTools', () => {
         autoSave: true,
         intentTools: [],
         workingNotePath: 'Elsewhere/Working.md',
+        conversationFolder: 'Archive/Design - conversation-123',
         defaultFolder: 'tripleF',
       },
     );
@@ -43,6 +50,11 @@ describe('guardAutonomousObsidianTools', () => {
     });
     await update({ path: 'Elsewhere/Working.md' }, {} as never);
     expect(execute).toHaveBeenCalledOnce();
+    await update(
+      { path: 'Archive/Design - conversation-123/Combat/Weapons.md' },
+      {} as never,
+    );
+    expect(execute).toHaveBeenCalledTimes(2);
   });
 
   it('does not restrict an explicitly requested destination', async () => {

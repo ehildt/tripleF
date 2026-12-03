@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { deterministicPointId } from '../../qdrant/helpers/deterministic-point-id.helper.js';
-import type { QdrantConfig } from '../../qdrant/models/qdrant-config.model.js';
+import { deterministicPointId } from '../../vector-database/helpers/deterministic-point-id.helper.js';
+import type { VectorDatabaseConfig } from '../../vector-database/models/vector-database-config.model.js';
 
 import { MemoryCognitionService } from './memory-cognition.service.js';
 
@@ -23,7 +23,7 @@ function makeService(enabled = true) {
     embeddingService as never,
     memoryRepository as never,
     profileRepository as never,
-    { enabled } as QdrantConfig,
+    { enabled } as VectorDatabaseConfig,
   );
   return { service, embeddingService, memoryRepository, profileRepository };
 }

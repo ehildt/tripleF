@@ -8,12 +8,12 @@ import { MemoryFrictionRepository } from '../../../../persistence/services/memor
 import type { MemoryFrictionLane } from '../../../../persistence/services/memory-friction.repository.types.js';
 import { MemoryTaxonomyRepository } from '../../../../persistence/services/memory-taxonomy.repository.js';
 import type { MemoryTaxonomyMaintenanceField } from '../../../../persistence/services/memory-taxonomy.repository.types.js';
-import { CONVICTION_TAG } from '../../../../qdrant/constants/conviction.constant.js';
-import type { MemoryReflectJobData } from '../../../../qdrant/models/memory.model.js';
-import { EncyclopediaRepository } from '../../../../qdrant/services/encyclopedia.repository.js';
-import { MemoryRepository } from '../../../../qdrant/services/memory.repository.js';
-import { MemoryEnqueueService } from '../../../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../../../qdrant/services/memory-overrides.service.js';
+import { CONVICTION_TAG } from '../../../../vector-database/constants/conviction.constant.js';
+import type { MemoryReflectJobData } from '../../../../vector-database/models/memory.model.js';
+import { EncyclopediaRepository } from '../../../../vector-database/services/encyclopedia.repository.js';
+import { MemoryRepository } from '../../../../vector-database/services/memory.repository.js';
+import { MemoryEnqueueService } from '../../../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../../../vector-database/services/memory-overrides.service.js';
 import { FrictionAdjudicatorService } from '../../friction-adjudicator.service.js';
 
 /** Hard cap on points screened per run (mirrors the consolidate sweep). */

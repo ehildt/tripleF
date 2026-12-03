@@ -28,6 +28,17 @@ describe('Obsidian tool schemas', () => {
     expect(obsidianCreateNoteSchema.parse({ title: 'New topic', content: '' }).content).toBe('');
   });
 
+  it('marks only the initial conversation root note for folder adoption', () => {
+    const input = obsidianCreateNoteSchema.parse({
+      title: 'Space Roguelike Overview',
+      content: '## Core loop',
+      folder: 'tripleF/Space Roguelike - conversation-123',
+      conversationRoot: true,
+    });
+    expect(input.conversationRoot).toBe(true);
+    expect(obsidianCreateNoteSchema.parse({ title: 'Weapons', content: '' }).conversationRoot).toBeUndefined();
+  });
+
   it('requires heading content except for delete', () => {
     const input = {
       mode: 'patchHeading',

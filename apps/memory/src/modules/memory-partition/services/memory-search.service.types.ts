@@ -2,7 +2,7 @@ import type { MemoryClusterRecord } from '../../persistence/services/memory-clus
 import type {
   MemoryPoint,
   MemoryScopeFilters,
-} from '../../qdrant/models/memory.model.js';
+} from '../../vector-database/models/memory.model.js';
 
 /** One partition search probe — the lane's lane-scoped filters plus ranking knobs. */
 export interface SearchInput extends MemoryScopeFilters {

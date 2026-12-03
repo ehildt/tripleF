@@ -8,6 +8,7 @@ import { MemoryEncyclopediaService } from './services/memory-encyclopedia.servic
 import { MemoryEnqueueService } from './services/memory-enqueue.service.js';
 import { MemoryHealthIndicator } from './services/memory-health-indicator.service.js';
 import { MemoryHttpTransportService } from './services/memory-http-transport.service.js';
+import { MemoryOllamaOverridesService } from './services/memory-ollama-overrides.service.js';
 import { MemoryOverridesService } from './services/memory-overrides.service.js';
 import { MemoryPartitionRecordsService } from './services/memory-partition-records.service.js';
 import { MemoryStatusService } from './services/memory-status.service.js';
@@ -34,6 +35,7 @@ export class MemoryClientModule {
       MemoryCognitionService,
       MemoryEncyclopediaService,
       MemoryStatusService,
+      MemoryOllamaOverridesService,
       MemoryOverridesService,
     ],
     // TerminusModule is not global — the health indicator resolves
@@ -54,6 +56,7 @@ export class MemoryClientModule {
       MemoryCognitionService,
       MemoryEncyclopediaService,
       MemoryStatusService,
+      MemoryOllamaOverridesService,
       MemoryOverridesService,
     ],
   };

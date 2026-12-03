@@ -9,7 +9,7 @@ import { toObsidianErrorResult } from './to-obsidian-error-result.helper.js';
 export function createObsidianSearchNotesTool(deps: ToolDependencies): Tool {
   return tool({
     description:
-      'Search the connected Obsidian vault for Markdown notes. Returns bounded paths, scores, and snippets; read a selected note for its full current content.',
+      'Search the connected Obsidian vault for Markdown notes before creating or updating. Returns bounded paths, scores, and snippets; read a selected note for its full current content. Before every create, search by title and topic and reuse an unambiguous match for the same artifact instead of creating a duplicate.',
     inputSchema: obsidianSearchNotesSchema,
     execute: async (input: ObsidianSearchNotesInput, options) => {
       try {

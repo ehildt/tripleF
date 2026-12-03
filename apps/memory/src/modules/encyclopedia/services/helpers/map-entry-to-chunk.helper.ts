@@ -1,4 +1,4 @@
-import { deterministicPointId } from '../../../qdrant/helpers/deterministic-point-id.helper.js';
+import { deterministicPointId } from '../../../vector-database/helpers/deterministic-point-id.helper.js';
 
 /** Assemble one encyclopedia snippet point from a search result. */
 export function mapEntryToChunk(

@@ -12,6 +12,7 @@ export default defineConfig({
     },
   },
   test: {
+    fsModuleCachePath: 'node_modules/.vitest-cache',
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
