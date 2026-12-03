@@ -12,6 +12,8 @@ import { computed } from 'vue';
 import IconButton from '@/components/shared/ui/icon-button/IconButton.vue';
 import Marquee from '@/components/shared/ui/marquee/Marquee.vue';
 
+import { toReadablePlaylistTitle } from '../helpers/to-readable-playlist-title.helper';
+import { truncatePlaylistTitle } from './helpers/truncate-playlist-title.helper';
 import type { PlaylistItemProps } from './PlaylistItem.types';
 
 const props = defineProps<PlaylistItemProps>();
@@ -26,6 +28,10 @@ const metaLine = computed(() =>
     .filter(Boolean)
     .join(' · '),
 );
+const readableTitle = computed(() =>
+  toReadablePlaylistTitle(props.item.title ?? ''),
+);
+const marqueeTitle = computed(() => truncatePlaylistTitle(readableTitle.value));
 </script>
 
 <template>
@@ -34,7 +40,7 @@ const metaLine = computed(() =>
     :class="{ 'playlist-item--active': isActive }"
     role="button"
     tabindex="0"
-    :aria-label="$t('common.playItem', { title: item.title || 'video' })"
+    :aria-label="$t('common.playItem', { title: readableTitle || 'video' })"
     @click="emit('play')"
     @keydown.enter="emit('play')"
   >
@@ -44,9 +50,9 @@ const metaLine = computed(() =>
       <Marquee
         v-if="isActive"
         class="playlist-item__marquee"
-        :text="item.title"
+        :text="marqueeTitle"
       />
-      <span v-else class="playlist-item__title">{{ item.title }}</span>
+      <span v-else class="playlist-item__title">{{ readableTitle }}</span>
       <span v-if="metaLine" class="playlist-item__meta">{{ metaLine }}</span>
     </div>
     <IconButton
@@ -55,7 +61,7 @@ const metaLine = computed(() =>
       :title="$t('common.removeFromPlaylist')"
       :aria-label="
         $t('common.removeFromPlaylistItem', {
-          title: item.title || 'video',
+          title: readableTitle || 'video',
         })
       "
       @click.stop="emit('remove')"

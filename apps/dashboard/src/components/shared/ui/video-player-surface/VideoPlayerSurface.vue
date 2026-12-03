@@ -12,7 +12,9 @@ import type {
   VideoPlayerSurfaceProps,
 } from './VideoPlayerSurface.types';
 
-const props = defineProps<VideoPlayerSurfaceProps>();
+const props = withDefaults(defineProps<VideoPlayerSurfaceProps>(), {
+  areProviderControlsEnabled: false,
+});
 
 const emit = defineEmits<VideoPlayerSurfaceEmits>();
 
@@ -30,16 +32,26 @@ function setPlayerElement(el: unknown): void {
     :key="playerKey"
     :ref="setPlayerElement"
     :src="videoUrl"
-    controls
+    :controls="areProviderControlsEnabled"
+    :tabindex="areProviderControlsEnabled ? 0 : -1"
+    draggable="false"
     autoplay
     class="video-player-surface__player"
+    :class="{
+      'video-player-surface__player--interactive': areProviderControlsEnabled,
+    }"
   />
   <iframe
     v-if="!isDirectVideo && !isUnembeddable"
     :key="playerKey"
     :ref="setPlayerElement"
     :src="embedSrc"
+    :tabindex="areProviderControlsEnabled ? 0 : -1"
+    draggable="false"
     class="video-player-surface__player"
+    :class="{
+      'video-player-surface__player--interactive': areProviderControlsEnabled,
+    }"
     frameborder="0"
     allowfullscreen
     allow="
@@ -69,6 +81,11 @@ function setPlayerElement(el: unknown): void {
   width: 100%;
   height: 100%;
   border: none;
+  pointer-events: none;
+}
+
+.video-player-surface__player--interactive {
+  pointer-events: auto;
 }
 
 .video-player-surface__fallback {

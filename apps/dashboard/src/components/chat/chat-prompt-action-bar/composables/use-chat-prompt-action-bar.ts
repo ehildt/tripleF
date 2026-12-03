@@ -262,14 +262,6 @@ export function useChatPromptActionBar(): ChatPromptActionBarSurface {
   const obsidianTitle = computed(() => {
     switch (obsidianState.value) {
       case 'grey':
-        return t(
-          obsidianConfig.value?.enabled
-            ? 'common.obsidianIncomplete'
-            : 'common.obsidianDisabled',
-        );
-      case 'red':
-        return t('common.obsidianRetry');
-      case 'yellow':
         return t('common.obsidianEnableAutonomy');
       case 'green':
         return t('common.obsidianDisableAutonomy');
@@ -279,12 +271,7 @@ export function useChatPromptActionBar(): ChatPromptActionBarSurface {
   });
 
   async function activateObsidian(): Promise<void> {
-    if (obsidianState.value === 'red') {
-      await refreshObsidian(true);
-      return;
-    }
-
-    if (obsidianState.value !== 'yellow' && obsidianState.value !== 'green')
+    if (obsidianState.value !== 'grey' && obsidianState.value !== 'green')
       return;
 
     const targetConversation =
@@ -292,7 +279,7 @@ export function useChatPromptActionBar(): ChatPromptActionBarSurface {
 
     try {
       await conversationConfiguration.patchConversation(targetConversation.id, {
-        obsidianAutoSave: obsidianState.value === 'yellow',
+        obsidianAutoSave: obsidianState.value === 'grey',
       });
     } catch {
       toast.error(t('toast.failedUpdateObsidian'));

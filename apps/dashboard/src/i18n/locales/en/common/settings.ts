@@ -124,15 +124,8 @@ export default {
   integrationObsidianDesc:
     'Curated Markdown notes through your authenticated Obsidian Local REST API',
   enableObsidian: 'Enable Obsidian',
-  obsidianDisabled:
-    'Obsidian is configured but disabled. Open Settings → Integrations to enable it.',
-  obsidianIncomplete:
-    'Obsidian needs a reachable base URL and API key in Settings → Integrations.',
-  obsidianRetry: 'Obsidian is unavailable. Click to retry the connection.',
-  obsidianEnableAutonomy:
-    'Obsidian is connected. Click to allow autonomous curation for this conversation.',
-  obsidianDisableAutonomy:
-    'Autonomous Obsidian curation is on for this conversation. Click to use explicit requests only.',
+  obsidianEnableAutonomy: 'Enable Obsidian auto-curation',
+  obsidianDisableAutonomy: 'Disable Obsidian auto-curation',
   obsidianTestConnection: 'Test Obsidian connection',
   resetObsidianToDefaults: 'Reset Obsidian to defaults',
   obsidianBaseUrl: 'Obsidian base URL',
@@ -243,9 +236,6 @@ export default {
   rememberPositionDesc: 'Keep its position after a reload',
   autodock: 'Auto-dock',
   autodockDesc: 'Dock when its video scrolls back into view',
-  alwaysShowBar: 'Always show the bar',
-  alwaysShowBarDesc:
-    'Keep the control bar visible instead of showing it on hover',
   toastPositionDesc: 'Where the toast stack first appears',
   autoHide: 'Auto-hide',
   autoHideDesc: 'Hide each toast automatically after this many seconds',

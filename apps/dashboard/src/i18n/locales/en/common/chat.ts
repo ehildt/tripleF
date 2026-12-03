@@ -26,6 +26,7 @@ export default {
   addToFiles: 'Add to files',
   removeFromFiles: 'Remove from files',
   watchOnSource: 'Watch on source ↗',
+  openSourceInNewTab: 'Open source in new tab',
   newsList: 'News',
   noModelsAvailable: 'No models available',
   noModelsFound: 'No models found',

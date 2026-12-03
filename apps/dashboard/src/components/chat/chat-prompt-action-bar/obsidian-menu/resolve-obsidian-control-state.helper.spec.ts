@@ -23,7 +23,9 @@ function resolve(overrides: Partial<ResolveObsidianControlStateParams> = {}) {
 }
 
 describe('resolveObsidianControlState', () => {
-  it('hides an absent integration and greys disabled/incomplete ones', () => {
+  it('hides loading, absent, disabled, and incomplete integrations', () => {
+    expect(resolve({ loaded: false })).toBe('hidden');
+    expect(resolve({ config: null })).toBe('hidden');
     expect(
       resolve({
         config: {
@@ -34,18 +36,22 @@ describe('resolveObsidianControlState', () => {
         },
       }),
     ).toBe('hidden');
-    expect(resolve({ config: { ...ready, enabled: false } })).toBe('grey');
-    expect(resolve({ config: { ...ready, apiKey: undefined } })).toBe('grey');
+    expect(resolve({ config: { ...ready, enabled: false } })).toBe('hidden');
+    expect(resolve({ config: { ...ready, apiKey: undefined } })).toBe('hidden');
   });
 
-  it('uses yellow/green for permission and red for health without erasing it', () => {
-    expect(resolve()).toBe('yellow');
-    expect(resolve({ autoSave: true })).toBe('green');
+  it('hides missing and unhealthy status without erasing the saved preference', () => {
+    expect(resolve({ status: null })).toBe('hidden');
     expect(
       resolve({
         autoSave: true,
         status: { ...status, state: 'unreachable' },
       }),
-    ).toBe('red');
+    ).toBe('hidden');
+  });
+
+  it('uses grey for explicit requests and green for autonomous curation', () => {
+    expect(resolve()).toBe('grey');
+    expect(resolve({ autoSave: true })).toBe('green');
   });
 });

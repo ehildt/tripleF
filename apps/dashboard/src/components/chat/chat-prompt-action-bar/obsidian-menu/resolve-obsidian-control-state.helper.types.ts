@@ -4,8 +4,7 @@ import type {
 } from '@/api/obsidian.api.types';
 
 /** Visual and interaction state exposed by the Obsidian menu control. */
-export type ObsidianControlState =
-  'hidden' | 'grey' | 'red' | 'yellow' | 'green';
+export type ObsidianControlState = 'hidden' | 'grey' | 'green';
 
 /** Inputs used to resolve Obsidian menu visibility, health, and permission. */
 export interface ResolveObsidianControlStateParams {

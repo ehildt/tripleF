@@ -11,13 +11,11 @@ import {
   DEFAULT_POPOUT_ENABLED,
   DEFAULT_POPOUT_HIDE_ON_PLAYLIST,
   DEFAULT_POPOUT_REMEMBER_POSITION,
-  DEFAULT_POPOUT_SHOW_BAR_ALWAYS,
   POPOUT_ANCHOR_STORAGE_KEY,
   POPOUT_AUTO_DOCK_STORAGE_KEY,
   POPOUT_ENABLED_STORAGE_KEY,
   POPOUT_HIDE_ON_PLAYLIST_STORAGE_KEY,
   POPOUT_REMEMBER_POSITION_STORAGE_KEY,
-  POPOUT_SHOW_BAR_ALWAYS_STORAGE_KEY,
 } from './popout-settings.constant';
 import type { PopoutAnchor } from './popout-settings.types';
 
@@ -55,16 +53,13 @@ export const usePopoutSettingsStore = defineStore('popoutSettings', () => {
     loadBooleanSetting(POPOUT_AUTO_DOCK_STORAGE_KEY, DEFAULT_POPOUT_AUTO_DOCK),
   );
 
-  const popoutShowBarAlways = ref<boolean>(
-    loadBooleanSetting(
-      POPOUT_SHOW_BAR_ALWAYS_STORAGE_KEY,
-      DEFAULT_POPOUT_SHOW_BAR_ALWAYS,
-    ),
-  );
-
   function setPopoutEnabled(enabled: boolean): void {
     popoutEnabled.value = enabled;
     saveBooleanSetting(POPOUT_ENABLED_STORAGE_KEY, enabled);
+  }
+
+  function togglePopoutEnabled(): void {
+    setPopoutEnabled(!popoutEnabled.value);
   }
 
   function setPopoutAnchor(anchor: PopoutAnchor): void {
@@ -91,9 +86,8 @@ export const usePopoutSettingsStore = defineStore('popoutSettings', () => {
     saveBooleanSetting(POPOUT_AUTO_DOCK_STORAGE_KEY, enabled);
   }
 
-  function setPopoutShowBarAlways(enabled: boolean): void {
-    popoutShowBarAlways.value = enabled;
-    saveBooleanSetting(POPOUT_SHOW_BAR_ALWAYS_STORAGE_KEY, enabled);
+  function togglePopoutAutoDock(): void {
+    setPopoutAutoDock(!popoutAutoDock.value);
   }
 
   function resetPopoutSettings(): void {
@@ -102,22 +96,21 @@ export const usePopoutSettingsStore = defineStore('popoutSettings', () => {
     setPopoutRememberPosition(DEFAULT_POPOUT_REMEMBER_POSITION);
     setPopoutHideOnPlaylist(DEFAULT_POPOUT_HIDE_ON_PLAYLIST);
     setPopoutAutoDock(DEFAULT_POPOUT_AUTO_DOCK);
-    setPopoutShowBarAlways(DEFAULT_POPOUT_SHOW_BAR_ALWAYS);
   }
 
   return {
     popoutEnabled,
+    togglePopoutEnabled,
     popoutAnchor,
     popoutRememberPosition,
     popoutHideOnPlaylist,
     popoutAutoDock,
-    popoutShowBarAlways,
+    togglePopoutAutoDock,
     setPopoutEnabled,
     setPopoutAnchor,
     setPopoutRememberPosition,
     setPopoutHideOnPlaylist,
     setPopoutAutoDock,
-    setPopoutShowBarAlways,
     resetPopoutSettings,
   };
 });

@@ -16,10 +16,9 @@ const emit = defineEmits<{ activate: [] }>();
       type="button"
       class="obsidian-menu"
       :class="`obsidian-menu--${props.state}`"
-      :disabled="props.state === 'grey'"
       :aria-label="title"
       :aria-pressed="
-        props.state === 'yellow' || props.state === 'green'
+        props.state === 'grey' || props.state === 'green'
           ? props.state === 'green'
           : undefined
       "
@@ -55,15 +54,6 @@ const emit = defineEmits<{ activate: [] }>();
 
 .obsidian-menu--grey {
   color: var(--color-fg-muted);
-  cursor: not-allowed;
-}
-
-.obsidian-menu--red {
-  color: var(--color-status-error);
-}
-
-.obsidian-menu--yellow {
-  color: var(--color-status-warning);
 }
 
 .obsidian-menu--green {

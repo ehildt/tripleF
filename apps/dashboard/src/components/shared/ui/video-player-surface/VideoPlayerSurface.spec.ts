@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import VideoPlayerSurface from './VideoPlayerSurface.vue';
 
 describe('VideoPlayerSurface', () => {
-  it('renders a native video tag for direct video URLs', () => {
+  it('renders a native video tag and toggles interaction without remounting', async () => {
     const wrapper = mount(VideoPlayerSurface, {
       props: {
         videoUrl: 'https://example.com/video.mp4',
@@ -13,13 +13,27 @@ describe('VideoPlayerSurface', () => {
         isUnembeddable: false,
       },
     });
-    expect(wrapper.find('video').exists()).toBe(true);
-    expect(wrapper.find('video').attributes('src')).toBe(
-      'https://example.com/video.mp4',
+    const video = wrapper.find('video');
+    expect(video.exists()).toBe(true);
+    expect(video.attributes('src')).toBe('https://example.com/video.mp4');
+    expect(video.attributes('autoplay')).toBe('');
+    expect(video.attributes('controls')).toBeUndefined();
+    expect(video.attributes('tabindex')).toBe('-1');
+    expect(video.classes()).not.toContain(
+      'video-player-surface__player--interactive',
     );
+
+    const element = video.element;
+    await wrapper.setProps({ areProviderControlsEnabled: true });
+    expect(video.attributes('controls')).toBe('');
+    expect(video.attributes('tabindex')).toBe('0');
+    expect(video.classes()).toContain(
+      'video-player-surface__player--interactive',
+    );
+    expect(video.element).toBe(element);
   });
 
-  it('renders an iframe for embedded providers', () => {
+  it('renders an iframe and toggles interaction without changing its source', async () => {
     const wrapper = mount(VideoPlayerSurface, {
       props: {
         videoUrl: 'https://example.com/video',
@@ -28,10 +42,22 @@ describe('VideoPlayerSurface', () => {
         isUnembeddable: false,
       },
     });
-    expect(wrapper.find('iframe').exists()).toBe(true);
-    expect(wrapper.find('iframe').attributes('src')).toBe(
-      'https://example.com/embed/video',
+    const iframe = wrapper.find('iframe');
+    expect(iframe.exists()).toBe(true);
+    expect(iframe.attributes('src')).toBe('https://example.com/embed/video');
+    expect(iframe.attributes('tabindex')).toBe('-1');
+    expect(iframe.classes()).not.toContain(
+      'video-player-surface__player--interactive',
     );
+
+    const element = iframe.element;
+    await wrapper.setProps({ areProviderControlsEnabled: true });
+    expect(iframe.attributes('src')).toBe('https://example.com/embed/video');
+    expect(iframe.attributes('tabindex')).toBe('0');
+    expect(iframe.classes()).toContain(
+      'video-player-surface__player--interactive',
+    );
+    expect(iframe.element).toBe(element);
   });
 
   it('renders a fallback link for unembeddable URLs', () => {

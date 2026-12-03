@@ -19,7 +19,6 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  Menu,
   PictureInPicture2,
   Pin,
   Power,
@@ -125,11 +124,7 @@ const POSITION_TOGGLES = computed<readonly SegmentedFieldCardToggle[]>(() => [
         :icon="Power"
         :label="$t('common.enableVideoPopout')"
         :active="popoutSettingsStore.popoutEnabled"
-        @click="
-          popoutSettingsStore.setPopoutEnabled(
-            !popoutSettingsStore.popoutEnabled,
-          )
-        "
+        @click="popoutSettingsStore.togglePopoutEnabled"
       />
     </MenuRow>
 
@@ -168,31 +163,14 @@ const POSITION_TOGGLES = computed<readonly SegmentedFieldCardToggle[]>(() => [
         :icon="ArrowDownToLine"
         :title="$t('common.behaviorSection')"
       />
-      <div class="video-popout-panel__grid">
+      <div class="video-popout-panel__grid video-popout-panel__grid--single">
         <NumberFieldCard
           :icon="ArrowDownToLine"
           :label="$t('common.autodock')"
           :description="$t('common.autodockDesc')"
           :checked="popoutSettingsStore.popoutAutoDock"
           :disabled="!popoutSettingsStore.popoutEnabled"
-          @toggle="
-            popoutSettingsStore.setPopoutAutoDock(
-              !popoutSettingsStore.popoutAutoDock,
-            )
-          "
-        />
-
-        <NumberFieldCard
-          :icon="Menu"
-          :label="$t('common.alwaysShowBar')"
-          :description="$t('common.alwaysShowBarDesc')"
-          :checked="popoutSettingsStore.popoutShowBarAlways"
-          :disabled="!popoutSettingsStore.popoutEnabled"
-          @toggle="
-            popoutSettingsStore.setPopoutShowBarAlways(
-              !popoutSettingsStore.popoutShowBarAlways,
-            )
-          "
+          @toggle="popoutSettingsStore.togglePopoutAutoDock"
         />
       </div>
     </div>
@@ -216,5 +194,9 @@ const POSITION_TOGGLES = computed<readonly SegmentedFieldCardToggle[]>(() => [
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--spacing-2);
+}
+
+.video-popout-panel__grid--single {
+  grid-template-columns: minmax(0, 1fr);
 }
 </style>

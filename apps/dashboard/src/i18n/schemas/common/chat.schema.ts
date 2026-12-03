@@ -26,6 +26,7 @@ export const commonChatSchema = z.object({
   addToFiles: z.string().optional(),
   removeFromFiles: z.string().optional(),
   watchOnSource: z.string().optional(),
+  openSourceInNewTab: z.string().optional(),
   newsList: z.string().optional(),
   noModelsAvailable: z.string().optional(),
   noModelsFound: z.string().optional(),

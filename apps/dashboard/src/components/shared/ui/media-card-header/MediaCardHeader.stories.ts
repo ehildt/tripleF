@@ -7,16 +7,16 @@ import PlaylistToggleButton from '@/components/shared/ui/playlist-toggle-button/
 import MediaCardHeader from './MediaCardHeader.vue';
 
 const meta = {
-  title: 'Chat/AssistantResponse/Shared/UI/MediaCardHeader',
+  title: 'Shared/UI/MediaCardHeader',
   component: MediaCardHeader,
   tags: ['autodocs'],
   parameters: {
     docs: {
       description: {
         component: `
-Header row of a media surface card: truncated title linking to its source,
-with an optional actions column (info/playlist toggles). The \`flush\`
-variant drops the padding for the carousel's glass caption bar.
+Header row of a media surface: a plain truncated title with a dedicated
+source-link action and an optional actions column (info/playlist toggles).
+The \`flush\` variant drops the padding for flush media overlays.
 `,
       },
     },

@@ -1,19 +1,15 @@
 <script setup lang="ts">
 import { useVideoGalleryTile } from '@/components/chat/shared/composables/use-video-gallery-tile';
 import FloatingVideoFigure from '@/components/chat/shared/ui/floating-video-figure/FloatingVideoFigure.vue';
+import MediaCaptionScrim from '@/components/shared/ui/media-caption-scrim/MediaCaptionScrim.vue';
+import MediaCardHeader from '@/components/shared/ui/media-card-header/MediaCardHeader.vue';
 import PlaylistToggleButton from '@/components/shared/ui/playlist-toggle-button/PlaylistToggleButton.vue';
+import Tooltip from '@/components/shared/ui/tooltip/Tooltip.vue';
 import { usePlaylistToggle } from '@/composables/use-playlist-toggle/use-playlist-toggle';
-import type { VideoGalleryItem } from '@/types/assistant-response-data.model';
 
-import MediaCaptionScrim from '../../media-caption-scrim/MediaCaptionScrim.vue';
-import MediaCardHeader from '../../media-card-header/MediaCardHeader.vue';
+import type { VideoCarouselItemProps } from './VideoCarouselItem.types';
 
-const props = defineProps<{
-  item: VideoGalleryItem;
-  /** Whether this slide is the centered one — only then does the floating
-   * player dock to it; side slides keep the video popped out. */
-  active?: boolean;
-}>();
+const props = defineProps<VideoCarouselItemProps>();
 
 const { posterUrl } = useVideoGalleryTile(() => props.item);
 const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
@@ -32,6 +28,8 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
         class="video-carousel-item__figure"
         :video-url="item.videoUrl"
         :title="item.title"
+        :caption="item.caption"
+        :description="item.description"
         :poster-url="posterUrl"
         :dockable="active"
       />
@@ -39,10 +37,16 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
         class="video-carousel-item__caption"
         :class="{ 'video-carousel-item__caption--no-caption': !item.caption }"
       >
-        <!-- Header row: the title linking to its source. Without a caption
-             line the add-to button joins the actions column here and the
+        <!-- Header row: the plain title and source-link action. Without a
+             caption line the add-to button joins the actions column here and the
              row pins to the bar's bottom edge via the modifier class. -->
-        <MediaCardHeader :title="item.title" :url="item.videoUrl" flush>
+        <MediaCardHeader
+          :title="item.title"
+          :url="item.videoUrl"
+          tooltip
+          flush
+          markdown
+        >
           <template #actions>
             <PlaylistToggleButton
               v-if="!item.caption"
@@ -54,7 +58,9 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
         <!-- Caption line with the add-to button on its right; the row only
              renders when the slide carries a caption. -->
         <div v-if="item.caption" class="video-carousel-item__caption-row">
-          <p class="video-carousel-item__caption-text">{{ item.caption }}</p>
+          <Tooltip :text="item.caption" max-width="280px" only-when-overflow>
+            <p class="video-carousel-item__caption-text">{{ item.caption }}</p>
+          </Tooltip>
           <PlaylistToggleButton
             :active="isInPlaylist"
             @toggle="togglePlaylistVideo"
@@ -124,7 +130,7 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
   aspect-ratio: auto;
 }
 
-.video-carousel-item__media :deep(.floating-video-figure__poster-image),
+.video-carousel-item__media :deep(.floating-video-poster__image),
 .video-carousel-item__media :deep(.floating-video-figure__placeholder-image) {
   object-fit: cover;
 }
@@ -148,7 +154,7 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
 .video-carousel-item__caption-row {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: var(--spacing-4);
   min-width: 0;
 }
 
@@ -170,19 +176,19 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(
    presentation never carries these slide classes, so its posters stay
    clickable. */
 
-.video-carousel-item :deep(.floating-video-figure__poster-play) {
+.video-carousel-item :deep(.floating-video-poster__play) {
   display: none;
 }
 
-.video-carousel-item--active :deep(.floating-video-figure__poster-play) {
+.video-carousel-item--active :deep(.floating-video-poster__play) {
   display: grid;
 }
 
-.video-carousel-item :deep(.floating-video-figure) {
+.video-carousel-item .video-carousel-item__figure {
   pointer-events: none;
 }
 
-.video-carousel-item--active :deep(.floating-video-figure) {
+.video-carousel-item--active .video-carousel-item__figure {
   pointer-events: auto;
 }
 </style>
