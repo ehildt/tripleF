@@ -12,7 +12,7 @@ import { MemoryHealthIndicator as MemoryAppHealthIndicator } from '../../memory-
 import { ObjectStorageHealthIndicator } from '../../object-storage/services/object-storage-health-indicator.service.js';
 import { OllamaOverridesService } from '../../ollama/services/ollama-overrides.service.js';
 
-import { PostgresHealthIndicator } from './postgres-health-indicator.service.js';
+import { DatabaseHealthIndicator } from './database-health-indicator.service.js';
 
 @Injectable()
 export class HealthService {
@@ -23,7 +23,7 @@ export class HealthService {
     private readonly disk: DiskHealthIndicator,
     private readonly ocfg: OllamaOverridesService,
     private readonly acfg: AppConfigService,
-    private readonly pgIndicator: PostgresHealthIndicator,
+    private readonly databaseIndicator: DatabaseHealthIndicator,
     private readonly objectStorageIndicator: ObjectStorageHealthIndicator,
     private readonly memoryIndicator: MemoryAppHealthIndicator,
   ) {}
@@ -45,7 +45,7 @@ export class HealthService {
       () =>
         this.memory.checkRSS('memory_rss', this.acfg.config.health!.memoryRSS!),
       () => this.http.pingCheck('ollama', this.buildOllamaPingUrl()),
-      () => this.pgIndicator.check('postgres'),
+      () => this.databaseIndicator.check('postgres'),
       () => this.objectStorageIndicator.check('object_storage'),
       () => this.memoryIndicator.check('memory'),
     ]);

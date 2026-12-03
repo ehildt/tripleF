@@ -32,6 +32,8 @@ export function buildObsidianCurationMessages(
         autonomous: params.autoSave,
         workingNotePath: params.workingNotePath,
         defaultFolder: params.defaultFolder,
+        conversationId: params.conversationId,
+        conversationFolder: params.conversationFolder,
       }),
     },
     ...history.messages,

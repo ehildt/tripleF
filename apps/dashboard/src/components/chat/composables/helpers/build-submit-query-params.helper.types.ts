@@ -25,6 +25,8 @@ export interface BuildSubmitQueryParamsOptions {
   obsidianAutoSave?: boolean;
   /** Explicit working-note binding, if any. */
   obsidianWorkingNotePath?: string;
+  /** Previously confirmed conversation root folder, if any. */
+  obsidianConversationFolder?: string;
   /** Whether the request carries newly uploaded images. */
   hasNewImages: boolean;
   /** Conversation metadata (images/documents/merge) carried with the request. */

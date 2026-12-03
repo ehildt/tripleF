@@ -1,6 +1,6 @@
 import type { EncyclopediaSearchHit } from '@triplef/agent/schemas';
 
-import type { EncyclopediaChunkHit } from '../../../qdrant/models/encyclopedia-chunk.model.js';
+import type { EncyclopediaChunkHit } from '../../../vector-database/models/encyclopedia-chunk.model.js';
 
 /**
  * Project a stored chunk hit into the agentic search wire shape — the lean

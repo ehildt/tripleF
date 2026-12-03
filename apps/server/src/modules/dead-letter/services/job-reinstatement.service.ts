@@ -5,7 +5,7 @@ import { Queue } from 'bullmq';
 import {
   HARNESS_QUEUE,
   VECTORIZE_QUEUE,
-} from '../../bullmq/constants/bullmq.constants.js';
+} from '../../queue/constants/queue.constants.js';
 
 import type { ReinstateOptions } from './job-reinstatement.service.types.js';
 import { DeadLetterRepository } from './repository.service.js';

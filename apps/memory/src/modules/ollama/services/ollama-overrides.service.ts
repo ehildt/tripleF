@@ -13,6 +13,7 @@ import {
 
 import type {
   OllamaConnectionConfig,
+  OllamaConnectionSettings,
   OllamaOverridesPatch,
 } from './ollama-overrides.service.types.js';
 
@@ -71,8 +72,12 @@ export class OllamaOverridesService implements OnModuleInit {
     const values = row?.values;
     if (!values || typeof values !== 'object') return;
     const record = values as Record<string, unknown>;
-    const { apiKey, ...rest } = record;
+    const { apiKey, warmUpModels, ...rest } = record;
     this.overrides = { ...(rest as OllamaOverridesPatch) };
+    if (typeof warmUpModels === 'boolean') {
+      this.overrides.warmUpModels = warmUpModels;
+    }
+    if (apiKey === null) this.overrides.apiKey = null;
     if (typeof apiKey === 'string' && apiKey) {
       const decrypted = this.cipher.decrypt(apiKey);
       if (decrypted) this.overrides.apiKey = decrypted;
@@ -125,7 +130,10 @@ export class OllamaOverridesService implements OnModuleInit {
         this.overrides.host ??
         this.ollamaCfg.config.host ??
         'http://127.0.0.1:11434/api',
-      apiKey: this.overrides.apiKey ?? this.ollamaCfg.config.apiKey,
+      apiKey:
+        this.overrides.apiKey === null
+          ? undefined
+          : (this.overrides.apiKey ?? this.ollamaCfg.config.apiKey),
     };
   }
 
@@ -133,9 +141,19 @@ export class OllamaOverridesService implements OnModuleInit {
    * The effective connection with the API key masked (****************).
    * This is the only connection form that may leave the memory app.
    */
-  getMaskedConfig(): OllamaConnectionConfig {
+  getMaskedConfig(): OllamaConnectionSettings {
     const config = this.getConfig();
-    return { host: config.host, apiKey: maskApiKey(config.apiKey) };
+    return {
+      host: config.host,
+      apiKey: maskApiKey(config.apiKey),
+      warmUpModels: this.overrides.warmUpModels ?? false,
+    };
+  }
+
+  /** Current Memory-owned model warm-up preference. */
+  getWarmUpModels(): boolean {
+    this.scheduleLazyRestore();
+    return this.overrides.warmUpModels ?? false;
   }
 
   updateConfig(patch: OllamaOverridesPatch): void {
@@ -144,6 +162,9 @@ export class OllamaOverridesService implements OnModuleInit {
     const host = patch.host?.trim();
     if (host) this.overrides.host = host.replace(/\/+$/, '');
     if (patch.apiKey !== undefined) this.updateApiKeyOverride(patch.apiKey);
+    if (patch.warmUpModels !== undefined) {
+      this.overrides.warmUpModels = patch.warmUpModels;
+    }
     this.persistOverrides();
   }
 
@@ -151,7 +172,7 @@ export class OllamaOverridesService implements OnModuleInit {
    * Drop all overrides — the effective connection falls back to the
    * pristine env defaults (including the env API key).
    */
-  resetConfig(): OllamaConnectionConfig {
+  resetConfig(): OllamaConnectionSettings {
     this.restored = true;
     this.overrides = {};
     void this.repository.deleteByProvider(OLLAMA_PROVIDER_KEY);
@@ -169,6 +190,7 @@ export class OllamaOverridesService implements OnModuleInit {
     }
     const { apiKey, ...rest } = this.overrides;
     const values: Record<string, unknown> = { ...rest };
+    if (apiKey === null) values.apiKey = null;
     if (apiKey) {
       const encrypted = this.cipher.encrypt(apiKey);
       if (encrypted) values.apiKey = encrypted;
@@ -187,11 +209,16 @@ export class OllamaOverridesService implements OnModuleInit {
   }
 
   /**
-   * API key patch rules: a masked-looking value is ignored (it is the
-   * display form, not a key); an empty value clears the override so the
-   * env key applies again; anything else becomes the new override.
+   * API key patch rules: a masked-looking value is ignored (it is the display
+   * form, not a key); null explicitly disables authentication; an empty value
+   * clears the override so the env key applies again; anything else becomes
+   * the new override.
    */
   private updateApiKeyOverride(value: unknown): void {
+    if (value === null) {
+      this.overrides.apiKey = null;
+      return;
+    }
     if (isMaskedApiKey(value)) return;
     if (typeof value === 'string' && value.trim() === '') {
       delete this.overrides.apiKey;

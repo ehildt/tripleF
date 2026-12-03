@@ -12,7 +12,7 @@ import {
   Min,
 } from 'class-validator';
 
-import type { MemoryRole } from '../../qdrant/models/memory.model.js';
+import type { MemoryRole } from '../../vector-database/models/memory.model.js';
 
 /**
  * Everything except the query text is optional and only tightens the search:

@@ -13,6 +13,10 @@ export interface BuildObsidianCurationMessagesParams {
   autoSave: boolean;
   /** Vault-relative working note explicitly adopted by the conversation. */
   workingNotePath?: string;
-  /** Default vault folder used for newly created notes. */
+  /** Default integration root beneath which new conversation folders are created. */
   defaultFolder: string;
+  /** Exact identifier suffixed to the first conversation root folder. */
+  conversationId?: string;
+  /** Previously confirmed conversation folder, if one has been established. */
+  conversationFolder?: string;
 }

@@ -11,9 +11,9 @@ import { MemoryReflectResponseDto } from '../../memory-partition/dtos/memory-ref
 import {
   ApePostCognitionReflect,
   ApeTagsCognitionMaintenance,
-} from '../../qdrant/decorators/openapi/swagger.js';
-import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+} from '../../vector-database/decorators/openapi/swagger.js';
+import { MemoryEnqueueService } from '../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { MemoryCognitionReflectBodyDto } from '../dtos/memory-cognition-reflect-body.dto.js';
 
 /**

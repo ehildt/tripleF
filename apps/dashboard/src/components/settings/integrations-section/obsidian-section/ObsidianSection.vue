@@ -3,7 +3,6 @@ import {
   Folder,
   KeyRound,
   PlugZap,
-  Power,
   RotateCcw,
   Server,
   Timer,
@@ -18,11 +17,6 @@ import TextFieldCard from '@/components/shared/ui/text-field-card/TextFieldCard.
 
 import { useApiKeyForm } from '../../composables/use-api-key-form';
 import { useObsidianSection } from './composables/use-obsidian-section';
-import {
-  OBSIDIAN_WINDOWS_CONNECTIVITY_COMMANDS,
-  OBSIDIAN_WINDOWS_DISCOVERY_COMMANDS,
-  OBSIDIAN_WINDOWS_TLS_COMMAND,
-} from './obsidian-powershell.constant';
 import type {
   ObsidianSectionEmits,
   ObsidianSectionProps,
@@ -50,73 +44,14 @@ const {
 
 <template>
   <div class="obsidian-section">
-    <details class="obsidian-section__setup">
-      <summary class="obsidian-section__setup-summary">
-        {{ $t('common.obsidianSetupToggle') }}
-      </summary>
-      <div class="obsidian-section__setup-content">
-        <p class="obsidian-section__guidance">
-          {{ $t('common.obsidianSetupGuidance') }}
-          <a
-            href="https://coddingtonbear.github.io/obsidian-local-rest-api/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {{ $t('common.obsidianSetupGuide') }}
-          </a>
-        </p>
-        <ol class="obsidian-section__setup-steps">
-          <li>{{ $t('common.obsidianSetupStepInstall') }}</li>
-          <li>{{ $t('common.obsidianSetupStepServer') }}</li>
-          <li>{{ $t('common.obsidianSetupStepAddress') }}</li>
-          <li>{{ $t('common.obsidianSetupStepCertificate') }}</li>
-          <li>{{ $t('common.obsidianSetupStepCredentials') }}</li>
-          <li>{{ $t('common.obsidianSetupStepTest') }}</li>
-        </ol>
-        <p class="obsidian-section__guidance">
-          {{ $t('common.obsidianRemoteGuidance') }}
-        </p>
-
-        <section class="obsidian-section__powershell">
-          <h3 class="obsidian-section__powershell-title">
-            {{ $t('common.obsidianPowerShellTitle') }}
-          </h3>
-          <p class="obsidian-section__guidance">
-            {{ $t('common.obsidianPowerShellGuidance') }}
-          </p>
-
-          <h4 class="obsidian-section__command-title">
-            {{ $t('common.obsidianPowerShellDiscoverTitle') }}
-          </h4>
-          <p class="obsidian-section__guidance">
-            {{ $t('common.obsidianPowerShellDiscoverDescription') }}
-          </p>
-          <pre
-            class="obsidian-section__command"
-          ><code>{{ OBSIDIAN_WINDOWS_DISCOVERY_COMMANDS }}</code></pre>
-
-          <h4 class="obsidian-section__command-title">
-            {{ $t('common.obsidianPowerShellConnectivityTitle') }}
-          </h4>
-          <p class="obsidian-section__guidance">
-            {{ $t('common.obsidianPowerShellConnectivityDescription') }}
-          </p>
-          <pre
-            class="obsidian-section__command"
-          ><code>{{ OBSIDIAN_WINDOWS_CONNECTIVITY_COMMANDS }}</code></pre>
-
-          <h4 class="obsidian-section__command-title">
-            {{ $t('common.obsidianPowerShellTlsTitle') }}
-          </h4>
-          <p class="obsidian-section__guidance">
-            {{ $t('common.obsidianPowerShellTlsDescription') }}
-          </p>
-          <pre
-            class="obsidian-section__command"
-          ><code>{{ OBSIDIAN_WINDOWS_TLS_COMMAND }}</code></pre>
-        </section>
-      </div>
-    </details>
+    <a
+      class="obsidian-section__guide"
+      href="https://github.com/ehildt/tripleF/wiki/1.9-obsidian"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {{ $t('common.openIntegrationGuide', { name: 'Obsidian' }) }}
+    </a>
 
     <div
       class="obsidian-section__health"
@@ -145,13 +80,6 @@ const {
     </MenuRow>
 
     <FieldGrid :items-per-row="1">
-      <NumberFieldCard
-        :icon="Power"
-        :label="$t('common.obsidianEnabled')"
-        :description="$t('common.obsidianEnabledDescription')"
-        :checked="config.enabled"
-        @toggle="emit('toggleEnabled')"
-      />
       <TextFieldCard
         v-model="baseUrl"
         :icon="Server"
@@ -219,92 +147,20 @@ const {
   padding: var(--spacing-2) 0;
 }
 
-.obsidian-section__setup {
-  border: 1px solid var(--color-divider);
-  background-color: var(--color-bg-tertiary);
-}
-
-.obsidian-section__setup-summary {
-  padding: var(--spacing-2) var(--spacing-3);
-  cursor: pointer;
-  color: var(--color-fg-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.obsidian-section__setup-summary:hover {
-  color: var(--color-fg-primary);
-}
-
-.obsidian-section__setup-summary:focus-visible {
-  outline: 2px solid var(--color-accent-primary);
-  outline-offset: -2px;
-}
-
-.obsidian-section__setup[open] > .obsidian-section__setup-summary {
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.obsidian-section__setup-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-3);
-  padding: var(--spacing-3);
-}
-
-.obsidian-section__guidance {
-  margin: 0;
-  color: var(--color-fg-muted);
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
-.obsidian-section__guidance a {
+.obsidian-section__guide {
+  width: fit-content;
   color: var(--color-accent-primary);
-}
-
-.obsidian-section__setup-steps {
-  margin: 0;
-  padding-inline-start: var(--spacing-6);
-  color: var(--color-fg-muted);
   font-size: 0.75rem;
-  line-height: 1.5;
+  text-decoration: none;
 }
 
-.obsidian-section__setup-steps > li + li {
-  margin-top: var(--spacing-1);
+.obsidian-section__guide:hover {
+  text-decoration: underline;
 }
 
-.obsidian-section__powershell {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-2);
-  padding-top: var(--spacing-3);
-  border-top: 1px solid var(--color-divider);
-}
-
-.obsidian-section__powershell-title,
-.obsidian-section__command-title {
-  margin: 0;
-  color: var(--color-fg-secondary);
-  font-size: 0.75rem;
-}
-
-.obsidian-section__powershell-title {
-  font-family: var(--font-mono);
-}
-
-.obsidian-section__command {
-  margin: 0;
-  padding: var(--spacing-2) var(--spacing-3);
-  border: 1px solid var(--color-divider);
-  background-color: var(--color-bg-secondary);
-  color: var(--color-fg-primary);
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+.obsidian-section__guide:focus-visible {
+  outline: 2px solid var(--color-accent-primary);
+  outline-offset: var(--spacing-1);
 }
 
 .obsidian-section__health {

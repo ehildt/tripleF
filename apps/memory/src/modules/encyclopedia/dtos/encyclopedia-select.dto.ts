@@ -118,7 +118,7 @@ export class EncyclopediaSelectDto {
 
   @ApiPropertyOptional({
     description:
-      'Selection budget in chars; defaults to the server-side ENCYCLOPEDIA_BUDGET_CHARS.',
+      'Selection budget in chars; defaults to the server-side MEMORY_ENCYCLOPEDIA_BUDGET_CHARS.',
     example: 48000,
   })
   @IsInt()
@@ -137,7 +137,7 @@ export class EncyclopediaSelectDto {
 
   @ApiPropertyOptional({
     description:
-      "The turn's chat model — threaded to the classification job when the select call crosses the classify threshold, so classification can run without a dedicated ENCYCLOPEDIA_CLASSIFY_MODEL.",
+      "The turn's chat model — threaded to the classification job when the select call crosses the classify threshold, so classification can run without a dedicated MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL.",
     example: 'qwen3:8b',
   })
   @IsString()

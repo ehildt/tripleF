@@ -17,9 +17,9 @@ import {
   ApePostPartitionReflect,
   ApePostPartitionRelink,
   ApeTagsPartitionMaintenance,
-} from '../../qdrant/decorators/openapi/swagger.js';
-import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+} from '../../vector-database/decorators/openapi/swagger.js';
+import { MemoryEnqueueService } from '../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { MemoryClusterResponseDto } from '../dtos/memory-cluster-response.dto.js';
 import { MemoryConsolidateBodyDto } from '../dtos/memory-consolidate-body.dto.js';
 import { MemoryConsolidateResponseDto } from '../dtos/memory-consolidate-response.dto.js';

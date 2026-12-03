@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { EmbeddingService } from '../../../../qdrant/services/embedding.service.js';
+import { EmbeddingService } from '../../../../vector-database/services/embedding.service.js';
 import type { VectorizeContext } from '../vectorize-context.types.js';
 import type { VectorizeStepHandler } from '../vectorize-step.types.js';
 

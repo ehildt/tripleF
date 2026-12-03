@@ -147,6 +147,17 @@ export class HarnessStreamQueryDto {
   obsidianWorkingNotePath?: string;
 
   @ApiPropertyOptional({
+    name: 'obsidianConversationFolder',
+    type: String,
+    description:
+      'Previously confirmed vault-relative root folder dedicated to this conversation.',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(512)
+  obsidianConversationFolder?: string;
+
+  @ApiPropertyOptional({
     name: 'sessionMetadata',
     type: String,
     example: '{"images":[{"name":"a.png","hash":"abc123"}]}',

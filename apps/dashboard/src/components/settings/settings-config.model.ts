@@ -1,5 +1,5 @@
 import type { ObsidianIntegrationConfig } from '@/api/obsidian.api.types';
-import type { OllamaConnectionConfig } from '@/types/ollama-connection-config.model';
+import type { ServerOllamaConnectionConfig } from '@/types/ollama-connection-config.model';
 
 export interface EndpointConfig {
   /** Whether this endpoint participates in provider requests. */
@@ -204,8 +204,8 @@ export interface ProviderOverridesSnapshot {
   brightData: BrightDataConfig;
   /** Preferred and blocked source configuration. */
   sources: SourcesConfig;
-  /** Chat-owned Ollama connection configuration. */
-  ollama: OllamaConnectionConfig;
+  /** Chat-owned Ollama connection and memory-sharing configuration. */
+  ollama: ServerOllamaConnectionConfig;
   /** YouTube provider configuration. */
   youtube: YouTubeConfig;
   /** EODHD provider configuration. */

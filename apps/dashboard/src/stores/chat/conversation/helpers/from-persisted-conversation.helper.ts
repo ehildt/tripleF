@@ -24,6 +24,7 @@ export function fromPersistedConversation(
     subscriptions: persisted.subscriptions ?? [],
     obsidianAutoSave: persisted.obsidianAutoSave ?? false,
     obsidianWorkingNotePath: persisted.obsidianWorkingNotePath,
+    obsidianConversationFolder: persisted.obsidianConversationFolder,
     type: persisted.type ?? 'temporary',
     contextUsagePercent: persisted.contextUsagePercent ?? null,
     loaded: true,

@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Job } from 'bullmq';
 import { vi } from 'vitest';
 
-import { BullMQConfigService } from '../../bullmq/configs/bullmq-config.service.js';
+import { QueueConfigService } from '../../queue/configs/queue-config.service.js';
 
 import { DlqEventsService } from './dlq-events.service.js';
 import { LifecycleService } from './lifecycle.service.js';
@@ -28,7 +28,7 @@ describe('LifecycleService', () => {
           },
         },
         {
-          provide: BullMQConfigService,
+          provide: QueueConfigService,
           useValue: {
             config: {
               defaultJobOptions: { attempts: 3 },

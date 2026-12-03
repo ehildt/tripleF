@@ -30,8 +30,10 @@ services:
     env_file:
       - ./apps/server/.env
     # Resolve host.docker.internal to the Docker host for WSL-hosted Ollama.
+    # On WSL2, set WINDOWS_HOST_IP in the root .env for Windows Obsidian.
     extra_hosts:
       - "host.docker.internal:host-gateway"
+      - "host.windows.internal:${WINDOWS_HOST_IP:-host-gateway}"
     ports:
       - "3000:3000"
     networks:

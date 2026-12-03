@@ -1,6 +1,6 @@
 import type { ExtractedFact, MemoryExtraction } from '@triplef/agent/schemas';
 
-import { deterministicPointId } from '../../../../../qdrant/helpers/deterministic-point-id.helper.js';
+import { deterministicPointId } from '../../../../../vector-database/helpers/deterministic-point-id.helper.js';
 
 /** Assemble one memory point from an extracted fact. */
 export function mapFactToPoint(

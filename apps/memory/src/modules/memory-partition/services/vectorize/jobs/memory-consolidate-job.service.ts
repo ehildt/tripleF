@@ -8,15 +8,15 @@ import {
 import { MemoryInsertLedgerRepository } from '../../../../persistence/services/memory-insert-ledger.repository.js';
 import type { PendingLedgerEntry } from '../../../../persistence/services/memory-insert-ledger.repository.types.js';
 import { MemoryTaxonomyRepository } from '../../../../persistence/services/memory-taxonomy.repository.js';
-import { deterministicPointId } from '../../../../qdrant/helpers/deterministic-point-id.helper.js';
+import { deterministicPointId } from '../../../../vector-database/helpers/deterministic-point-id.helper.js';
 import type {
   MemoryConsolidateJobData,
   MemoryPoint,
-} from '../../../../qdrant/models/memory.model.js';
-import { EmbeddingService } from '../../../../qdrant/services/embedding.service.js';
-import { MemoryRepository } from '../../../../qdrant/services/memory.repository.js';
-import { MemoryEnqueueService } from '../../../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../../../qdrant/services/memory-overrides.service.js';
+} from '../../../../vector-database/models/memory.model.js';
+import { EmbeddingService } from '../../../../vector-database/services/embedding.service.js';
+import { MemoryRepository } from '../../../../vector-database/services/memory.repository.js';
+import { MemoryEnqueueService } from '../../../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../../../vector-database/services/memory-overrides.service.js';
 import { ConsolidationAdjudicatorService } from '../../consolidation-adjudicator.service.js';
 import { MemorySearchService } from '../../memory-search.service.js';
 

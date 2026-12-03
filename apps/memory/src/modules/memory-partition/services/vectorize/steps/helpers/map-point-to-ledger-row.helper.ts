@@ -1,4 +1,4 @@
-import type { MemoryRole } from '../../../../../qdrant/models/memory.model.js';
+import type { MemoryRole } from '../../../../../vector-database/models/memory.model.js';
 
 /** Project a stored point into a ledger row. */
 export function mapPointToLedgerRow(

@@ -55,7 +55,9 @@ export function useChatContextSize(): ChatContextSizeSurface {
         { key: TOAST_KEY_CONTEXT_CLAMPED },
       );
     }
-    void configuration.setNumCtx(conversationId.value, ctx);
+    void configuration.patchConversation(conversationId.value, {
+      numCtx: ctx,
+    });
   }
 
   return {

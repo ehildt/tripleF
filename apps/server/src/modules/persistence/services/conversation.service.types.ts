@@ -44,6 +44,8 @@ export interface ConversationSnapshot {
   obsidianAutoSave?: boolean;
   /** Vault-relative path of the explicitly adopted working note. */
   obsidianWorkingNotePath?: string;
+  /** Stable root folder containing notes created for this conversation. */
+  obsidianConversationFolder?: string;
   /** Socket subscriptions restored with the snapshot. */
   subscriptions?: ConversationSubscription[];
   /** Stored context-usage percentage shown without full hydration. */

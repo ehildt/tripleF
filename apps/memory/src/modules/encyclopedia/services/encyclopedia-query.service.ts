@@ -6,10 +6,10 @@ import type {
   EncyclopediaSearchInput,
 } from '@triplef/agent/schemas';
 
-import type { EncyclopediaChunkHit } from '../../qdrant/models/encyclopedia-chunk.model.js';
-import { EmbeddingService } from '../../qdrant/services/embedding.service.js';
-import { EncyclopediaRepository } from '../../qdrant/services/encyclopedia.repository.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+import type { EncyclopediaChunkHit } from '../../vector-database/models/encyclopedia-chunk.model.js';
+import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
+import { EncyclopediaRepository } from '../../vector-database/services/encyclopedia.repository.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { ENCYCLOPEDIA_CONFIG } from '../constants/encyclopedia.constants.js';
 import { mergeAdjacentChunks } from '../helpers/merge-adjacent-chunks.helper.js';
 import type { EncyclopediaConfig } from '../models/encyclopedia-config.model.js';

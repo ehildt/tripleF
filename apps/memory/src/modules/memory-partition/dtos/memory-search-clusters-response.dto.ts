@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-import { MemoryItemDto } from '../../qdrant/dtos/memory-item.dto.js';
+import { MemoryItemDto } from '../../vector-database/dtos/memory-item.dto.js';
 
 import { MemoryClusterDto } from './memory-cluster.dto.js';
 

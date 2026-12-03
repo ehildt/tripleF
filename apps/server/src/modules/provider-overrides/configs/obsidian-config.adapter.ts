@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 export const ObsidianConfigSchema = z.strictObject({
   enabled: z.boolean().default(false),
-  baseUrl: z.string().max(2048).default('https://host.docker.internal:27124'),
+  baseUrl: z.string().max(2048).default('https://host.windows.internal:27124'),
   apiKey: z.string().optional(),
   caCertificate: z.string().optional(),
   vaultFolder: z.string().max(512).default('tripleF'),

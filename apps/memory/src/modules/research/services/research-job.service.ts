@@ -19,11 +19,11 @@ import { OllamaConfigService } from '../../ollama/configs/ollama-config.service.
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
 import { MemoryFrictionRepository } from '../../persistence/services/memory-friction.repository.js';
 import type { MemoryFrictionRecord } from '../../persistence/services/memory-friction.repository.types.js';
-import type { EncyclopediaResearchJobData } from '../../qdrant/models/memory.model.js';
-import { EncyclopediaRepository } from '../../qdrant/services/encyclopedia.repository.js';
-import { MemoryRepository } from '../../qdrant/services/memory.repository.js';
-import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+import type { EncyclopediaResearchJobData } from '../../vector-database/models/memory.model.js';
+import { EncyclopediaRepository } from '../../vector-database/services/encyclopedia.repository.js';
+import { MemoryRepository } from '../../vector-database/services/memory.repository.js';
+import { MemoryEnqueueService } from '../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { RESEARCH_CONFIG } from '../constants/research.constants.js';
 import type { ResearchConfig } from '../models/research-config.model.js';
 

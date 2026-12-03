@@ -1,6 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 
-import { DeadLetterModule } from '../dead-letter/dead-letter.module.js';
+import { DatabaseModule } from '../database/database.module.js';
 import { ProviderOverridesModule } from '../provider-overrides/provider-overrides.module.js';
 
 import { StockDataController } from './controllers/stock-data.controller.js';
@@ -21,7 +21,7 @@ export class StockDataModule {
     module: StockDataModule,
     controllers: [StockDataController],
     exports: [StockHistoryService],
-    imports: [DeadLetterModule.register(), ProviderOverridesModule.register()],
+    imports: [DatabaseModule.register(), ProviderOverridesModule.register()],
     providers: [
       StockHistoryService,
       StockHistoryRepository,

@@ -20,6 +20,7 @@ import type {
   AssistantCompletedData,
   AssistantDeltaData,
   AssistantFailedData,
+  AssistantObsidianConversationFolderData,
   AssistantObsidianWorkingNoteData,
   AssistantToolCallData,
 } from '@/types/assistant-socket-event.model';
@@ -182,7 +183,7 @@ export function useHarnessEvents(): HarnessEvents {
     const numCtx = modelsStore.maxNumCtxForModel(conversation.model);
     if (numCtx) {
       // Keep the sidebar/context percentage consistent after a reload.
-      void configuration.setNumCtx(conversation.id, numCtx);
+      void configuration.patchConversation(conversation.id, { numCtx });
     }
   }
 
@@ -450,6 +451,29 @@ export function useHarnessEvents(): HarnessEvents {
     }
   }
 
+  /** Adopt the first confirmed conversation folder without replacing it. */
+  function handleObsidianConversationFolder(
+    eventName: string,
+    requestId: string,
+    envelope: SocketEvent,
+  ): void {
+    const data = envelope.data as AssistantObsidianConversationFolderData;
+    if (!data.path) return;
+    const targets = data.conversationId
+      ? conversationStore.conversations.filter(
+          (conversation) => conversation.conversationId === data.conversationId,
+        )
+      : targetConversations(eventName).filter((conversation) =>
+          findAssistantExchange(conversation, requestId),
+        );
+    for (const conversation of targets) {
+      if (conversation.obsidianConversationFolder) continue;
+      void configuration.patchConversation(conversation.id, {
+        obsidianConversationFolder: data.path,
+      });
+    }
+  }
+
   /** Route one parsed v1 envelope by its type and request correlation id. */
   function handleHarnessEvent(eventName: string, data: unknown): void {
     const envelope = parseSocketEvent(data);
@@ -466,6 +490,9 @@ export function useHarnessEvents(): HarnessEvents {
         break;
       case 'harness:obsidian-working-note':
         handleObsidianWorkingNote(eventName, requestId, envelope);
+        break;
+      case 'harness:obsidian-conversation-folder':
+        handleObsidianConversationFolder(eventName, requestId, envelope);
         break;
       case 'harness:delta':
         handleDelta(eventName, requestId, envelope);

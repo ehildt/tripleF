@@ -34,6 +34,8 @@ export type FastifyMultipartFilter = {
   obsidianAutoSave?: boolean;
   /** Path-only working-note binding; never a note body or revision. */
   obsidianWorkingNotePath?: string;
+  /** Stable model-named, conversation-id-suffixed root for nested notes. */
+  obsidianConversationFolder?: string;
   /** Whether the request includes newly uploaded image files. */
   hasNewImages?: boolean;
   /** JSON-encoded attachment and merge metadata supplied by the client. */

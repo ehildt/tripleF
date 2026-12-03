@@ -13,6 +13,8 @@ function makeProps(
     config,
     descriptions: {},
     configured: true,
+    guideName: 'Serper',
+    guideUrl: 'https://github.com/ehildt/tripleF/wiki/1.10-serper',
     ...overrides,
   });
 }

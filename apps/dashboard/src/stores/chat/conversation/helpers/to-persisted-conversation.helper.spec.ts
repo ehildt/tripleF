@@ -10,6 +10,7 @@ describe('toPersistedConversation', () => {
       event: 'harness',
       obsidianAutoSave: true,
       obsidianWorkingNotePath: 'tripleF/Plan.md',
+      obsidianConversationFolder: 'tripleF/Plan - conversation-123',
     });
     conversation.task = 'summarize';
 
@@ -24,6 +25,7 @@ describe('toPersistedConversation', () => {
       conversationId: conversation.conversationId,
       obsidianAutoSave: true,
       obsidianWorkingNotePath: 'tripleF/Plan.md',
+      obsidianConversationFolder: 'tripleF/Plan - conversation-123',
     });
     expect(persisted.contextUsagePercent).toBeNull();
   });

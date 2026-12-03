@@ -1,7 +1,7 @@
 import type { ComputedRef } from 'vue';
 
+import type { ObsidianControlState } from '../obsidian-menu/resolve-obsidian-control-state.helper.types';
 import type { PromptActionsProps } from '../prompt-actions/PromptActions.types';
-import type { ObsidianControlState } from '../source-tags-strip/obsidian-menu/resolve-obsidian-control-state.helper.types';
 import type { SourcesMenuProps } from '../source-tags-strip/sources-menu/SourcesMenu.types';
 import type { ViewMenuProps } from '../source-tags-strip/view-menu/ViewMenu.types';
 

@@ -8,6 +8,7 @@ export const HARNESS_EVENT_TYPES = {
   delta: 'harness:delta',
   toolCall: 'harness:tool-call',
   obsidianWorkingNote: 'harness:obsidian-working-note',
+  obsidianConversationFolder: 'harness:obsidian-conversation-folder',
   chart: 'harness:chart',
   completed: 'harness:completed',
   failed: 'harness:failed',

@@ -37,8 +37,8 @@ server ──HTTP──▶ memory (this app) ──REST──▶ qdrant:6333
   client (`prisma generate`, never `prisma migrate`) against those tables.
 - **Shared DLQ**: vectorize job failures are recorded in `dead_letter_job`
   (same table the server's DLQ UI reads).
-- **Config**: env is shared with the server (`MEMORY_ENABLED`, `QDRANT_*`,
-  `OLLAMA_*`, `POSTGRES_URL`, `BULLMQ_*`). The app listens on `PORT` (default
+- **Config**: env is shared with the server (`MEMORY_ENABLED`, `VECTOR_DATABASE_*`,
+  `OLLAMA_*`, `DATABASE_URL`, `QUEUE_*`). The app listens on `PORT` (default
   3400 in compose).
 
 ## Local development

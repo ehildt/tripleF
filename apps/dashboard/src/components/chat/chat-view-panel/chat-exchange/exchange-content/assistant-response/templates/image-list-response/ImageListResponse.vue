@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Pure image collection: a titled grid of image tiles with dimension badges,
- * source labels, and hover captions. Rendered for the "imagelist" harness
- * template.
+ * Pure image collection: a titled carousel or grid of image tiles with
+ * dimension badges, source labels, and hover captions. Rendered for the
+ * "imagelist" harness template.
  */
-import ImageGrid from '@/components/chat/chat-view-panel/chat-exchange/exchange-content/assistant-response/shared/ui/image-grid/ImageGrid.vue';
 import ResponseHeader from '@/components/chat/chat-view-panel/chat-exchange/exchange-content/assistant-response/shared/ui/response-header/ResponseHeader.vue';
 
 import EmptyStateSection from '../../sections/empty-state-section/EmptyStateSection.vue';
+import GallerySection from '../../sections/gallery-section/GallerySection.vue';
 import InternationalCoverageSection from '../../sections/international-coverage-section/InternationalCoverageSection.vue';
 import SourcesSection from '../../sections/sources-section/SourcesSection.vue';
 import { useImageListResponseData } from './composables/use-image-list-response-data';
@@ -24,8 +24,9 @@ const { items, hasContent } = useImageListResponseData(props);
       <ResponseHeader :title="data.title" :subtitle="data.subtitle" panel />
     </header>
 
-    <ImageGrid
+    <GallerySection
       v-if="items.length"
+      class="image-list-response__gallery"
       :items="items"
       :on-image-click="onImageClick"
     />
@@ -35,7 +36,7 @@ const { items, hasContent } = useImageListResponseData(props);
   </section>
 
   <!-- Empty state -->
-  <EmptyStateSection v-else :message="$t('common.noImagesFound')" />
+  <EmptyStateSection v-if="!hasContent" :message="$t('common.noImagesFound')" />
 </template>
 
 <style scoped>
@@ -44,6 +45,11 @@ const { items, hasContent } = useImageListResponseData(props);
   flex-direction: column;
   gap: var(--spacing-4);
   width: 100%;
+}
+
+.image-list-response .image-list-response__gallery {
+  padding: 0;
+  background-color: transparent;
 }
 
 .image-list-response__header {

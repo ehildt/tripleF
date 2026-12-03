@@ -1,6 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 
-import { DeadLetterModule } from '../dead-letter/dead-letter.module.js';
+import { DatabaseModule } from '../database/database.module.js';
 
 import { ConfigController } from './controllers/config.controller.js';
 import { ConversationController } from './controllers/conversation.controller.js';
@@ -26,7 +26,7 @@ export class PersistenceModule {
       ProviderOverridesRepository,
       ShownMediaRepository,
     ],
-    imports: [DeadLetterModule.register()],
+    imports: [DatabaseModule.register()],
     providers: [
       ConversationRepository,
       ConversationService,

@@ -4,8 +4,8 @@ import type { MemoryTaxonomyLane } from '../../persistence/constants/memory-taxo
 import { TAXONOMY_ROOT_PARENT } from '../../persistence/constants/memory-taxonomy.constant.js';
 import { MemoryTaxonomyRepository } from '../../persistence/services/memory-taxonomy.repository.js';
 import type { MemoryTaxonomyNodeRecord } from '../../persistence/services/memory-taxonomy.repository.types.js';
-import { EmbeddingService } from '../../qdrant/services/embedding.service.js';
-import { TaxonomyVectorRepository } from '../../qdrant/services/taxonomy-vector.repository.js';
+import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
+import { TaxonomyVectorRepository } from '../../vector-database/services/taxonomy-vector.repository.js';
 import { bestFuzzyMatch } from '../helpers/best-fuzzy-match.helper.js';
 import { buildResolutionOutcome } from '../helpers/build-resolution-outcome.helper.js';
 import { normalizeTaxonomyIcon } from '../helpers/normalize-taxonomy-icon.helper.js';

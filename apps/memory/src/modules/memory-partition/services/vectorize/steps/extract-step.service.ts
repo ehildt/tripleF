@@ -12,9 +12,9 @@ import { buildTaxonomyLabelInputs } from '../../../../memory-taxonomy/helpers/bu
 import { TaxonomyProbeService } from '../../../../memory-taxonomy/services/taxonomy-probe.service.js';
 import { TaxonomyResolutionService } from '../../../../memory-taxonomy/services/taxonomy-resolution.service.js';
 import { buildProviderOptions } from '../../../../ollama/helpers/provider-options.helper.js';
-import { QDRANT_CONFIG } from '../../../../qdrant/constants/qdrant.constants.js';
-import { derivePayloadChars } from '../../../../qdrant/helpers/derive-payload-chars.helper.js';
-import type { QdrantConfig } from '../../../../qdrant/models/qdrant-config.model.js';
+import { VECTOR_DATABASE_CONFIG } from '../../../../vector-database/constants/vector-database.constants.js';
+import { derivePayloadChars } from '../../../../vector-database/helpers/derive-payload-chars.helper.js';
+import type { VectorDatabaseConfig } from '../../../../vector-database/models/vector-database-config.model.js';
 import { buildPriorMemorySection } from '../../../helpers/build-prior-memory-section.helper.js';
 import { parseExtraction } from '../../../helpers/parse-extraction.helper.js';
 import { MemorySearchService } from '../../memory-search.service.js';
@@ -55,7 +55,8 @@ export class ExtractStepService implements VectorizeStepHandler {
     private readonly memorySearch: MemorySearchService,
     private readonly taxonomyResolution: TaxonomyResolutionService,
     private readonly taxonomyProbe: TaxonomyProbeService,
-    @Inject(QDRANT_CONFIG) private readonly qdrantConfig: QdrantConfig,
+    @Inject(VECTOR_DATABASE_CONFIG)
+    private readonly vectorDatabaseConfig: VectorDatabaseConfig,
   ) {}
 
   async execute(ctx: VectorizeContext): Promise<void> {
@@ -68,8 +69,8 @@ export class ExtractStepService implements VectorizeStepHandler {
       ctx.text,
       derivePayloadChars(
         ctx.numCtx,
-        this.qdrantConfig.vectorizeTextRatio,
-        this.qdrantConfig.vectorizeTextChars,
+        this.vectorDatabaseConfig.vectorizeTextRatio,
+        this.vectorDatabaseConfig.vectorizeTextChars,
       ),
     );
 

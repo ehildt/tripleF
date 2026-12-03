@@ -113,6 +113,7 @@ describe('ExecuteWorkflowService', () => {
       outputTokens: 3,
       clarification: 'Which note?',
       workingNotePath: 'tripleF/Note.md',
+      conversationFolder: 'tripleF/Note - conversation-123',
     });
     vi.mocked(images.generateRequestedVariants).mockResolvedValue({
       buffers: [...ctx.buffers, Buffer.from('grayscale')],
@@ -183,6 +184,7 @@ describe('ExecuteWorkflowService', () => {
       inputTokens: 17,
       outputTokens: 8,
       obsidianWorkingNotePath: 'tripleF/Note.md',
+      obsidianConversationFolder: 'tripleF/Note - conversation-123',
       obsidianClarification: 'Which note?',
     });
   });

@@ -1,6 +1,6 @@
 import { DynamicModule, Module } from '@nestjs/common';
 
-import { PostgresModule } from '../postgres/postgres.module.js';
+import { DatabaseModule } from '../database/database.module.js';
 
 import { EncyclopediaLedgerRepository } from './services/encyclopedia-ledger.repository.js';
 import { MemoryClusterRepository } from './services/memory-cluster.repository.js';
@@ -33,7 +33,7 @@ export class PersistenceModule {
       MemoryTaxonomyRepository,
       ProviderOverridesRepository,
     ],
-    imports: [PostgresModule.register()],
+    imports: [DatabaseModule.register()],
     providers: [
       MemoryCognitionProfileRepository,
       MemoryInsertLedgerRepository,

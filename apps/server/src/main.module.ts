@@ -4,12 +4,10 @@ import { ConfigFactoryModule } from '@triplef/config-factory';
 import { OllamaApiModule, OllamaApiService } from '@triplef/ollama-api';
 
 import { AppConfigService } from './configs/app-config.service.js';
-import { BullMQModule } from './modules/bullmq/bullmq.module.js';
-import { BullMQConfigService } from './modules/bullmq/configs/bullmq-config.service.js';
-import { BullMQLoggerConfigService } from './modules/bullmq/configs/bullmq-logger-config.service.js';
 import { CoreLoggerConfigService } from './modules/core-logger/configs/core-logger-config.service.js';
 import { CoreLoggerModule } from './modules/core-logger/core-logger.module.js';
-import { PostgresConfigService } from './modules/dead-letter/configs/postgres-config.service.js';
+import { DatabaseConfigService } from './modules/database/configs/database-config.service.js';
+import { DatabaseModule } from './modules/database/database.module.js';
 import { DeadLetterModule } from './modules/dead-letter/dead-letter.module.js';
 import { NumCtxConfigService } from './modules/harness/configs/numctx-config.service.js';
 import { HarnessModule } from './modules/harness/harness.module.js';
@@ -25,6 +23,9 @@ import { PersistenceModule } from './modules/persistence/persistence.module.js';
 import { BrightDataConfigService } from './modules/provider-overrides/configs/bright-data-config.service.js';
 import { SerperConfigService } from './modules/provider-overrides/configs/serper-config.service.js';
 import { ProviderOverridesModule } from './modules/provider-overrides/provider-overrides.module.js';
+import { QueueConfigService } from './modules/queue/configs/queue-config.service.js';
+import { QueueLoggerConfigService } from './modules/queue/configs/queue-logger-config.service.js';
+import { QueueModule } from './modules/queue/queue.module.js';
 import { SecretsModule } from './modules/secrets/secrets.module.js';
 import { SharpConfigService } from './modules/sharp/configs/sharp-config.service.js';
 import { SharpModule } from './modules/sharp/sharp.module.js';
@@ -65,13 +66,14 @@ import { StockDataModule } from './modules/stock-data/stock-data.module.js';
         createModel: (name) => ollama.createModel(name),
       }),
     }),
-    BullMQModule.register(),
+    QueueModule.register(),
     CoreLoggerModule.register(),
     SocketIOModule.register(),
     HealthModule.register(),
     HarnessModule.register(),
     SharpModule.register(),
     ObjectStorageModule.register(),
+    DatabaseModule.register(),
     DeadLetterModule.register(),
     PersistenceModule.register(),
     ProviderOverridesModule.register(),
@@ -84,9 +86,9 @@ import { StockDataModule } from './modules/stock-data/stock-data.module.js';
       providers: [
         AppConfigService,
         OllamaConfigService,
-        BullMQConfigService,
-        BullMQLoggerConfigService,
-        PostgresConfigService,
+        QueueConfigService,
+        QueueLoggerConfigService,
+        DatabaseConfigService,
         ObjectStorageConfigService,
         NumCtxConfigService,
         CoreLoggerConfigService,

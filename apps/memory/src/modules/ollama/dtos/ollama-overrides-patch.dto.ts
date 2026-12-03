@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 /** Partial patch for the memory app's independent Ollama connection. */
 export class OllamaOverridesPatchDto {
@@ -8,8 +8,13 @@ export class OllamaOverridesPatchDto {
   @IsString()
   host?: string;
 
-  @ApiPropertyOptional({ example: 'sk-…' })
+  @ApiPropertyOptional({ example: 'sk-…', nullable: true, type: String })
   @IsOptional()
   @IsString()
-  apiKey?: string;
+  apiKey?: string | null;
+
+  @ApiPropertyOptional({ default: false })
+  @IsOptional()
+  @IsBoolean()
+  warmUpModels?: boolean;
 }

@@ -34,26 +34,26 @@ describe('SharpConfigAdapter', () => {
 
   it('overrides defaults from env', () => {
     const config = SharpConfigAdapter({
-      PPROC_ENABLED: 'true',
-      PPROC_RESIZE_MAX_WIDTH: '1024',
-      PPROC_RESIZE_MAX_HEIGHT: '640',
-      PPROC_RESIZE_WITHOUT_ENLARGEMENT: 'false',
-      PPROC_VARIANT_ORIGINAL: 'false',
-      PPROC_VARIANT_GRAYSCALE: 'false',
-      PPROC_VARIANT_DENOISED: 'false',
-      PPROC_VARIANT_SHARPENED: 'true',
-      PPROC_VARIANT_CLAHE: 'false',
-      PPROC_BLUR_SIGMA: '1.5',
-      PPROC_SHARPEN_SIGMA: '2',
-      PPROC_SHARPEN_M1: '3',
-      PPROC_SHARPEN_M2: '4',
-      PPROC_CONTRAST_LEVEL: '2',
-      PPROC_BRIGHTNESS_LEVEL: '1.5',
-      PPROC_CLAHE_WIDTH: '16',
-      PPROC_CLAHE_HEIGHT: '16',
-      PPROC_CLAHE_MAX_SLOPE: '5',
-      PPROC_NORMALIZE_LOWER: '2',
-      PPROC_NORMALIZE_UPPER: '98',
+      IMAGE_PREPROCESSING_ENABLED: 'true',
+      IMAGE_PREPROCESSING_RESIZE_MAX_WIDTH: '1024',
+      IMAGE_PREPROCESSING_RESIZE_MAX_HEIGHT: '640',
+      IMAGE_PREPROCESSING_RESIZE_WITHOUT_ENLARGEMENT: 'false',
+      IMAGE_PREPROCESSING_VARIANT_ORIGINAL: 'false',
+      IMAGE_PREPROCESSING_VARIANT_GRAYSCALE: 'false',
+      IMAGE_PREPROCESSING_VARIANT_DENOISED: 'false',
+      IMAGE_PREPROCESSING_VARIANT_SHARPENED: 'true',
+      IMAGE_PREPROCESSING_VARIANT_CLAHE: 'false',
+      IMAGE_PREPROCESSING_BLUR_SIGMA: '1.5',
+      IMAGE_PREPROCESSING_SHARPEN_SIGMA: '2',
+      IMAGE_PREPROCESSING_SHARPEN_M1: '3',
+      IMAGE_PREPROCESSING_SHARPEN_M2: '4',
+      IMAGE_PREPROCESSING_CONTRAST_LEVEL: '2',
+      IMAGE_PREPROCESSING_BRIGHTNESS_LEVEL: '1.5',
+      IMAGE_PREPROCESSING_CLAHE_WIDTH: '16',
+      IMAGE_PREPROCESSING_CLAHE_HEIGHT: '16',
+      IMAGE_PREPROCESSING_CLAHE_MAX_SLOPE: '5',
+      IMAGE_PREPROCESSING_NORMALIZE_LOWER: '2',
+      IMAGE_PREPROCESSING_NORMALIZE_UPPER: '98',
     });
 
     expect(config.enabled).toBe(true);
@@ -86,7 +86,7 @@ describe('SharpConfigAdapter', () => {
 
   it('ignores invalid resize widths and falls back', () => {
     const config = SharpConfigAdapter({
-      PPROC_RESIZE_MAX_WIDTH: '999',
+      IMAGE_PREPROCESSING_RESIZE_MAX_WIDTH: '999',
     });
 
     expect(config.resize.maxWidth).toBe(768);
@@ -94,7 +94,7 @@ describe('SharpConfigAdapter', () => {
 
   it('sets maxHeight to null when env value is empty', () => {
     const config = SharpConfigAdapter({
-      PPROC_RESIZE_MAX_HEIGHT: '',
+      IMAGE_PREPROCESSING_RESIZE_MAX_HEIGHT: '',
     });
 
     expect(config.resize.maxHeight).toBeNull();

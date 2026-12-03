@@ -27,8 +27,6 @@ export interface ObsidianSectionProps {
 
 /** User intentions emitted by the Obsidian configuration section. */
 export interface ObsidianSectionEmits {
-  /** Toggle the integration without discarding its saved settings. */
-  toggleEnabled: [];
   /** Patch one non-secret integration setting. */
   patch: [payload: ObsidianSettingPatch];
   /** Reset the integration to its environment defaults. */

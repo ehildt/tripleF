@@ -8,7 +8,7 @@ import {
 } from 'class-validator';
 
 import { Prisma } from '../../../generated/prisma/client.js';
-import { DLQ_STATUSES } from '../constants/postgres.constants.js';
+import { DLQ_STATUSES } from '../constants/dead-letter.constants.js';
 
 const statuses = DLQ_STATUSES;
 

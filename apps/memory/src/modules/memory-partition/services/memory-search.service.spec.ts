@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { MemoryPoint } from '../../qdrant/models/memory.model.js';
+import type { MemoryPoint } from '../../vector-database/models/memory.model.js';
 
 import { MemorySearchService } from './memory-search.service.js';
 

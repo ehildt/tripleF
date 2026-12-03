@@ -29,6 +29,8 @@ export type ExecuteWorkflowResult = ExecutedImages & {
   outputTokens?: number;
   /** Present only when an explicit vault operation changes or clears the binding. */
   obsidianWorkingNotePath?: string | null;
+  /** Newly confirmed conversation root emitted once for client persistence. */
+  obsidianConversationFolder?: string;
   /** Bounded no-write clarification requested by curation. */
   obsidianClarification?: string;
 };

@@ -46,6 +46,7 @@ export class HarnessStepEngineService {
       const depsDone = deps.every(
         (dep) => ctx.steps.get(dep)?.status === 'done',
       );
+
       if (depsDone) return id;
     }
 

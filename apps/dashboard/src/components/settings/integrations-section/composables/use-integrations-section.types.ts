@@ -11,8 +11,6 @@ export interface IntegrationTileView {
   description: string;
   /** Toggle state; null for non-toggleable entries (sources). */
   isEnabled: boolean | null;
-  /** Whether credentials exist — drives the toggle's off-state color. */
-  isConfigured: boolean;
   /** Visual status modifier supplied directly to the presentational tile. */
   stateTone: IntegrationTileStateTone;
   /** Optional localized tooltip for the quick-toggle control. */

@@ -7,10 +7,15 @@ import {
   fetchMemoryOverrides,
   updateMemoryOverrides,
 } from '@/api/memory-overrides.api';
+import { warmMemoryModel } from '@/api/warm-memory-model.api';
 
 vi.mock('@/api/memory-overrides.api', () => ({
   fetchMemoryOverrides: vi.fn(),
   updateMemoryOverrides: vi.fn(),
+}));
+
+vi.mock('@/api/warm-memory-model.api', () => ({
+  warmMemoryModel: vi.fn(),
 }));
 
 import { useMemoryOverrides } from './use-memory-overrides';
@@ -111,6 +116,7 @@ describe('useMemoryOverrides', () => {
     await flush();
     await overrides.saveReflectModel('   ');
     expect(updateMemoryOverrides).toHaveBeenCalledWith({ reflectModel: null });
+    expect(warmMemoryModel).not.toHaveBeenCalled();
   });
 
   it('saves a boolean override as-is', async () => {
@@ -150,8 +156,19 @@ describe('useMemoryOverrides', () => {
       await (overrides as any)[method]('  llama3  ');
 
       expect(updateMemoryOverrides).toHaveBeenCalledWith(patch);
+      expect(warmMemoryModel).toHaveBeenCalledWith('llama3');
     },
   );
+
+  it('does not warm a model whose selection failed to persist', async () => {
+    const overrides = mountOverrides();
+    await flush();
+    vi.mocked(updateMemoryOverrides).mockRejectedValueOnce(new Error('off'));
+
+    await overrides.saveResearchModel('research-model');
+
+    expect(warmMemoryModel).not.toHaveBeenCalled();
+  });
 
   it('writes the selected research provider', async () => {
     const overrides = mountOverrides();

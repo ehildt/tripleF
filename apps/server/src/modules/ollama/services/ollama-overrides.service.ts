@@ -2,12 +2,14 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { isMaskedApiKey, maskApiKey } from '@triplef/helpers/mask-api-key';
 import { retryWithBackoff } from '@triplef/helpers/retry-with-backoff';
 
+import { MemoryOllamaOverridesService } from '../../memory-client/services/memory-ollama-overrides.service.js';
 import { ProviderOverridesRepository } from '../../persistence/services/provider-overrides.repository.js';
 import { SecretsCipherService } from '../../secrets/services/secrets-cipher.service.js';
 import { OllamaConfigService } from '../configs/ollama-config.service.js';
 
 import type {
   OllamaConnectionConfig,
+  OllamaConnectionSettings,
   OllamaOverridesPatch,
 } from './ollama-overrides.service.types.js';
 
@@ -39,6 +41,7 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     private readonly ollamaCfg: OllamaConfigService,
     private readonly repository: ProviderOverridesRepository,
     private readonly cipher: SecretsCipherService,
+    private readonly memoryOllamaOverrides: MemoryOllamaOverridesService,
   ) {}
 
   /**
@@ -47,7 +50,7 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
    * not leave the service keyless. A later failure is no longer final:
    * getConfig() re-attempts the restore, throttled, until it succeeds.
    */
-  async onApplicationBootstrap() {
+  async onApplicationBootstrap(): Promise<void> {
     try {
       await retryWithBackoff(() => this.attemptRestore(), {
         attempts: BOOT_RESTORE_ATTEMPTS,
@@ -56,7 +59,9 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
       this.logger.warn(
         `Ollama overrides could not be loaded (staying in-memory, retrying lazily on use): ${error instanceof Error ? error.message : error}`,
       );
+      return;
     }
+    await this.synchronizeSharedConfigOnBoot();
   }
 
   /**
@@ -73,8 +78,14 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     const values = row?.values;
     if (!values || typeof values !== 'object') return;
     const record = values as Record<string, unknown>;
-    const { apiKey, ...rest } = record;
+    const { apiKey, shareWithMemory, warmUpModels, ...rest } = record;
     this.overrides = { ...(rest as OllamaOverridesPatch) };
+    if (typeof shareWithMemory === 'boolean') {
+      this.overrides.shareWithMemory = shareWithMemory;
+    }
+    if (typeof warmUpModels === 'boolean') {
+      this.overrides.warmUpModels = warmUpModels;
+    }
     if (typeof apiKey === 'string' && apiKey) {
       const decrypted = this.cipher.decrypt(apiKey);
       if (decrypted) this.overrides.apiKey = decrypted;
@@ -116,47 +127,125 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     }
   }
 
+  /** Resolve the persisted warm-up value or its sharing-dependent default. */
+  private resolveWarmUpModels(
+    overrides: OllamaOverridesPatch = this.overrides,
+  ): boolean {
+    return overrides.warmUpModels ?? overrides.shareWithMemory ?? true;
+  }
+
+  /** Copy all shared values through the internal Memory boundary. */
+  private async synchronize(overrides: OllamaOverridesPatch): Promise<void> {
+    const connection = this.resolveConnection(overrides);
+    await this.memoryOllamaOverrides.updateOverrides(
+      connection.host,
+      connection.apiKey,
+      this.resolveWarmUpModels(overrides),
+    );
+  }
+
+  /** Restore Memory after process restarts without making startup depend on it. */
+  private async synchronizeSharedConfigOnBoot(): Promise<void> {
+    if (!(this.overrides.shareWithMemory ?? true)) return;
+    try {
+      await retryWithBackoff(
+        async () => {
+          if (this.overrides.shareWithMemory ?? true) {
+            await this.synchronize(this.overrides);
+          }
+        },
+        { attempts: BOOT_RESTORE_ATTEMPTS },
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Initial Memory Ollama synchronization failed; a later Settings write can retry: ${error instanceof Error ? error.message : error}`,
+      );
+    }
+  }
+
   /**
    * The effective connection with the real API key. For internal consumers
    * only (model calls, catalog, health) — never expose this to clients.
    */
   getConfig(): OllamaConnectionConfig {
     this.scheduleLazyRestore();
+    return this.resolveConnection(this.overrides);
+  }
+
+  /** Resolve one candidate without mutating the live overrides. */
+  private resolveConnection(
+    overrides: OllamaOverridesPatch,
+  ): OllamaConnectionConfig {
     return {
       host:
-        this.overrides.host ??
+        overrides.host ??
         this.ollamaCfg.config.host ??
         'http://127.0.0.1:11434/api',
-      apiKey: this.overrides.apiKey ?? this.ollamaCfg.config.apiKey,
+      apiKey: overrides.apiKey ?? this.ollamaCfg.config.apiKey,
+    };
+  }
+
+  /** Current server-owned model warm-up preference. */
+  getWarmUpModels(): boolean {
+    this.scheduleLazyRestore();
+    return this.resolveWarmUpModels();
+  }
+
+  /**
+   * The effective connection and sharing preference with a masked API key.
+   * This is the only connection form that may leave the server.
+   */
+  getMaskedConfig(): OllamaConnectionSettings {
+    const config = this.getConfig();
+    return {
+      host: config.host,
+      apiKey: maskApiKey(config.apiKey),
+      shareWithMemory: this.overrides.shareWithMemory ?? true,
+      warmUpModels: this.resolveWarmUpModels(),
     };
   }
 
   /**
-   * The effective connection with the API key masked (****************).
-   * This is the only connection form that may leave the server.
+   * Apply one settings patch. Connection and warm-up changes and sharing
+   * activation are copied to memory before the live server state changes; a
+   * failed upstream write therefore leaves the server unchanged. Explicitly
+   * enabling sharing always enables warm-up in both applications.
    */
-  getMaskedConfig(): OllamaConnectionConfig {
-    const config = this.getConfig();
-    return { host: config.host, apiKey: maskApiKey(config.apiKey) };
-  }
-
-  updateConfig(patch: OllamaOverridesPatch): void {
+  async updateConfig(patch: OllamaOverridesPatch): Promise<void> {
+    const resolved = this.resolveOverrides(patch);
+    const next =
+      patch.shareWithMemory === true
+        ? { ...resolved, warmUpModels: true }
+        : resolved;
+    const changesSharedValues =
+      patch.host !== undefined ||
+      patch.apiKey !== undefined ||
+      patch.warmUpModels !== undefined;
+    const shouldSynchronize =
+      (next.shareWithMemory ?? true) &&
+      (changesSharedValues || patch.shareWithMemory === true);
+    if (shouldSynchronize) await this.synchronize(next);
     // Live overrides are fresher than any persisted row — never restore over them.
     this.restored = true;
-    const host = patch.host?.trim();
-    if (host) this.overrides.host = host.replace(/\/+$/, '');
-    if (patch.apiKey !== undefined) this.updateApiKeyOverride(patch.apiKey);
+    this.overrides = next;
     this.persistOverrides();
   }
 
   /**
-   * Drop all overrides — the effective connection falls back to the
-   * pristine env defaults (including the env API key).
+   * Drop connection overrides back to the pristine env defaults. The sharing
+   * preference survives reset; warm-up returns to its sharing-dependent
+   * default. When active, the defaults are first applied to memory.
    */
-  resetConfig(): OllamaConnectionConfig {
+  async resetConfig(): Promise<OllamaConnectionSettings> {
+    const shareWithMemory = this.overrides.shareWithMemory ?? true;
+    const next: OllamaOverridesPatch = {
+      shareWithMemory,
+      warmUpModels: shareWithMemory,
+    };
+    if (shareWithMemory) await this.synchronize(next);
     this.restored = true;
-    this.overrides = {};
-    void this.repository.deleteByProvider(OLLAMA_PROVIDER_KEY);
+    this.overrides = next;
+    this.persistOverrides();
     return this.getMaskedConfig();
   }
 
@@ -189,18 +278,32 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
   }
 
   /**
-   * API key patch rules: a masked-looking value is ignored (it is the
-   * display form, not a key); an empty value clears the override so the
-   * env key applies again; anything else becomes the new override.
+   * Resolve a patch against the current overrides. Masked API keys are display
+   * values and never replace the real key; an empty key restores the env
+   * baseline. Hosts are normalized once so server and memory receive the same
+   * effective URL.
    */
-  private updateApiKeyOverride(value: unknown): void {
-    if (isMaskedApiKey(value)) return;
-    if (typeof value === 'string' && value.trim() === '') {
-      delete this.overrides.apiKey;
-      return;
+  private resolveOverrides(patch: OllamaOverridesPatch): OllamaOverridesPatch {
+    const next = { ...this.overrides };
+    const host = patch.host?.trim();
+    if (host) next.host = host.replace(/\/+$/, '');
+    if (patch.apiKey !== undefined && !isMaskedApiKey(patch.apiKey)) {
+      if (patch.apiKey.trim() === '') delete next.apiKey;
+      else next.apiKey = patch.apiKey.trim();
     }
-    if (typeof value === 'string') {
-      this.overrides.apiKey = value.trim();
+    if (patch.shareWithMemory !== undefined) {
+      if (
+        patch.shareWithMemory === false &&
+        (this.overrides.shareWithMemory ?? true)
+      ) {
+        // Disabling sharing must not implicitly disable the current warm-up.
+        next.warmUpModels = this.resolveWarmUpModels(this.overrides);
+      }
+      next.shareWithMemory = patch.shareWithMemory;
     }
+    if (patch.warmUpModels !== undefined) {
+      next.warmUpModels = patch.warmUpModels;
+    }
+    return next;
   }
 }

@@ -137,7 +137,9 @@ export function useSocketSubscriptions() {
         continue;
       }
       if (conversation.stream === sub.stream) continue;
-      void configuration.setStream(conversation.id, sub.stream);
+      void configuration.patchConversation(conversation.id, {
+        stream: sub.stream,
+      });
     }
   }
 

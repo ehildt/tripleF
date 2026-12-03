@@ -9,6 +9,8 @@ vi.mock('../../../composables/use-toast/use-toast', () => ({
 const baseOllamaConnection = {
   host: 'http://localhost:11434/api',
   apiKey: 'ollama-key',
+  shareWithMemory: false,
+  warmUpModels: false,
 };
 
 const baseSnapshot = {
@@ -214,6 +216,21 @@ describe('useSettingsConfig', () => {
       expect.objectContaining({
         method: 'PUT',
         body: JSON.stringify({ host: 'https://ollama.com/api' }),
+      }),
+    );
+  });
+
+  it('persists the server memory-sharing preference', async () => {
+    const { refreshConfig, patchConfig } = useSettingsConfig();
+    await refreshConfig();
+
+    await patchConfig('ollama', 'shareWithMemory', true);
+
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/v1/ollama-overrides'),
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({ shareWithMemory: true }),
       }),
     );
   });

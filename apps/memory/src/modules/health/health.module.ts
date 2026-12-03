@@ -8,8 +8,8 @@ import { HealthService } from './services/health.service.js';
 
 /**
  * Readiness surface: Terminus wiring plus the health service/controller.
- * The Qdrant indicator the service probes is provided by the global qdrant
- * module; the Ollama override config comes through an explicit import.
+ * The vector-database indicator the service probes is provided by the global
+ * vector-database module; the Ollama override config comes through an explicit import.
  *
  * Per-site Terminus registration: the factory stamps a fresh indicator
  * scope per importing module — with only HealthModule importing it, this

@@ -5,9 +5,9 @@ import {
 } from '@triplef/agent/schemas';
 import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
-import { normalizeCommunity } from '../../qdrant/helpers/normalize-community.helper.js';
-import { normalizeNode } from '../../qdrant/helpers/normalize-node.helper.js';
-import { normalizeSubject } from '../../qdrant/helpers/normalize-subject.helper.js';
+import { normalizeCommunity } from '../../vector-database/helpers/normalize-community.helper.js';
+import { normalizeNode } from '../../vector-database/helpers/normalize-node.helper.js';
+import { normalizeSubject } from '../../vector-database/helpers/normalize-subject.helper.js';
 
 import { normalizeCategory } from './normalize-category.helper.js';
 import { normalizeTags } from './normalize-tags.helper.js';

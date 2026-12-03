@@ -409,6 +409,8 @@ export function useSubmit(): SubmitController {
       obsidianAutoSave: activeConversation.value?.obsidianAutoSave ?? false,
       obsidianWorkingNotePath:
         activeConversation.value?.obsidianWorkingNotePath,
+      obsidianConversationFolder:
+        activeConversation.value?.obsidianConversationFolder,
       hasNewImages,
       conversationMetadata,
       language: i18n.global.locale.value,

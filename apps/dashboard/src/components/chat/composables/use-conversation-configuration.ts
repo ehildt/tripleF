@@ -17,6 +17,7 @@ type ConversationConfigPatch = Partial<
     | 'roomId'
     | 'obsidianAutoSave'
     | 'obsidianWorkingNotePath'
+    | 'obsidianConversationFolder'
   >
 >;
 
@@ -25,12 +26,6 @@ interface ConversationConfiguration {
     conversationStoreId: string,
     patch: ConversationConfigPatch,
   ) => Promise<void>;
-  setModel: (conversationStoreId: string, model: string) => Promise<void>;
-  setNumCtx: (conversationStoreId: string, numCtx: string) => Promise<void>;
-  setThink: (conversationStoreId: string, think: string) => Promise<void>;
-  setStream: (conversationStoreId: string, stream: boolean) => Promise<void>;
-  setEvent: (conversationStoreId: string, event: string) => Promise<void>;
-  setRoomId: (conversationStoreId: string, roomId: string) => Promise<void>;
   setConversationId: (
     conversationStoreId: string,
     serverConversationId: string,
@@ -73,39 +68,6 @@ export function useConversationConfiguration(): ConversationConfiguration {
     });
   }
 
-  function setModel(conversationStoreId: string, model: string): Promise<void> {
-    return patchConversation(conversationStoreId, { model });
-  }
-
-  function setNumCtx(
-    conversationStoreId: string,
-    numCtx: string,
-  ): Promise<void> {
-    return patchConversation(conversationStoreId, { numCtx });
-  }
-
-  function setThink(conversationStoreId: string, think: string): Promise<void> {
-    return patchConversation(conversationStoreId, { think });
-  }
-
-  function setStream(
-    conversationStoreId: string,
-    stream: boolean,
-  ): Promise<void> {
-    return patchConversation(conversationStoreId, { stream });
-  }
-
-  function setEvent(conversationStoreId: string, event: string): Promise<void> {
-    return patchConversation(conversationStoreId, { event });
-  }
-
-  function setRoomId(
-    conversationStoreId: string,
-    roomId: string,
-  ): Promise<void> {
-    return patchConversation(conversationStoreId, { roomId });
-  }
-
   function setConversationId(
     conversationStoreId: string,
     serverConversationId: string,
@@ -138,12 +100,6 @@ export function useConversationConfiguration(): ConversationConfiguration {
 
   return {
     patchConversation,
-    setModel,
-    setNumCtx,
-    setThink,
-    setStream,
-    setEvent,
-    setRoomId,
     setConversationId,
     setSavedFileInfos,
     setSubscriptions,

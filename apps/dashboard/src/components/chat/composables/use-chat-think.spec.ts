@@ -5,7 +5,7 @@ import { type Ref } from 'vue';
 import { useChatThink } from './use-chat-think';
 
 const toast = vi.hoisted(() => ({ warning: vi.fn() }));
-const configuration = vi.hoisted(() => ({ setThink: vi.fn() }));
+const configuration = vi.hoisted(() => ({ patchConversation: vi.fn() }));
 
 vi.mock('@/components/chat/composables/use-conversation-configuration', () => ({
   useConversationConfiguration: () => configuration,
@@ -43,7 +43,7 @@ describe('useChatThink', () => {
     localStorage.clear();
     vi.restoreAllMocks();
     toast.warning.mockClear();
-    configuration.setThink.mockClear();
+    configuration.patchConversation.mockClear();
     chatConversation.conversationId.value = '';
     chatConversation.selectedModel.value = null;
   });
@@ -85,7 +85,9 @@ describe('useChatThink', () => {
     selectThink('low');
 
     expect(localStorage.getItem('harness-selected-think')).toBe('low');
-    expect(configuration.setThink).toHaveBeenCalledWith('conv-1', 'low');
+    expect(configuration.patchConversation).toHaveBeenCalledWith('conv-1', {
+      think: 'low',
+    });
   });
 
   it('selectThink does not touch the store without a conversation id', () => {
@@ -94,7 +96,7 @@ describe('useChatThink', () => {
     const { selectThink } = useChatThink();
     selectThink('off');
 
-    expect(configuration.setThink).not.toHaveBeenCalled();
+    expect(configuration.patchConversation).not.toHaveBeenCalled();
   });
 
   it('warns and resets to off when a non-thinking model is selected', async () => {

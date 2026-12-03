@@ -139,7 +139,7 @@ export default {
     'Chat-Modell für den Partitions-Konsolidierungslauf (env-Basis MEMORY_CONSOLIDATE_MODEL)',
   memoryClassifyModel: 'Klassifizierungsmodell',
   memoryClassifyModelDesc:
-    'Chat-Modell für den Enzyklopädie-Klassifizierungsjob (env-Basis ENCYCLOPEDIA_CLASSIFY_MODEL)',
+    'Chat-Modell für den Enzyklopädie-Klassifizierungsjob (env-Basis MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL)',
   memoryReflectModel: 'Reflexionsmodell',
   memoryReflectModelDesc:
     'Chat-Modell für die Reflexions-Friktionsurteile (env-Basis MEMORY_REFLECT_MODEL)',

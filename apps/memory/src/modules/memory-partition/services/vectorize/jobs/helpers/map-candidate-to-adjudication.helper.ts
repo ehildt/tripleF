@@ -1,4 +1,4 @@
-import type { MemoryRole } from '../../../../../qdrant/models/memory.model.js';
+import type { MemoryRole } from '../../../../../vector-database/models/memory.model.js';
 
 /** Project a candidate point into the adjudication-input shape. */
 export function mapCandidateToAdjudication(candidate: {

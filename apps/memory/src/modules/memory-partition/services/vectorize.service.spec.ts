@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { deterministicPointId } from '../../qdrant/helpers/deterministic-point-id.helper.js';
-import type { QdrantConfig } from '../../qdrant/models/qdrant-config.model.js';
+import { deterministicPointId } from '../../vector-database/helpers/deterministic-point-id.helper.js';
+import type { VectorDatabaseConfig } from '../../vector-database/models/vector-database-config.model.js';
 
 import { VectorizeService } from './vectorize.service.js';
 
@@ -28,7 +28,7 @@ function makeService() {
       resolveLabels: vi.fn().mockResolvedValue([]),
       applyIconHint: vi.fn(),
     } as never,
-    { enabled: true, consolidateThreshold: 50 } as QdrantConfig,
+    { enabled: true, consolidateThreshold: 50 } as VectorDatabaseConfig,
   );
   embed.mockImplementation((input: string[]) =>
     Promise.resolve(input.map((_, i) => [i, 0, 1])),
@@ -113,7 +113,7 @@ describe('VectorizeService.storeRecord', () => {
         resolveLabels: vi.fn().mockResolvedValue([]),
         applyIconHint: vi.fn(),
       } as never,
-      { enabled: false, consolidateThreshold: 50 } as QdrantConfig,
+      { enabled: false, consolidateThreshold: 50 } as VectorDatabaseConfig,
     );
 
     await expect(
@@ -181,7 +181,7 @@ describe('VectorizeService.storeRecord', () => {
       { enqueueConsolidateJob: vi.fn() } as never,
       { getConsolidateModel: vi.fn() } as never,
       { resolveLabels, applyIconHint } as never,
-      { enabled: true, consolidateThreshold: 50 } as QdrantConfig,
+      { enabled: true, consolidateThreshold: 50 } as VectorDatabaseConfig,
     );
 
     await service.storeRecord({
@@ -233,7 +233,7 @@ describe('VectorizeService.storeRecord', () => {
         resolveLabels: vi.fn().mockResolvedValue([]),
         applyIconHint: vi.fn(),
       } as never,
-      { enabled: true, consolidateThreshold: 50 } as QdrantConfig,
+      { enabled: true, consolidateThreshold: 50 } as VectorDatabaseConfig,
     );
 
     await service.storeRecord({
@@ -267,7 +267,7 @@ describe('VectorizeService.storeRecord', () => {
         resolveLabels: vi.fn().mockResolvedValue([]),
         applyIconHint: vi.fn(),
       } as never,
-      { enabled: true, consolidateThreshold: 50 } as QdrantConfig,
+      { enabled: true, consolidateThreshold: 50 } as VectorDatabaseConfig,
     );
 
     const id = await service2.storeRecord({
@@ -298,7 +298,7 @@ describe('VectorizeService.deleteRecords', () => {
       { enqueueConsolidateJob: vi.fn() } as never,
       { getConsolidateModel: vi.fn() } as never,
       { resolveLabels: vi.fn(), applyIconHint: vi.fn() } as never,
-      { enabled: true, consolidateThreshold: 50 } as QdrantConfig,
+      { enabled: true, consolidateThreshold: 50 } as VectorDatabaseConfig,
     );
 
     const outcome = await service.deleteRecords({
@@ -324,7 +324,7 @@ describe('VectorizeService.deleteRecords', () => {
       { enqueueConsolidateJob: vi.fn() } as never,
       { getConsolidateModel: vi.fn() } as never,
       { resolveLabels: vi.fn(), applyIconHint: vi.fn() } as never,
-      { enabled: true, consolidateThreshold: 50 } as QdrantConfig,
+      { enabled: true, consolidateThreshold: 50 } as VectorDatabaseConfig,
     );
 
     const outcome = await service.deleteRecords({
@@ -349,7 +349,7 @@ describe('VectorizeService.deleteRecords', () => {
       { enqueueConsolidateJob: vi.fn() } as never,
       { getConsolidateModel: vi.fn() } as never,
       { resolveLabels: vi.fn(), applyIconHint: vi.fn() } as never,
-      { enabled: true, consolidateThreshold: 50 } as QdrantConfig,
+      { enabled: true, consolidateThreshold: 50 } as VectorDatabaseConfig,
     );
 
     await expect(
@@ -365,7 +365,7 @@ describe('VectorizeService.deleteRecords', () => {
       { enqueueConsolidateJob: vi.fn() } as never,
       { getConsolidateModel: vi.fn() } as never,
       { resolveLabels: vi.fn(), applyIconHint: vi.fn() } as never,
-      { enabled: false, consolidateThreshold: 50 } as QdrantConfig,
+      { enabled: false, consolidateThreshold: 50 } as VectorDatabaseConfig,
     );
 
     await expect(

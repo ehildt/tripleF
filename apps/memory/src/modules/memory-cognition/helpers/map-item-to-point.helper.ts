@@ -1,6 +1,6 @@
 import { INSIGHT_TAGS } from '@triplef/agent/schemas';
 
-import { deterministicPointId } from '../../qdrant/helpers/deterministic-point-id.helper.js';
+import { deterministicPointId } from '../../vector-database/helpers/deterministic-point-id.helper.js';
 
 /** Assemble one cognition insight point from a store item. */
 export function mapItemToPoint(

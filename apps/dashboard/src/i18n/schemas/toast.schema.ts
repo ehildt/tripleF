@@ -22,6 +22,8 @@ export const toastSchema = z.object({
   apiKeySaved: z.string(),
   failedSaveApiKey: z.string(),
   failedSaveOllamaHost: z.string(),
+  failedSaveOllamaWarmUp: z.string(),
+  failedSaveOllamaSharing: z.string(),
   retried: z.string(),
   retryFailed: z.string(),
   jobArchived: z.string(),

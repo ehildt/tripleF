@@ -1,8 +1,8 @@
 import { normalizeCategory } from '../../memory-partition/helpers/normalize-category.helper.js';
 import { normalizeTags } from '../../memory-partition/helpers/normalize-tags.helper.js';
 import type { MemoryTaxonomyKind } from '../../persistence/constants/memory-taxonomy.constant.js';
-import { normalizeCommunity } from '../../qdrant/helpers/normalize-community.helper.js';
-import { normalizeSubject } from '../../qdrant/helpers/normalize-subject.helper.js';
+import { normalizeCommunity } from '../../vector-database/helpers/normalize-community.helper.js';
+import { normalizeSubject } from '../../vector-database/helpers/normalize-subject.helper.js';
 
 /**
  * Normalize one label with its tier's boundary normalizer (the same rules

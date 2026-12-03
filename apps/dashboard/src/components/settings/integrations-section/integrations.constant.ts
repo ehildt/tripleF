@@ -1,3 +1,4 @@
+import { ObsidianIcon } from '@dev.icons/vue/mono';
 import {
   Clapperboard,
   Globe,
@@ -5,8 +6,6 @@ import {
   Search,
   TrendingUp,
 } from '@lucide/vue';
-
-import obsidianIcon from '@/assets/icons/obsidian-icon.svg?raw';
 
 import type { IntegrationMeta } from './integrations.model';
 
@@ -56,7 +55,7 @@ export const INTEGRATIONS: readonly IntegrationMeta[] = [
     nameKey: 'common.obsidian',
     descriptionKey: 'common.integrationObsidianDesc',
     toggleTitleKey: 'common.enableObsidian',
-    iconSvg: obsidianIcon,
+    icon: ObsidianIcon,
     toggleable: true,
     isConfigured: (config) =>
       !!config.obsidian?.baseUrl.trim() && !!config.obsidian.apiKey,
