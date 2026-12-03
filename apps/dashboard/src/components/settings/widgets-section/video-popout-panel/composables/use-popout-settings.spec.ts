@@ -48,7 +48,6 @@ describe('usePopoutSettings', () => {
     store.setPopoutRememberPosition(false);
     store.setPopoutHideOnPlaylist(true);
     store.setPopoutAutoDock(false);
-    store.setPopoutShowBarAlways(false);
 
     usePopoutSettings().resetPopoutSettings();
 
@@ -57,7 +56,6 @@ describe('usePopoutSettings', () => {
     expect(store.popoutRememberPosition).toBe(true);
     expect(store.popoutHideOnPlaylist).toBe(false);
     expect(store.popoutAutoDock).toBe(true);
-    expect(store.popoutShowBarAlways).toBe(true);
     expect(clearFloatingPopupRectMock).toHaveBeenCalledTimes(1);
   });
 });

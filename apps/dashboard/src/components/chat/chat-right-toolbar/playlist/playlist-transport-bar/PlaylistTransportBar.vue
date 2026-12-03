@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Eye, EyeOff, Pause, Play, Repeat, Square } from '@lucide/vue';
+import { Expand, Minus, Pause, Play, Repeat, Square } from '@lucide/vue';
 
 import Marquee from '@/components/shared/ui/marquee/Marquee.vue';
 import Tooltip from '@/components/shared/ui/tooltip/Tooltip.vue';
@@ -50,6 +50,25 @@ const emit = defineEmits<{
       </Tooltip>
       <Tooltip
         :text="
+          popoutHidden ? $t('common.showPopupHint') : $t('common.minimizeVideo')
+        "
+      >
+        <button
+          type="button"
+          class="playlist-transport-bar__transport-button"
+          :aria-pressed="popoutHidden"
+          :aria-label="$t('common.togglePopupVisibilityPlaylist')"
+          @click="emit('togglePopoutVisibility')"
+        >
+          <Expand
+            v-if="popoutHidden"
+            class="playlist-transport-bar__transport-icon"
+          />
+          <Minus v-else class="playlist-transport-bar__transport-icon" />
+        </button>
+      </Tooltip>
+      <Tooltip
+        :text="
           autoplayEnabled
             ? $t('common.autoplayOnHint')
             : $t('common.autoplayOff')
@@ -66,30 +85,6 @@ const emit = defineEmits<{
           @click="emit('toggleAutoplay')"
         >
           <Repeat class="playlist-transport-bar__transport-icon" />
-        </button>
-      </Tooltip>
-      <Tooltip
-        :text="
-          popoutHidden
-            ? $t('common.popupHiddenHint')
-            : $t('common.showPopupHint')
-        "
-      >
-        <button
-          type="button"
-          class="playlist-transport-bar__transport-button"
-          :class="{
-            'playlist-transport-bar__transport-button--active': popoutHidden,
-          }"
-          :aria-pressed="popoutHidden"
-          :aria-label="$t('common.togglePopupVisibilityPlaylist')"
-          @click="emit('togglePopoutVisibility')"
-        >
-          <EyeOff
-            v-if="popoutHidden"
-            class="playlist-transport-bar__transport-icon"
-          />
-          <Eye v-else class="playlist-transport-bar__transport-icon" />
         </button>
       </Tooltip>
     </div>

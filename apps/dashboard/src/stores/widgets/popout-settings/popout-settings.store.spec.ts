@@ -17,7 +17,6 @@ describe('usePopoutSettingsStore', () => {
     expect(store.popoutRememberPosition).toBe(true);
     expect(store.popoutHideOnPlaylist).toBe(false);
     expect(store.popoutAutoDock).toBe(true);
-    expect(store.popoutShowBarAlways).toBe(true);
   });
 
   it('hydrates persisted boolean preferences and anchor', () => {
@@ -25,7 +24,6 @@ describe('usePopoutSettingsStore', () => {
     localStorage.setItem('vision-popout-remember-position', 'false');
     localStorage.setItem('vision-popout-hide-on-playlist', 'true');
     localStorage.setItem('vision-popout-auto-dock', 'false');
-    localStorage.setItem('vision-popout-show-bar-always', 'false');
     localStorage.setItem('vision-popout-anchor', 'top-left');
 
     const store = usePopoutSettingsStore();
@@ -34,7 +32,6 @@ describe('usePopoutSettingsStore', () => {
     expect(store.popoutRememberPosition).toBe(false);
     expect(store.popoutHideOnPlaylist).toBe(true);
     expect(store.popoutAutoDock).toBe(false);
-    expect(store.popoutShowBarAlways).toBe(false);
     expect(store.popoutAnchor).toBe('top-left');
   });
 
@@ -51,7 +48,6 @@ describe('usePopoutSettingsStore', () => {
     store.setPopoutRememberPosition(false);
     store.setPopoutHideOnPlaylist(true);
     store.setPopoutAutoDock(false);
-    store.setPopoutShowBarAlways(false);
 
     expect(localStorage.getItem('vision-popout-enabled')).toBe('false');
     expect(localStorage.getItem('vision-popout-anchor')).toBe('top-right');
@@ -60,7 +56,6 @@ describe('usePopoutSettingsStore', () => {
     );
     expect(localStorage.getItem('vision-popout-hide-on-playlist')).toBe('true');
     expect(localStorage.getItem('vision-popout-auto-dock')).toBe('false');
-    expect(localStorage.getItem('vision-popout-show-bar-always')).toBe('false');
   });
 
   it('resets every preference back to its default', () => {
@@ -70,7 +65,6 @@ describe('usePopoutSettingsStore', () => {
     store.setPopoutRememberPosition(false);
     store.setPopoutHideOnPlaylist(true);
     store.setPopoutAutoDock(false);
-    store.setPopoutShowBarAlways(false);
 
     store.resetPopoutSettings();
 
@@ -79,6 +73,5 @@ describe('usePopoutSettingsStore', () => {
     expect(store.popoutRememberPosition).toBe(true);
     expect(store.popoutHideOnPlaylist).toBe(false);
     expect(store.popoutAutoDock).toBe(true);
-    expect(store.popoutShowBarAlways).toBe(true);
   });
 });

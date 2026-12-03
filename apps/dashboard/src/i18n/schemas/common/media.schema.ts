@@ -45,7 +45,6 @@ export const commonMediaSchema = z.object({
   chartShowTooltipDesc: z.string().optional(),
   autoplayOnHint: z.string().optional(),
   autoplayOff: z.string().optional(),
-  popupHiddenHint: z.string().optional(),
   showPopupHint: z.string().optional(),
   switchToImageGallery: z.string().optional(),
   switchToImageList: z.string().optional(),

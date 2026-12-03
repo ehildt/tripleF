@@ -9,16 +9,15 @@ import type { ResizeDirection } from '@/types/resize-direction.model';
 
 import { POPUP_ANCHOR_STYLES } from '../../popup-anchor-styles.constant';
 import {
-  FLOATING_MEDIA_BAR_HEIGHT_PX,
   MIN_PLAYER_MEDIA_HEIGHT_PX,
   MIN_PLAYER_MEDIA_WIDTH_PX,
+  POPUP_MEDIA_ASPECT_RATIO,
 } from './player-media-floor.constant';
 import type { PopupGeometryControls } from './use-popup-geometry.types';
 
-/** Smallest popup: media ≥360×200px even with the media bar visible. */
+/** Smallest popup: the 16:9 media itself stays at least 360×202.5px. */
 const MIN_POPUP_WIDTH_PX = MIN_PLAYER_MEDIA_WIDTH_PX;
-const MIN_POPUP_HEIGHT_PX =
-  MIN_PLAYER_MEDIA_HEIGHT_PX + FLOATING_MEDIA_BAR_HEIGHT_PX;
+const MIN_POPUP_HEIGHT_PX = MIN_PLAYER_MEDIA_HEIGHT_PX;
 const VIEWPORT_MARGIN_PX = 16;
 const OPACITY_SNAP_STEP_PERCENT = 25;
 const OPACITY_SNAP_THRESHOLD_PERCENT = 3;
@@ -41,7 +40,7 @@ export function usePopupGeometry(): PopupGeometryControls {
             left: `${rect.x}px`,
             top: `${rect.y}px`,
             width: `${rect.width}px`,
-            height: `${rect.height}px`,
+            height: `${rect.width / POPUP_MEDIA_ASPECT_RATIO}px`,
           }
         : POPUP_ANCHOR_STYLES[popoutSettingsStore.popoutAnchor]),
     };
@@ -60,11 +59,11 @@ export function usePopupGeometry(): PopupGeometryControls {
     return captured;
   }
 
-  function startDrag(event: PointerEvent): void {
+  function startDrag(event: PointerEvent, onDragMove?: () => void): void {
     const bar = event.currentTarget;
     if (!(bar instanceof HTMLElement)) return;
-    const popup = bar.parentElement;
-    if (!popup) return;
+    const popup = bar.closest('[data-floating-popout]');
+    if (!(popup instanceof HTMLElement)) return;
 
     const startRect = capturePopupRect(popup);
     const offsetX = event.clientX - startRect.x;
@@ -81,6 +80,7 @@ export function usePopupGeometry(): PopupGeometryControls {
             y: move.clientY - offsetY,
           }),
         );
+        onDragMove?.();
       },
       playback.rememberFloatingPopupRect,
     );
@@ -97,7 +97,7 @@ export function usePopupGeometry(): PopupGeometryControls {
     if (!popup) return;
 
     const start = capturePopupRect(popup);
-    const ratio = start.width / start.height;
+    const ratio = POPUP_MEDIA_ASPECT_RATIO;
     const startClientX = event.clientX;
     const startClientY = event.clientY;
 

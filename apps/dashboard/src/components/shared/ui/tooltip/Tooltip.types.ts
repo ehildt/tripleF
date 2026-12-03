@@ -10,6 +10,8 @@ export interface TooltipProps {
   positions?: TooltipPosition[];
   /** When true, no panel is rendered. */
   disabled?: boolean;
+  /** Show only when the default-slot trigger has clipped content. */
+  onlyWhenOverflow?: boolean;
   /**
    * When set, the panel wraps at this max width (with word-break) instead
    * of staying a single nowrap line — for long titles and descriptions.

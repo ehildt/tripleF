@@ -10,7 +10,6 @@ import { useAppNavigation } from './components/app/composables/use-app-navigatio
 import { useAttachmentLifecycle } from './components/app/composables/use-attachment-lifecycle';
 import { useDlqLiveEvents } from './components/app/composables/use-dlq-live-events';
 import { useModelCatalog } from './components/app/composables/use-model-catalog';
-import { usePlaylistMarquee } from './components/app/composables/use-playlist-marquee';
 import TabMenu from './components/app/tab-menu/TabMenu.vue';
 import { useConversationCatalog } from './components/chat/composables/use-conversation-catalog';
 import { useHarnessEvents } from './components/chat/composables/use-harness-events';
@@ -25,7 +24,6 @@ import { usePreprocessingSettingsSync } from './composables/use-preprocessing-se
 import { useTheme } from './composables/use-theme/use-theme';
 import { useNavigationStore } from './stores/app/navigation/navigation.store';
 import { useDebugStore } from './stores/debug/debug.store';
-import { usePopoutSettingsStore } from './stores/widgets/popout-settings/popout-settings.store';
 
 const debugStore = useDebugStore();
 const modelCatalog = useModelCatalog();
@@ -40,7 +38,6 @@ const { socketId } = socket;
 conversationCatalog.watchActiveConversationBookmark();
 void conversationCatalog.bootstrapConversations();
 useAttachmentLifecycle();
-const popoutSettingsStore = usePopoutSettingsStore();
 const playlistCatalog = usePlaylistCatalog();
 const preprocessingSettingsSync = usePreprocessingSettingsSync();
 void preprocessingSettingsSync.loadSettings();
@@ -48,8 +45,6 @@ void preprocessingSettingsSync.loadSettings();
 // The playback session is an app-level service: created once here, shared by
 // import across the tree, and passed as a prop to the floating player.
 const playback = usePlaybackSession();
-
-const { playlistMarqueeVisible } = usePlaylistMarquee(playback);
 
 // Playlists are session-global (keyed by sessionId, not conversation). Load
 // them once at boot so every surface — the chat right toolbar tab and the
@@ -105,11 +100,7 @@ onMounted(() => {
     <ToastContainer />
     <PopoutPreview />
     <PlaylistPreview />
-    <FloatingPlayer
-      :session="playback"
-      :show-title-marquee="!playlistMarqueeVisible"
-      :popout-show-bar-always="popoutSettingsStore.popoutShowBarAlways"
-    />
+    <FloatingPlayer :session="playback" />
     <FloatingPlaylist />
     <AppFooter :socket-id="socketId" />
   </div>

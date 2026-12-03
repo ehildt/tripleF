@@ -124,16 +124,8 @@ export default {
   integrationObsidianDesc:
     'Kuratierte Markdown-Notizen über deine authentifizierte Obsidian Local REST API',
   enableObsidian: 'Obsidian aktivieren',
-  obsidianDisabled:
-    'Obsidian ist konfiguriert, aber deaktiviert. Aktiviere es unter Einstellungen → Integrationen.',
-  obsidianIncomplete:
-    'Obsidian benötigt eine erreichbare Basis-URL und einen API-Schlüssel unter Einstellungen → Integrationen.',
-  obsidianRetry:
-    'Obsidian ist nicht verfügbar. Klicke, um die Verbindung erneut zu prüfen.',
-  obsidianEnableAutonomy:
-    'Obsidian ist verbunden. Klicke, um autonome Kuration für diese Unterhaltung zu erlauben.',
-  obsidianDisableAutonomy:
-    'Autonome Obsidian-Kuration ist für diese Unterhaltung aktiv. Klicke für ausschließlich explizite Anfragen.',
+  obsidianEnableAutonomy: 'Obsidian-Auto-Kuration aktivieren',
+  obsidianDisableAutonomy: 'Obsidian-Auto-Kuration deaktivieren',
   obsidianTestConnection: 'Obsidian-Verbindung testen',
   resetObsidianToDefaults: 'Obsidian auf Standardwerte zurücksetzen',
   obsidianBaseUrl: 'Obsidian-Basis-URL',
@@ -245,9 +237,6 @@ export default {
   rememberPositionDesc: 'Position nach einem Neuladen behalten',
   autodock: 'Auto-Andocken',
   autodockDesc: 'Andocken, wenn das Video wieder in den Blick scrollt',
-  alwaysShowBar: 'Leiste immer anzeigen',
-  alwaysShowBarDesc:
-    'Die Steuerleiste sichtbar lassen statt sie bei Hover zu zeigen',
   toastPositionDesc: 'Wo der Toast-Stapel zuerst erscheint',
   autoHide: 'Auto-Ausblenden',
   autoHideDesc: 'Jeden Toast nach so vielen Sekunden automatisch ausblenden',

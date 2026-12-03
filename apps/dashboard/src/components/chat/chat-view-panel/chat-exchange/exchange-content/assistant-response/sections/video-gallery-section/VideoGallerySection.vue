@@ -11,17 +11,11 @@ import { computed, useId } from 'vue';
 import { useResponseMediaPresentation } from '@/components/chat/chat-view-panel/chat-exchange/exchange-content/assistant-response/shared/composables/use-response-media-presentation';
 import AssistantCarousel from '@/components/chat/shared/ui/media-carousel/AssistantCarousel.vue';
 import SectionTitle from '@/components/chat/shared/ui/section-title/SectionTitle.vue';
-import type { VideoGalleryItem } from '@/types/assistant-response-data.model';
 
 import VideoGalleryItemComponent from './video-gallery-item/VideoGalleryItem.vue';
+import type { VideoGallerySectionProps } from './VideoGallerySection.types';
 
-const props = defineProps<{
-  title?: string;
-  items?: VideoGalleryItem[];
-  /** Optional fixed column count (e.g. 3 review videos in a row). When set,
-   *  overrides the responsive count-based layout of the list presentation. */
-  columns?: number;
-}>();
+const props = defineProps<VideoGallerySectionProps>();
 
 const count = computed(() => props.items?.length ?? 0);
 
@@ -34,6 +28,7 @@ const titleId = useId();
 
 /** The prompt-bar presentation switch: carousel (gallery) or card grid (list). */
 const presentation = useResponseMediaPresentation('video');
+const isListPresentation = computed(() => presentation.value !== 'gallery');
 </script>
 
 <template>
@@ -52,27 +47,30 @@ const presentation = useResponseMediaPresentation('video');
       :title-id="titleId"
     />
     <!-- List presentation: the responsive card grid. -->
-    <template v-else>
-      <SectionTitle v-if="title" :id="titleId" :title="title" />
-      <ul
-        class="video-gallery"
-        :class="[
-          columnsClass
-            ? columnsClass
-            : {
-                'video-gallery--count-1': count === 1,
-                'video-gallery--count-2': count === 2,
-                'video-gallery--count-3-plus': count >= 3,
-              },
-        ]"
-      >
-        <VideoGalleryItemComponent
-          v-for="(item, index) in items"
-          :key="`${item.videoUrl}-${index}`"
-          :item="item"
-        />
-      </ul>
-    </template>
+    <SectionTitle
+      v-if="isListPresentation && title"
+      :id="titleId"
+      :title="title"
+    />
+    <ul
+      v-if="isListPresentation"
+      class="video-gallery"
+      :class="[
+        columnsClass
+          ? columnsClass
+          : {
+              'video-gallery--count-1': count === 1,
+              'video-gallery--count-2': count === 2,
+              'video-gallery--count-3-plus': count >= 3,
+            },
+      ]"
+    >
+      <VideoGalleryItemComponent
+        v-for="(item, index) in items"
+        :key="`${item.videoUrl}-${index}`"
+        :item="item"
+      />
+    </ul>
   </section>
 </template>
 
@@ -129,14 +127,14 @@ const presentation = useResponseMediaPresentation('video');
     flex: 0 0 100%;
   }
 
-  /* The lone last-row item uses a wider 2:1 frame to limit its height. The
-     header became a caption overlay, so its former height now belongs to
-     the video. */
+  /* The lone last-row item keeps its full-row width but uses a 20:9 frame,
+     reducing its height to 80% of a 16:9 frame at the same width. */
   .video-gallery--count-3-plus
     > :deep(li:nth-child(2n + 1):last-child)
     .video-gallery__card {
     flex: 0 0 auto;
     min-height: 0;
+    height: auto;
     width: 100%;
   }
 
@@ -146,9 +144,15 @@ const presentation = useResponseMediaPresentation('video');
     flex: 0 0 auto;
     min-height: 0;
     width: 100%;
-    aspect-ratio: 2 / 1;
     height: auto;
     max-height: 100%;
+    aspect-ratio: 20 / 9;
+  }
+
+  .video-gallery--count-3-plus
+    > :deep(li:nth-child(2n + 1):last-child)
+    .floating-video-poster__image {
+    object-fit: cover;
   }
 }
 
@@ -172,14 +176,14 @@ const presentation = useResponseMediaPresentation('video');
     flex: 0 0 100%;
   }
 
-  /* The lone last-row item uses a wider 2:1 frame to limit its height. The
-     header became a caption overlay, so its former height now belongs to
-     the video. */
+  /* Match the two-column lone-item height: full-row width at 80% of the
+     height a 16:9 frame would require. */
   .video-gallery--count-3-plus
     > :deep(li:nth-child(3n + 1):last-child)
     .video-gallery__card {
     flex: 0 0 auto;
     min-height: 0;
+    height: auto;
     width: 100%;
   }
 
@@ -189,9 +193,15 @@ const presentation = useResponseMediaPresentation('video');
     flex: 0 0 auto;
     min-height: 0;
     width: 100%;
-    aspect-ratio: 2 / 1;
     height: auto;
     max-height: 100%;
+    aspect-ratio: 20 / 9;
+  }
+
+  .video-gallery--count-3-plus
+    > :deep(li:nth-child(3n + 1):last-child)
+    .floating-video-poster__image {
+    object-fit: cover;
   }
 }
 

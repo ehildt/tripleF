@@ -2,9 +2,9 @@ import type { CSSProperties, Ref } from 'vue';
 
 import type { TooltipProps } from '../Tooltip.types';
 
-/** Tooltip props after the component's position and disabled defaults apply. */
+/** Tooltip props after the component's position and behavior defaults apply. */
 export type TooltipBehaviorProps = TooltipProps &
-  Required<Pick<TooltipProps, 'disabled' | 'positions'>>;
+  Required<Pick<TooltipProps, 'disabled' | 'onlyWhenOverflow' | 'positions'>>;
 
 /** State and actions rendered by one tooltip component instance. */
 export interface TooltipBehavior {

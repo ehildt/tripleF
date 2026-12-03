@@ -38,6 +38,7 @@ async function loadPopupGeometry(): Promise<PopupGeometryTestContext> {
   const bar = document.createElement('div');
   const resizeHandle = document.createElement('div');
   popup.append(bar, resizeHandle);
+  popup.dataset.floatingPopout = '';
   popup.getBoundingClientRect = vi.fn(() => new DOMRect(100, 100, 480, 320));
   prepareGestureTarget(bar);
   prepareGestureTarget(resizeHandle);
@@ -71,13 +72,16 @@ describe('usePopupGeometry', () => {
       left: '10px',
       top: '20px',
       width: '300px',
-      height: '200px',
+      height: '168.75px',
     });
   });
 
   it('drags through the playback setter and persists only on pointerup', async () => {
     const { geometry, playback, bar } = await loadPopupGeometry();
-    bar.addEventListener('pointerdown', geometry.startDrag);
+    const onDragMove = vi.fn();
+    bar.addEventListener('pointerdown', (event) => {
+      geometry.startDrag(event, onDragMove);
+    });
 
     bar.dispatchEvent(
       new PointerEvent('pointerdown', {
@@ -100,6 +104,7 @@ describe('usePopupGeometry', () => {
       width: 480,
       height: 320,
     });
+    expect(onDragMove).toHaveBeenCalledTimes(1);
     expect(localStorage.getItem('vision-popout-rect')).toBeNull();
 
     bar.dispatchEvent(new PointerEvent('pointerup', { pointerId: 7 }));
@@ -147,7 +152,7 @@ describe('usePopupGeometry', () => {
       x: 100,
       y: 100,
       width: 528,
-      height: 352,
+      height: 297,
     });
     expect(
       JSON.parse(localStorage.getItem('vision-popout-rect') ?? 'null'),

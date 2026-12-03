@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
- * Example floating popup shown from Settings → Widgets: renders the real
- * standalone FloatingPopout at the configured initial anchor, so the
- * position setting can be previewed with the actual popup chrome (title,
- * opacity slider, playlist toggle, minimize, close). A lightweight preview
- * only — minimize and close both hide it, and it is not draggable.
+ * Example floating popup shown from Settings → Widgets. It renders the real
+ * standalone frame and the same on-video title/control scrim as playback, at
+ * the configured initial anchor. The preview is not draggable; minimize and
+ * close both hide it.
  */
 import { PictureInPicture2 } from '@lucide/vue';
 import { computed } from 'vue';
 
+import FloatingMediaBar from '@/components/shared/ui/floating-media-bar/FloatingMediaBar.vue';
 import FloatingPopout from '@/components/shared/ui/floating-popout/FloatingPopout.vue';
 import { POPUP_ANCHOR_STYLES } from '@/components/widgets/popup-anchor-styles.constant';
 import { usePopoutSettingsStore } from '@/stores/widgets/popout-settings/popout-settings.store';
@@ -28,14 +28,6 @@ const anchorStyle = computed(
     v-if="popoutPreviewVisible"
     class="popout-preview"
     :style="anchorStyle"
-    :title="$t('common.examplePopout')"
-    :opacity-percent="100"
-    :is-in-playlist="false"
-    :bar-always-visible="popoutSettingsStore.popoutShowBarAlways"
-    minimize-:title="$t('common.minimizePreview')"
-    close-:title="$t('common.closePreview')"
-    @minimize="hideWidgetPreview"
-    @close="hideWidgetPreview"
   >
     <div class="popout-preview__media">
       <PictureInPicture2 class="popout-preview__media-icon" />
@@ -43,6 +35,17 @@ const anchorStyle = computed(
         $t('common.videoPreview')
       }}</span>
     </div>
+
+    <FloatingMediaBar
+      :title="$t('common.examplePopout')"
+      :opacity-percent="100"
+      :is-in-playlist="false"
+      :is-draggable="false"
+      :minimize-title="$t('common.minimizePreview')"
+      :close-title="$t('common.closePreview')"
+      @minimize="hideWidgetPreview"
+      @close="hideWidgetPreview"
+    />
   </FloatingPopout>
 </template>
 

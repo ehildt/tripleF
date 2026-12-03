@@ -25,6 +25,7 @@ import type { TooltipProps } from './Tooltip.types';
 const props = withDefaults(defineProps<TooltipProps>(), {
   positions: () => ['top'],
   disabled: false,
+  onlyWhenOverflow: false,
   showDelay: '1s',
 });
 

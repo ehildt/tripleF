@@ -1,17 +1,17 @@
 <script setup lang="ts">
 /**
- * Shared chrome bar for floating media popups: drag handle, title (static or
- * marquee), opacity toggle (mirror-rectangular icon), playlist toggle, and
- * close button.
- *
- * The whole bar acts as a drag handle; interactive controls stop pointer
- * events so they never initiate a drag.
+ * Temporary on-video chrome shared by docked players and floating popouts.
+ * The top scrim presents the Markdown-formatted title and caption alongside
+ * the app controls. Window actions are omitted while the player is docked
+ * inline; playlist and description actions remain available.
  */
-import { Minus, MirrorRectangular, X } from '@lucide/vue';
+import { Info, Minus, MirrorRectangular, X } from '@lucide/vue';
 
+import IconButton from '@/components/shared/ui/icon-button/IconButton.vue';
+import MediaCaptionScrim from '@/components/shared/ui/media-caption-scrim/MediaCaptionScrim.vue';
+import MediaCardHeader from '@/components/shared/ui/media-card-header/MediaCardHeader.vue';
 import PlaylistToggleButton from '@/components/shared/ui/playlist-toggle-button/PlaylistToggleButton.vue';
 
-import Marquee from '../marquee/Marquee.vue';
 import MotionIcon from '../motion-icon/MotionIcon.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
 import type {
@@ -21,36 +21,68 @@ import type {
 
 const props = withDefaults(defineProps<FloatingMediaBarProps>(), {
   title: '',
-  showTitleMarquee: false,
+  isDocked: false,
+  isDraggable: true,
   minimizeTitle: 'Minimize',
   closeTitle: 'Close video',
 });
 
 const emit = defineEmits<FloatingMediaBarEmits>();
 
-/**
- * The mirror-rectangular icon toggles the popup between opaque (100%) and
- * translucent (66%); any other leftover value goes back to opaque.
- */
+/** The mirror-rectangular icon toggles between opaque and translucent. */
 function toggleOpacity() {
   emit('opacityInput', props.opacityPercent >= 100 ? 66 : 100);
+}
+
+/** Start dragging only from non-interactive overlay space in popup mode. */
+function onBarPointerDown(event: PointerEvent): void {
+  if (!props.isDraggable) return;
+  if (
+    event.target instanceof Element &&
+    event.target.closest('a, button, input, select, textarea')
+  ) {
+    return;
+  }
+  emit('drag', event);
 }
 </script>
 
 <template>
-  <header class="floating-media-bar" @pointerdown="emit('drag', $event)">
-    <span v-if="!showTitleMarquee" class="floating-media-bar__title">{{
-      title
-    }}</span>
-    <Marquee
-      v-if="showTitleMarquee"
-      class="floating-media-bar__title floating-media-bar__title--marquee"
-      :text="title"
+  <MediaCaptionScrim
+    as="header"
+    edge="top"
+    class="floating-media-bar"
+    :class="{ 'floating-media-bar--draggable': isDraggable }"
+    @pointerenter="emit('controlsEnter')"
+    @focusin="emit('controlsEnter')"
+    @pointerdown="onBarPointerDown"
+  >
+    <MediaCardHeader
+      v-if="title || videoUrl"
+      class="floating-media-bar__title"
+      :title="title"
+      :url="videoUrl"
+      tooltip
+      flush
+      markdown
     />
 
     <span class="floating-media-bar__controls">
+      <IconButton
+        v-if="description"
+        :title="title"
+        :aria-label="$t('common.moreInfo')"
+        size="lg"
+        @pointerdown.stop
+      >
+        <Info class="floating-media-bar__info-icon" />
+        <template #tooltip-content>
+          <span class="floating-media-bar__description">{{ description }}</span>
+        </template>
+      </IconButton>
+
       <Tooltip
-        class="floating-media-bar__opacity-toggle-tooltip"
+        v-if="!isDocked"
         :text="$t('common.opacity', { percent: opacityPercent })"
       >
         <button
@@ -69,12 +101,13 @@ function toggleOpacity() {
           </MotionIcon>
         </button>
       </Tooltip>
+
       <PlaylistToggleButton
         :active="isInPlaylist"
-        size="sm"
         @toggle="emit('togglePlaylist')"
       />
-      <Tooltip :text="minimizeTitle">
+
+      <Tooltip v-if="!isDocked" :text="minimizeTitle">
         <button
           type="button"
           class="floating-media-bar__minimize"
@@ -82,12 +115,13 @@ function toggleOpacity() {
           @pointerdown.stop
           @click.stop="emit('minimize')"
         >
-          <MotionIcon
-            ><Minus class="floating-media-bar__minimize-icon"
-          /></MotionIcon>
+          <MotionIcon>
+            <Minus class="floating-media-bar__minimize-icon" />
+          </MotionIcon>
         </button>
       </Tooltip>
-      <Tooltip :text="closeTitle">
+
+      <Tooltip v-if="!isDocked" :text="closeTitle">
         <button
           type="button"
           class="floating-media-bar__close"
@@ -95,54 +129,82 @@ function toggleOpacity() {
           @pointerdown.stop
           @click.stop="emit('close')"
         >
-          <MotionIcon><X class="floating-media-bar__close-icon" /></MotionIcon>
+          <MotionIcon>
+            <X class="floating-media-bar__close-icon" />
+          </MotionIcon>
         </button>
       </Tooltip>
     </span>
-  </header>
+
+    <Tooltip
+      v-if="caption"
+      :text="caption"
+      max-width="280px"
+      only-when-overflow
+    >
+      <p class="floating-media-bar__caption">
+        {{ caption }}
+      </p>
+    </Tooltip>
+  </MediaCaptionScrim>
 </template>
 
 <style scoped>
-.floating-media-bar {
-  display: flex;
+/* The chained selector intentionally outranks MediaCaptionScrim's own flex
+   layout and z-index, independent of parent/child SFC stylesheet order. */
+.floating-media-bar.floating-media-bar {
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--spacing-1-5);
-  padding: var(--spacing-2) var(--spacing-2);
-  background: color-mix(in srgb, var(--color-bg-elevated) 35%, transparent);
-  border-bottom: 1px solid
-    color-mix(in srgb, var(--color-divider) 70%, transparent);
+  gap: var(--spacing-1);
+  cursor: default;
+  touch-action: auto;
+}
+
+.floating-media-bar--draggable {
   cursor: grab;
   touch-action: none;
   user-select: none;
 }
 
-.floating-media-bar:active {
+.floating-media-bar--draggable:active {
   cursor: grabbing;
 }
 
 .floating-media-bar__title {
-  flex: 1;
+  grid-column: 1;
+  grid-row: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.7rem;
-  font-family: var(--font-mono);
-  color: var(--color-fg-secondary);
 }
 
-/* Marquee mode: the duplicated span makes the wrap from -50% back to 0
-   invisible. The Marquee component owns the scroll; this only overrides the
-   static title's ellipsis so the track isn't clipped mid-glyph. */
-.floating-media-bar__title--marquee {
-  text-overflow: clip;
-}
-
-/* Right-aligned icon cluster with equal gap-1 spacing. */
 .floating-media-bar__controls {
-  flex-shrink: 0;
+  grid-column: 2;
+  grid-row: 1;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-1);
+  min-height: 1.75rem;
+}
+
+.floating-media-bar__caption {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-fg-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.floating-media-bar__description {
+  display: block;
+  max-width: 17.5rem;
+  color: var(--color-fg-secondary);
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .floating-media-bar__opacity-toggle,
@@ -151,8 +213,9 @@ function toggleOpacity() {
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
   border: none;
   background: none;
   color: var(--color-fg-muted);
@@ -160,31 +223,25 @@ function toggleOpacity() {
   transition: color 0.2s ease;
 }
 
-/* Opacity toggle is a quiet nav-style icon like the inline video cards —
-   no glass chip, no backdrop, no box-shadow. */
-.floating-media-bar__opacity-toggle:hover {
+.floating-media-bar__opacity-toggle:hover,
+.floating-media-bar__minimize:hover {
   color: var(--color-fg-primary);
 }
 
-/* Translucent mode (66%): the mirror icon turns accent so the popup's
-   current opacity state is visible at a glance. */
 .floating-media-bar__opacity-toggle--translucent,
 .floating-media-bar__opacity-toggle--translucent:hover {
   color: var(--color-accent-primary);
-}
-
-.floating-media-bar__minimize:hover {
-  color: var(--color-fg-primary);
 }
 
 .floating-media-bar__close:hover {
   color: var(--color-status-error);
 }
 
+.floating-media-bar__info-icon,
 .floating-media-bar__opacity-icon,
 .floating-media-bar__minimize-icon,
 .floating-media-bar__close-icon {
-  width: 0.75rem;
-  height: 0.75rem;
+  width: 1rem;
+  height: 1rem;
 }
 </style>

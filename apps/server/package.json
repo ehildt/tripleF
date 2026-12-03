@@ -63,7 +63,7 @@
     "@triplef/pdf": "^1.0.2",
     "@triplef/socketio": "^1.0.5",
     "@xmldom/xmldom": "^0.9.12",
-    "ai": "^7.0.188",
+    "ai": "^7.1.0",
     "bullmq": "^6.7.12",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",

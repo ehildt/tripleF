@@ -8,7 +8,7 @@
  * and blurring the field renames it or deletes it when emptied (same as the
  * Trash button).
  */
-import { Pencil, Save, Trash2 } from '@lucide/vue';
+import { Download, Pencil, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
 
 import IconButton from '@/components/shared/ui/icon-button/IconButton.vue';
@@ -98,7 +98,7 @@ function onBlur() {
         @mousedown.prevent
         @click="emit('save')"
       >
-        <Save />
+        <Download />
       </IconButton>
       <IconButton
         size="sm"

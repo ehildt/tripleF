@@ -14,36 +14,27 @@ import { computed, ref } from 'vue';
 
 import { usePlaybackAnchor } from './composables/use-playback-anchor';
 import { useVideoPosterFallback } from './composables/use-video-poster-fallback';
+import FloatingVideoPoster from './floating-video-poster/FloatingVideoPoster.vue';
+import type { FloatingVideoFigureProps } from './FloatingVideoFigure.types';
 
 const props = withDefaults(
-  defineProps<{
-    videoUrl: string;
-    title?: string;
-    posterUrl?: string | null;
-    /** When false, the floating player never docks to this figure (e.g. a
-     * carousel side slide) — it stays floating until the figure becomes
-     * dockable again. Defaults to true. */
-    dockable?: boolean;
-  }>(),
+  defineProps<FloatingVideoFigureProps>(),
   // Vue resolves an absent boolean prop to false; the explicit default keeps
   // every figure (video list cards, hero media) dockable unless opted out.
   { dockable: true, title: '', posterUrl: null },
 );
 
-const item = computed(() => ({
+const playbackAnchorItem = computed(() => ({
   videoUrl: props.videoUrl,
   title: props.title,
+  caption: props.caption,
+  description: props.description,
 }));
 
-const {
-  setAnchorElement,
-  isLaunchedHere,
-  isDockedHere,
-  isUnembeddable,
-  engage,
-} = usePlaybackAnchor(item, {
-  dockCondition: () => props.dockable !== false,
-});
+const { setAnchorElement, isLaunchedHere, isUnembeddable, engage } =
+  usePlaybackAnchor(playbackAnchorItem, {
+    dockCondition: () => props.dockable !== false,
+  });
 
 // Poster resolves to the highest-resolution candidate and degrades down the
 // chain (maxresdefault → hqdefault → mqdefault) if that image fails to load.
@@ -54,15 +45,18 @@ const { currentSrc, onPosterError } = useVideoPosterFallback(
 
 // The poster image is hidden (and a pulse skeleton shown) until it has
 // actually loaded, so the media box never flashes blank on slow thumbnails.
-const posterLoaded = ref(false);
+const isPosterLoaded = ref(false);
 
-function handlePosterLoad() {
-  posterLoaded.value = true;
+function onPosterLoad(): void {
+  isPosterLoaded.value = true;
 }
 </script>
 
 <template>
-  <figure class="floating-video-figure">
+  <figure
+    class="floating-video-figure"
+    :class="{ 'floating-video-figure--wide': isWide }"
+  >
     <!-- Anchor box: while this figure's video is launched and in view, the
          app-level floating player overlays this box exactly. The box itself
          never hosts a player element. -->
@@ -70,7 +64,6 @@ function handlePosterLoad() {
       :ref="setAnchorElement"
       class="floating-video-figure__media"
       :class="{
-        'floating-video-figure__media--docked': isDockedHere,
         'floating-video-figure__media--playing': isLaunchedHere,
       }"
     >
@@ -90,51 +83,29 @@ function handlePosterLoad() {
            dimmed and slightly blurred to mark that the video popped out
            into the floating player. -->
       <div
-        v-else-if="isLaunchedHere"
+        v-if="!isUnembeddable && isLaunchedHere"
         class="floating-video-figure__placeholder"
       >
         <img
           v-if="posterUrl"
           :src="currentSrc"
           alt=""
+          draggable="false"
           class="floating-video-figure__placeholder-image"
           loading="lazy"
           @error="onPosterError"
         />
       </div>
 
-      <!-- Poster state: this figure's video is not launched. Clicking it
-           launches the app-level floating player right on top of this box
-           (or as the popup when the figure is not in view). -->
-      <button
-        v-else
-        type="button"
-        class="floating-video-figure__poster"
-        :aria-label="$t('common.playVideo')"
-        @click="engage"
-      >
-        <!-- Pulse skeleton while the poster is still fetching. -->
-        <span
-          v-if="!posterLoaded"
-          class="floating-video-figure__poster-skeleton"
-          aria-hidden="true"
-        />
-        <img
-          v-if="posterUrl"
-          :src="currentSrc"
-          alt=""
-          class="floating-video-figure__poster-image"
-          :class="{
-            'floating-video-figure__poster-image--loaded': posterLoaded,
-          }"
-          loading="lazy"
-          @load="handlePosterLoad"
-          @error="onPosterError"
-        />
-        <span class="floating-video-figure__poster-play" aria-hidden="true"
-          >▶</span
-        >
-      </button>
+      <FloatingVideoPoster
+        v-if="!isUnembeddable && !isLaunchedHere"
+        :poster-src="currentSrc"
+        :is-loaded="isPosterLoaded"
+        :play-label="$t('common.playVideo')"
+        @engage="engage"
+        @poster-load="onPosterLoad"
+        @poster-error="onPosterError"
+      />
     </div>
   </figure>
 </template>
@@ -151,9 +122,8 @@ function handlePosterLoad() {
 
 /* The chained selector beats the global .exchange-message :deep(div)
    padding so the player sits flush inside its card. height: 100% lets the
-   media fill taller-than-3/2 boxes (gallery rows stretch cards to equal
-   heights); aspect-ratio still drives the box when the parent height is
-   indefinite. */
+   media fill stretched boxes (gallery rows stretch cards to equal heights);
+   aspect-ratio drives the box when the parent height is indefinite. */
 .floating-video-figure .floating-video-figure__media {
   position: relative;
   width: 100%;
@@ -180,72 +150,6 @@ function handlePosterLoad() {
   text-decoration: none;
   font-size: 0.85rem;
   font-weight: 600;
-}
-
-/* ---------- poster state (not launched) ---------- */
-
-.floating-video-figure__poster {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  width: 100%;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  overflow: hidden;
-}
-
-.floating-video-figure__poster-image {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-/* Fade the poster in only once it has actually loaded — before that the
-   skeleton below carries the media box so nothing blank flashes. */
-.floating-video-figure__poster-image--loaded {
-  opacity: 1;
-}
-
-.floating-video-figure__poster-skeleton {
-  position: absolute;
-  inset: 0;
-  background-color: var(--color-bg-tertiary);
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-.floating-video-figure__poster-play {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  background: color-mix(in srgb, black 60%, transparent);
-  color: white;
-  font-size: 1.1rem;
-  border: none;
-  transition:
-    transform 0.15s ease,
-    background 0.15s ease,
-    opacity 0.15s ease,
-    backdrop-filter 0.15s ease;
-}
-
-.floating-video-figure__poster:hover .floating-video-figure__poster-play {
-  transform: scale(1.1);
-  /* Glassy frosted effect instead of a solid fill: translucent accent tint
-     with a backdrop blur, no border, and a slightly transparent button. */
-  opacity: 0.9;
-  background: color-mix(in srgb, var(--color-accent-primary) 28%, transparent);
-  border: none;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
 }
 
 /* ---------- placeholder while launched elsewhere ---------- */
@@ -279,5 +183,12 @@ function handlePosterLoad() {
   /* The blur would otherwise bleed its soft edge into the figure's own
      border; scale it a touch in so the blurred rim stays inside. */
   transform: scale(1.04);
+}
+
+/* Video-list cards opt into 16:9; other consumers retain their layout. */
+.floating-video-figure--wide,
+.floating-video-figure--wide .floating-video-figure__media,
+.floating-video-figure--wide .floating-video-figure__placeholder {
+  aspect-ratio: 16 / 9;
 }
 </style>

@@ -6,7 +6,10 @@ import type { AnchorCandidate } from '@/composables/use-playback-anchor-registry
 import { usePlaybackSession } from '@/composables/use-playback-session/use-playback-session';
 
 import { findAnchorScrollRoot } from './helpers/find-anchor-scroll-root.helper';
-import type { TemplateRefTarget } from './use-playback-anchor.types';
+import type {
+  PlaybackAnchorItem,
+  TemplateRefTarget,
+} from './use-playback-anchor.types';
 
 /**
  * Clearance from the top of the viewport before a figure counts as "in
@@ -45,7 +48,7 @@ const VISIBILITY_RATIO_STEPS = Array.from({ length: 21 }, (_, i) => i / 20);
  * floating popup instead.
  */
 export function usePlaybackAnchor(
-  item: Ref<{ videoUrl: string; title?: string }>,
+  item: Ref<PlaybackAnchorItem>,
   options?: { dockCondition?: () => boolean },
 ) {
   const playbackAnchorStore = usePlaybackAnchorRegistry();
@@ -95,6 +98,8 @@ export function usePlaybackAnchor(
     playback.launchVideo({
       videoUrl: item.value.videoUrl,
       title: item.value.title,
+      caption: item.value.caption,
+      description: item.value.description,
     });
   }
 

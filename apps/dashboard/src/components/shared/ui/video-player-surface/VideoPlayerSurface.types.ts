@@ -7,6 +7,8 @@ export interface VideoPlayerSurfaceProps {
   isUnembeddable: boolean;
   /** Optional key used to force remount when the video source changes. */
   remountKey?: string;
+  /** Enable native/provider controls and pointer/keyboard access to the media. */
+  areProviderControlsEnabled?: boolean;
 }
 
 export interface VideoPlayerSurfaceEmits {
