@@ -1,11 +1,11 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { MemoryInsertLedgerRepository } from '../../../../persistence/services/memory-insert-ledger.repository.js';
-import { QDRANT_CONFIG } from '../../../../qdrant/constants/qdrant.constants.js';
-import type { QdrantConfig } from '../../../../qdrant/models/qdrant-config.model.js';
-import { MemoryRepository } from '../../../../qdrant/services/memory.repository.js';
-import { MemoryEnqueueService } from '../../../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../../../qdrant/services/memory-overrides.service.js';
+import { VECTOR_DATABASE_CONFIG } from '../../../../vector-database/constants/vector-database.constants.js';
+import type { VectorDatabaseConfig } from '../../../../vector-database/models/vector-database-config.model.js';
+import { MemoryRepository } from '../../../../vector-database/services/memory.repository.js';
+import { MemoryEnqueueService } from '../../../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../../../vector-database/services/memory-overrides.service.js';
 import type { VectorizeContext } from '../vectorize-context.types.js';
 import type { VectorizeStepHandler } from '../vectorize-step.types.js';
 
@@ -29,7 +29,8 @@ export class StoreStepService implements VectorizeStepHandler {
     private readonly ledger: MemoryInsertLedgerRepository,
     private readonly memoryEnqueue: MemoryEnqueueService,
     private readonly overrides: MemoryOverridesService,
-    @Inject(QDRANT_CONFIG) private readonly config: QdrantConfig,
+    @Inject(VECTOR_DATABASE_CONFIG)
+    private readonly config: VectorDatabaseConfig,
   ) {}
 
   async execute(ctx: VectorizeContext): Promise<void> {

@@ -4,6 +4,9 @@ import {
   fetchMemoryOverrides,
   updateMemoryOverrides,
 } from '@/api/memory-overrides.api';
+import { warmMemoryModel } from '@/api/warm-memory-model.api';
+
+import type { MemoryOverridesSurface } from './use-memory-overrides.types';
 
 /**
  * The memory system variables (settings → system): server-side global settings
@@ -11,7 +14,7 @@ import {
  * very next request without a restart. Fetch failures leave the fields empty
  * — Settings stays usable when memory is off.
  */
-export function useMemoryOverrides() {
+export function useMemoryOverrides(): MemoryOverridesSurface {
   const cognitionLimit = ref<number | undefined>(undefined);
   const episodeRecencyWeight = ref<number | undefined>(undefined);
   const episodeRecencyScaleSeconds = ref<number | undefined>(undefined);
@@ -127,12 +130,20 @@ export function useMemoryOverrides() {
   /** Persist a patch; on failure reload so the UI reflects the true value. */
   async function saveOverride(
     patch: Parameters<typeof updateMemoryOverrides>[0],
-  ) {
+  ): Promise<boolean> {
     try {
       await updateMemoryOverrides(patch);
+      return true;
     } catch {
       await loadOverrides();
+      return false;
     }
+  }
+
+  /** Warm only a non-empty model whose selection was persisted successfully. */
+  function warmSavedModel(value: string, saved: boolean): void {
+    const model = value.trim();
+    if (saved && model) void warmMemoryModel(model);
   }
 
   async function saveCognitionLimit(value: number) {
@@ -173,27 +184,34 @@ export function useMemoryOverrides() {
   /** Model fields: empty string clears the override (back to env baseline). */
   async function saveConsolidateModel(value: string) {
     consolidateModel.value = value;
-    await saveOverride({ consolidateModel: value.trim() || null });
+    const saved = await saveOverride({
+      consolidateModel: value.trim() || null,
+    });
+    warmSavedModel(value, saved);
   }
 
   async function saveClassifyModel(value: string) {
     classifyModel.value = value;
-    await saveOverride({ classifyModel: value.trim() || null });
+    const saved = await saveOverride({ classifyModel: value.trim() || null });
+    warmSavedModel(value, saved);
   }
 
   async function saveReflectModel(value: string) {
     reflectModel.value = value;
-    await saveOverride({ reflectModel: value.trim() || null });
+    const saved = await saveOverride({ reflectModel: value.trim() || null });
+    warmSavedModel(value, saved);
   }
 
   async function saveConvictionModel(value: string) {
     convictionModel.value = value;
-    await saveOverride({ convictionModel: value.trim() || null });
+    const saved = await saveOverride({ convictionModel: value.trim() || null });
+    warmSavedModel(value, saved);
   }
 
   async function saveClusterModel(value: string) {
     clusterModel.value = value;
-    await saveOverride({ clusterModel: value.trim() || null });
+    const saved = await saveOverride({ clusterModel: value.trim() || null });
+    warmSavedModel(value, saved);
   }
 
   async function savePartitionReflectAutoEnabled(value: boolean) {
@@ -279,7 +297,8 @@ export function useMemoryOverrides() {
   /** Model field: empty string clears the override (back to env baseline). */
   async function saveResearchModel(value: string) {
     researchModel.value = value;
-    await saveOverride({ researchModel: value.trim() || null });
+    const saved = await saveOverride({ researchModel: value.trim() || null });
+    warmSavedModel(value, saved);
   }
 
   async function saveResearchGapLimit(value: number) {

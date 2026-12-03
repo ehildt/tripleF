@@ -12,10 +12,10 @@ import { useSearchEngineAvailability } from '../composables/use-search-engine-av
 import { useChatPromptActionBar } from './composables/use-chat-prompt-action-bar';
 import { useFileSelect } from './composables/use-file-select';
 import FileInput from './file-input/FileInput.vue';
+import ObsidianMenu from './obsidian-menu/ObsidianMenu.vue';
 import PromptActions from './prompt-actions/PromptActions.vue';
 import PromptInput from './prompt-input/PromptInput.vue';
 import PromptMenu from './prompt-menu/PromptMenu.vue';
-import ObsidianMenu from './source-tags-strip/obsidian-menu/ObsidianMenu.vue';
 import SourcesMenu from './source-tags-strip/sources-menu/SourcesMenu.vue';
 import SourceTagsStrip from './source-tags-strip/SourceTagsStrip.vue';
 import ViewMenu from './source-tags-strip/view-menu/ViewMenu.vue';
@@ -94,12 +94,7 @@ onActivated(refresh);
 <template>
   <div class="chat-prompt-action-bar panel-glow">
     <SourceTagsStrip
-      v-if="
-        sourceTags.length ||
-        eodhdState?.available ||
-        sectionToggles.length ||
-        obsidianState !== 'hidden'
-      "
+      v-if="sourceTags.length || eodhdState?.available || sectionToggles.length"
     >
       <SourcesMenu
         v-if="sourceTags.length || eodhdState?.available"
@@ -112,12 +107,6 @@ onActivated(refresh);
         @toggle="toggleSourceMenuCollapsed"
         @toggle-source="toggleSource"
         @toggle-eodhd="toggleEodhd"
-      />
-      <ObsidianMenu
-        v-if="obsidianState !== 'hidden'"
-        :state="obsidianState"
-        :title="obsidianTitle"
-        @activate="activateObsidian"
       />
       <ViewMenu
         :scroll-mode="scrollMode"
@@ -155,6 +144,12 @@ onActivated(refresh);
         @open-context-size="onContextSizeOpen"
         @file-select="triggerFileSelect"
         @toggle-search-engine="toggleSearchEngine"
+      />
+      <ObsidianMenu
+        v-if="obsidianState !== 'hidden'"
+        :state="obsidianState"
+        :title="obsidianTitle"
+        @activate="activateObsidian"
       />
     </PromptMenu>
 

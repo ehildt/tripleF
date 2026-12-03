@@ -34,6 +34,7 @@ describe('createConversation', () => {
       model: 'model-a',
       obsidianAutoSave: true,
       obsidianWorkingNotePath: 'tripleF/Plan.md',
+      obsidianConversationFolder: 'tripleF/Plan - conversation-123',
     });
 
     expect(conversation.event).toBe('harness');
@@ -42,5 +43,8 @@ describe('createConversation', () => {
     expect(conversation.stream).toBe(true);
     expect(conversation.obsidianAutoSave).toBe(true);
     expect(conversation.obsidianWorkingNotePath).toBe('tripleF/Plan.md');
+    expect(conversation.obsidianConversationFolder).toBe(
+      'tripleF/Plan - conversation-123',
+    );
   });
 });

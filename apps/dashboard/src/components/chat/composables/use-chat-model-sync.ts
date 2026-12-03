@@ -95,7 +95,9 @@ export function useChatModelSync() {
     if (!s || s.numCtx) return;
 
     const numCtx = modelsStore.maxNumCtxForModel(modelName);
-    if (numCtx) void configuration.setNumCtx(conversationIdValue, numCtx);
+    if (numCtx) {
+      void configuration.patchConversation(conversationIdValue, { numCtx });
+    }
   }
 
   // Keep image selections and numCtx in sync with the active conversation's

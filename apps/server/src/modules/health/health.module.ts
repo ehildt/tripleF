@@ -8,8 +8,8 @@ import { ObjectStorageModule } from '../object-storage/object-storage.module.js'
 import { OllamaModule } from '../ollama/ollama.module.js';
 
 import { HealthController } from './controllers/health.controller.js';
+import { DatabaseHealthIndicator } from './services/database-health-indicator.service.js';
 import { HealthService } from './services/health.service.js';
-import { PostgresHealthIndicator } from './services/postgres-health-indicator.service.js';
 
 /**
  * Readiness/liveness probes aggregating the per-infra health indicators
@@ -30,7 +30,7 @@ export class HealthModule {
       ObjectStorageModule.register(),
       OllamaModule.register(),
     ],
-    providers: [HealthService, PostgresHealthIndicator],
+    providers: [HealthService, DatabaseHealthIndicator],
   };
 
   /**

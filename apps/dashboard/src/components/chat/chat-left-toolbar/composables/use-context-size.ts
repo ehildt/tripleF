@@ -57,7 +57,7 @@ export function useContextSize() {
     }
     const maxCtx = selectedModelDetails.value?.context_length;
     if (maxCtx && Number(ctx) > maxCtx) ctx = String(maxCtx);
-    void configuration.setNumCtx(sid, ctx);
+    void configuration.patchConversation(sid, { numCtx: ctx });
   }
 
   return {

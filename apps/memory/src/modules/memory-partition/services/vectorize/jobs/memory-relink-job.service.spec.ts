@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { QdrantConfig } from '../../../../qdrant/models/qdrant-config.model.js';
+import type { VectorDatabaseConfig } from '../../../../vector-database/models/vector-database-config.model.js';
 
 import { MemoryRelinkJobService } from './memory-relink-job.service.js';
 
@@ -8,7 +8,7 @@ const config = {
   linkNeighbors: 3,
   linkScoreThreshold: 0.7,
   linkTopicalThreshold: 0.6,
-} as QdrantConfig;
+} as VectorDatabaseConfig;
 
 function makeService() {
   const adjudicator = { adjudicate: vi.fn() };

@@ -1,7 +1,7 @@
 import type { EncyclopediaSourceDocument } from '@triplef/agent/schemas';
 
-import { deterministicPointId } from '../../../qdrant/helpers/deterministic-point-id.helper.js';
-import type { EncyclopediaChunkPoint } from '../../../qdrant/models/encyclopedia-chunk.model.js';
+import { deterministicPointId } from '../../../vector-database/helpers/deterministic-point-id.helper.js';
+import type { EncyclopediaChunkPoint } from '../../../vector-database/models/encyclopedia-chunk.model.js';
 
 type StoredEncyclopediaSourceDocument = EncyclopediaSourceDocument & {
   url: string;

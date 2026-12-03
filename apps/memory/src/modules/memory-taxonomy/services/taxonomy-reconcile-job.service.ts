@@ -6,11 +6,11 @@ import {
 } from '../../persistence/constants/memory-taxonomy.constant.js';
 import { MemoryTaxonomyRepository } from '../../persistence/services/memory-taxonomy.repository.js';
 import type { MemoryTaxonomyNodeRecord } from '../../persistence/services/memory-taxonomy.repository.types.js';
-import type { MemoryTaxonomyReconcileJobData } from '../../qdrant/models/memory.model.js';
-import type { TaxonomyChainRecord } from '../../qdrant/models/taxonomy-chain.model.js';
-import { EncyclopediaRepository } from '../../qdrant/services/encyclopedia.repository.js';
-import { MemoryRepository } from '../../qdrant/services/memory.repository.js';
-import { TaxonomyVectorRepository } from '../../qdrant/services/taxonomy-vector.repository.js';
+import type { MemoryTaxonomyReconcileJobData } from '../../vector-database/models/memory.model.js';
+import type { TaxonomyChainRecord } from '../../vector-database/models/taxonomy-chain.model.js';
+import { EncyclopediaRepository } from '../../vector-database/services/encyclopedia.repository.js';
+import { MemoryRepository } from '../../vector-database/services/memory.repository.js';
+import { TaxonomyVectorRepository } from '../../vector-database/services/taxonomy-vector.repository.js';
 import { TAXONOMY_LANE_FIELDS } from '../constants/taxonomy-fields.constant.js';
 import {
   RECONCILE_MAX_PAIRS,

@@ -29,6 +29,7 @@ export function createConversation(
     stream: partial?.stream ?? true,
     obsidianAutoSave: partial?.obsidianAutoSave ?? false,
     obsidianWorkingNotePath: partial?.obsidianWorkingNotePath,
+    obsidianConversationFolder: partial?.obsidianConversationFolder,
     subscriptions: partial?.subscriptions ?? [],
     type: partial?.type ?? 'temporary',
     task: partial?.task,

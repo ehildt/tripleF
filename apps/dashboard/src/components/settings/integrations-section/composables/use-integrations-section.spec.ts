@@ -91,13 +91,11 @@ describe('useIntegrationsSection', () => {
     const serper = tiles.value.find((tile) => tile.meta.id === 'serper');
     expect(serper?.name).toBe('Serper');
     expect(serper?.isEnabled).toBe(true);
-    expect(serper?.isConfigured).toBe(false);
     expect(serper?.stateTone).toBe('ok');
     expect(serper?.openLabel).toBe('Open Serper configuration');
     const obsidian = tiles.value.find((tile) => tile.meta.id === 'obsidian');
     expect(obsidian?.name).toBe('Obsidian');
     expect(obsidian?.isEnabled).toBe(false);
-    expect(obsidian?.isConfigured).toBe(false);
     expect(obsidian?.stateTone).toBe('error');
   });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { MemoryPoint } from '../../qdrant/models/memory.model.js';
+import type { MemoryPoint } from '../../vector-database/models/memory.model.js';
 
 import { buildPriorMemorySection } from './build-prior-memory-section.helper.js';
 

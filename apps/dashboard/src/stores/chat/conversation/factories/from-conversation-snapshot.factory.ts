@@ -30,6 +30,7 @@ export function fromConversationSnapshot(
     stream: snapshot.stream ?? true,
     obsidianAutoSave: snapshot.obsidianAutoSave ?? false,
     obsidianWorkingNotePath: snapshot.obsidianWorkingNotePath,
+    obsidianConversationFolder: snapshot.obsidianConversationFolder,
     subscriptions: snapshot.subscriptions ?? [],
     type: snapshot.type ?? 'temporary',
     contextUsagePercent: snapshot.contextUsagePercent ?? null,

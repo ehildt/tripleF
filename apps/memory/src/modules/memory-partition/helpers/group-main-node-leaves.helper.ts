@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
-import type { MemoryClusterLane } from '../../qdrant/constants/cluster.constant.js';
-import { BRIDGE_TAG } from '../../qdrant/constants/conviction.constant.js';
+import type { MemoryClusterLane } from '../../vector-database/constants/cluster.constant.js';
+import { BRIDGE_TAG } from '../../vector-database/constants/conviction.constant.js';
 
 /** Group key for partition facts that carry no subject/tag. */
 const UNTAGGED_CLUSTER = 'untagged';

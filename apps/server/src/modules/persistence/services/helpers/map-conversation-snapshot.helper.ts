@@ -33,6 +33,9 @@ export function mapConversationSnapshot(
     ...(typeof content.obsidianWorkingNotePath === 'string'
       ? { obsidianWorkingNotePath: content.obsidianWorkingNotePath }
       : {}),
+    ...(typeof content.obsidianConversationFolder === 'string'
+      ? { obsidianConversationFolder: content.obsidianConversationFolder }
+      : {}),
     subscriptions: content.subscriptions as
       ConversationSnapshot['subscriptions'] | undefined,
     contextUsagePercent:

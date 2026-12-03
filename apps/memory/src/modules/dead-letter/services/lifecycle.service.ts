@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 
 import { Prisma } from '../../../generated/prisma/client.js';
-import { BullMQConfigService } from '../../bullmq/configs/bullmq-config.service.js';
+import { QueueConfigService } from '../../queue/configs/queue-config.service.js';
 
 import { DeadLetterRepository } from './repository.service.js';
 
@@ -20,7 +20,7 @@ export class LifecycleService {
 
   constructor(
     private readonly dlqRepository: DeadLetterRepository,
-    private readonly bullMQConfigService: BullMQConfigService,
+    private readonly queueConfigService: QueueConfigService,
   ) {}
 
   /**
@@ -104,12 +104,12 @@ export class LifecycleService {
 
   private hasReachedMaxAttempts(job: Job): boolean {
     const maxAttempts =
-      this.bullMQConfigService.config.defaultJobOptions.attempts ?? 3;
+      this.queueConfigService.config.defaultJobOptions.attempts ?? 3;
     return job.attemptsMade >= maxAttempts;
   }
 
   private getRetryDelayMs(): number {
-    return this.bullMQConfigService.config.failedJobRetryDelayMs;
+    return this.queueConfigService.config.failedJobRetryDelayMs;
   }
 
   private async removeJob(job: Job): Promise<void> {

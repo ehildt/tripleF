@@ -7,8 +7,8 @@ import {
 import { PrismaPg } from '@prisma/adapter-pg';
 
 import { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
-import type { PostgresConfig } from '../../postgres/configs/postgres-config.adapter.js';
-import { POSTGRES_CONFIG } from '../../postgres/constants/postgres.constants.js';
+import type { DatabaseConfig } from '../../database/configs/database-config.adapter.js';
+import { DATABASE_CONFIG } from '../../database/constants/database.constants.js';
 
 import type { FindAllOptions } from './repository.service.types.js';
 
@@ -27,8 +27,8 @@ export class DeadLetterRepository implements OnModuleInit, OnModuleDestroy {
   private _prisma: PrismaClient | null = null;
 
   constructor(
-    @Inject(POSTGRES_CONFIG)
-    private readonly _config: PostgresConfig,
+    @Inject(DATABASE_CONFIG)
+    private readonly _config: DatabaseConfig,
   ) {}
 
   get prisma() {

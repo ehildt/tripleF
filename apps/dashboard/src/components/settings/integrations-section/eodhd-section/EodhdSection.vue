@@ -36,6 +36,8 @@ const {
     :descriptions="descriptions"
     :icons="icons"
     :configured="configured"
+    guide-name="EODHD"
+    guide-url="https://github.com/ehildt/tripleF/wiki/1.13-eodhd"
     :endpoint-max-results="{ history: 1000 }"
     :endpoint-availability="endpointAvailability"
     :items-per-row="2"

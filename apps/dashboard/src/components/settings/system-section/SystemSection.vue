@@ -1,11 +1,9 @@
 <script setup lang="ts">
 /**
- * The Settings "System" tab: system health tiles on top, then the server's
- * Ollama connection (host + masked API key, same override contract as the
- * Serper provider). Memory has independent Ollama and feature configuration
- * on the separate Memory tab.
+ * The Settings "System" tab: system health tiles, then the server and memory
+ * Ollama connections with persisted server-to-Memory connection/warm-up sharing. Other memory feature configuration remains on the Memory tab.
  */
-import { Activity, KeyRound, RotateCcw, Server } from '@lucide/vue';
+import { Activity, KeyRound, Link2, RotateCcw, Server } from '@lucide/vue';
 
 import SettingsSection from '@/components/settings/shared/ui/settings-section/SettingsSection.vue';
 import FieldGrid from '@/components/shared/ui/field-grid/FieldGrid.vue';
@@ -14,8 +12,8 @@ import MenuRow from '@/components/shared/ui/menu-row/MenuRow.vue';
 import NumberFieldCard from '@/components/shared/ui/number-field-card/NumberFieldCard.vue';
 import SectionHeader from '@/components/shared/ui/section-header/SectionHeader.vue';
 import TextFieldCard from '@/components/shared/ui/text-field-card/TextFieldCard.vue';
-import { useModelWarmingPreference } from '@/composables/use-model-warming-preference/use-model-warming-preference';
 
+import MemoryConnectionPanel from '../memory-section/config-panel/memory-connection-panel/MemoryConnectionPanel.vue';
 import SystemHealthSection from '../system-health-section/SystemHealthSection.vue';
 import { useOllamaConnection } from './composables/use-ollama-connection';
 import type { SystemSectionProps } from './SystemSection.types';
@@ -23,18 +21,37 @@ import type { SystemSectionProps } from './SystemSection.types';
 defineProps<SystemSectionProps>();
 
 const {
-  isLoading,
-  hasError,
-  resetProvider,
-  apiKeyDraft,
-  selectApiKeyText,
-  submitApiKey,
-  hostDraft,
-  submitHost,
+  settings,
+  isMemoryLoading,
+  areServerPreferencesDisabled,
+  isMemoryWarmUpDisabled,
+  shareWithMemory,
+  warmModelOnSelect,
+  memoryWarmModelOnSelect,
+  resetServerConnection,
+  serverApiKeyForm,
+  serverHostForm,
+  memoryApiKeyForm,
+  memoryHostForm,
+  resetMemoryConnection,
+  toggleShareWithMemory,
+  toggleWarmModelOnSelect,
+  toggleMemoryWarmUp,
 } = useOllamaConnection();
 
-const { warmModelOnSelect, toggleWarmModelOnSelect } =
-  useModelWarmingPreference();
+const { isLoading, hasError } = settings;
+const {
+  draft: apiKeyDraft,
+  selectAllText: selectApiKeyText,
+  submit: submitApiKey,
+} = serverApiKeyForm;
+const { draft: hostDraft, submit: submitHost } = serverHostForm;
+const {
+  draft: memoryApiKeyDraft,
+  selectAllText: selectMemoryApiKeyText,
+  submit: submitMemoryApiKey,
+} = memoryApiKeyForm;
+const { draft: memoryHostDraft, submit: submitMemoryHost } = memoryHostForm;
 </script>
 
 <template>
@@ -54,7 +71,7 @@ const { warmModelOnSelect, toggleWarmModelOnSelect } =
         <MenuButton
           :icon="RotateCcw"
           :label="$t('common.resetServerOllamaToDefaults')"
-          @click="resetProvider('ollama')"
+          @click="resetServerConnection"
         />
       </MenuRow>
 
@@ -82,14 +99,38 @@ const { warmModelOnSelect, toggleWarmModelOnSelect } =
         />
 
         <NumberFieldCard
+          :icon="Link2"
+          :label="$t('common.shareOllamaWithMemory')"
+          :description="$t('common.shareOllamaWithMemoryDescription')"
+          :checked="shareWithMemory"
+          :disabled="areServerPreferencesDisabled"
+          @toggle="toggleShareWithMemory"
+        />
+
+        <NumberFieldCard
           :icon="Server"
           :label="$t('common.warmModelOnSelect')"
           :description="$t('common.warmModelOnSelectDesc')"
           :checked="warmModelOnSelect"
+          :disabled="areServerPreferencesDisabled"
           @toggle="toggleWarmModelOnSelect"
         />
       </FieldGrid>
     </div>
+
+    <MemoryConnectionPanel
+      v-model:api-key-draft="memoryApiKeyDraft"
+      v-model:host-draft="memoryHostDraft"
+      :is-loading="isMemoryLoading"
+      :is-shared="shareWithMemory"
+      :warm-model-on-select="memoryWarmModelOnSelect"
+      :is-warm-up-disabled="isMemoryWarmUpDisabled"
+      @warm-up-toggle="toggleMemoryWarmUp"
+      @reset="resetMemoryConnection"
+      @api-key-commit="submitMemoryApiKey"
+      @host-commit="submitMemoryHost"
+      @api-key-focus="selectMemoryApiKeyText"
+    />
   </SettingsSection>
 </template>
 

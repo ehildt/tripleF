@@ -97,18 +97,18 @@ const {
         @subscribe-to-event="subscribeToEventAndCloseMenu"
       />
     </div>
-    <!-- Second cluster of the left strip (the prompt-actions buttons), wired
-         and slotted by the bar — same group gap the right strip uses between
-         the sources menu and the view menu. -->
+    <!-- Remaining action clusters (prompt actions and integration controls),
+         wired and slotted by the bar with the same group gap as the right
+         strip. -->
     <slot />
   </div>
 </template>
 
 <style scoped>
 /* Mirrors the source-tags-strip on the right: floating on the prompt area's
-   top border, but aligned left. Holds two clusters — the menu triggers and
-   the slotted prompt-actions — with the same 1.2rem group gap the right
-   strip uses between its menus. The z-index + pointer-events keep the strip
+   top border, but aligned left. Holds the menu triggers and slotted action
+   controls, with the same 1.2rem group gap the right strip uses between its
+   menus. The z-index + pointer-events keep the strip
    clickable: without them the overlapping exchange content swallows the
    clicks before the buttons. */
 .prompt-menu {

@@ -5,8 +5,8 @@ import {
 import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
 import { normalizeCategory } from '../../memory-partition/helpers/normalize-category.helper.js';
-import { normalizeCommunity } from '../../qdrant/helpers/normalize-community.helper.js';
-import { normalizeNode } from '../../qdrant/helpers/normalize-node.helper.js';
+import { normalizeCommunity } from '../../vector-database/helpers/normalize-community.helper.js';
+import { normalizeNode } from '../../vector-database/helpers/normalize-node.helper.js';
 
 import { normalizeTopic } from './normalize-topic.helper.js';
 

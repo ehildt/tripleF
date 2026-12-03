@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { buildOllamaHeaders } from '@triplef/ollama-api';
+import { buildOllamaHeaders, OllamaApiService } from '@triplef/ollama-api';
 
 import { OllamaConfigService } from '../configs/ollama-config.service.js';
 
@@ -16,7 +16,7 @@ const WARM_DEDUPE_TTL_MS = 5 * 60_000;
  * Pre-loads a model's weights in Ollama so the first real prompt does not
  * stall on a cold load. Fire-and-forget: the caller never waits on the
  * warm call, and a failure is logged, never surfaced. Cloud models are
- * served remotely and are skipped by the client before this is called.
+ * served remotely and skipped after catalog resolution.
  */
 @Injectable()
 export class ModelWarmupService {
@@ -26,6 +26,7 @@ export class ModelWarmupService {
   constructor(
     private readonly ollamaConfig: OllamaConfigService,
     private readonly ollamaOverrides: OllamaOverridesService,
+    private readonly ollamaApi: OllamaApiService,
   ) {}
 
   /**
@@ -34,7 +35,7 @@ export class ModelWarmupService {
    */
   warm(model: string): void {
     const trimmed = model.trim();
-    if (!trimmed) return;
+    if (!trimmed || !this.ollamaOverrides.getWarmUpModels()) return;
 
     const now = Date.now();
     const last = this.lastWarmAt.get(trimmed);
@@ -45,20 +46,28 @@ export class ModelWarmupService {
   }
 
   private async performWarm(model: string): Promise<void> {
-    const { host, apiKey } = this.ollamaOverrides.getConfig();
-    const keepAlive = this.ollamaConfig.config.keepAlive;
-    const url = host.startsWith('http')
-      ? `${host}/generate`
-      : `http://${host}/api/generate`;
-
     try {
+      await this.ollamaApi.getModels();
+      if (this.ollamaApi.getModelOrigin(model) === 'cloud') return;
+
+      const { host, apiKey } = this.ollamaOverrides.getConfig();
+      const keepAlive = this.ollamaConfig.config.keepAlive;
+      const url = host.startsWith('http')
+        ? `${host}/generate`
+        : `http://${host}/api/generate`;
+
       const res = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...buildOllamaHeaders(apiKey),
         },
-        body: JSON.stringify({ model, prompt: '', keep_alive: keepAlive }),
+        body: JSON.stringify({
+          model,
+          prompt: '',
+          keep_alive: keepAlive,
+          stream: false,
+        }),
         cache: 'no-store',
       });
       if (!res.ok) {

@@ -3,10 +3,10 @@ import type { EncyclopediaSourceDocument } from '@triplef/agent/schemas';
 import { hashPayload } from '@triplef/helpers/hash-payload';
 
 import { EncyclopediaLedgerRepository } from '../../persistence/services/encyclopedia-ledger.repository.js';
-import { EmbeddingService } from '../../qdrant/services/embedding.service.js';
-import { EncyclopediaRepository } from '../../qdrant/services/encyclopedia.repository.js';
-import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
+import { EncyclopediaRepository } from '../../vector-database/services/encyclopedia.repository.js';
+import { MemoryEnqueueService } from '../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { ENCYCLOPEDIA_CONFIG } from '../constants/encyclopedia.constants.js';
 import {
   chunkTextBySections,
@@ -255,7 +255,7 @@ export class EncyclopediaStoreService {
       model ?? this.overrides.getClassifyModel() ?? this.config.classifyModel;
     if (!classifyModel) {
       this.logger.warn(
-        'encyclopedia classify auto-trigger skipped: no model (pass one, set a client override, or set ENCYCLOPEDIA_CLASSIFY_MODEL)',
+        'encyclopedia classify auto-trigger skipped: no model (pass one, set a client override, or set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL)',
       );
       return;
     }
@@ -266,7 +266,7 @@ export class EncyclopediaStoreService {
 
   /**
    * Chunk one document's content per the configured strategy: heading-aware
-   * sections when ENCYCLOPEDIA_CHUNK_BY_HEADINGS, else plain sentence
+   * sections when MEMORY_ENCYCLOPEDIA_CHUNK_BY_HEADINGS, else plain sentence
    * packing.
    */
   private chunkDocument(content: string): string[] {

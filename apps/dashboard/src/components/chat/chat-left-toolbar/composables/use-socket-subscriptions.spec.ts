@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
     conversations: Conversation[];
     hydrated: boolean;
   },
-  setStream: vi.fn(),
+  patchConversation: vi.fn(),
   ensureSocketConnection: vi.fn(),
   listenToEvent: vi.fn(),
   joinRoom: vi.fn(),
@@ -28,7 +28,9 @@ vi.mock('@/stores/chat/conversation/conversation.store', async () => {
 });
 
 vi.mock('@/components/chat/composables/use-conversation-configuration', () => ({
-  useConversationConfiguration: () => ({ setStream: state.setStream }),
+  useConversationConfiguration: () => ({
+    patchConversation: state.patchConversation,
+  }),
 }));
 
 vi.mock('@/composables/use-socket/use-socket', () => ({
@@ -64,7 +66,7 @@ describe('useSocketSubscriptions', () => {
     const mod = await import('./use-socket-subscriptions');
     useSocketSubscriptions = mod.useSocketSubscriptions;
 
-    state.setStream.mockClear();
+    state.patchConversation.mockClear();
     state.ensureSocketConnection.mockClear();
     state.listenToEvent.mockClear();
     state.joinRoom.mockClear();
@@ -130,7 +132,9 @@ describe('useSocketSubscriptions', () => {
 
     toggleSubscriptionStream(0);
 
-    expect(state.setStream).toHaveBeenCalledWith('c1', false);
+    expect(state.patchConversation).toHaveBeenCalledWith('c1', {
+      stream: false,
+    });
   });
 
   it('removeSubscription closes the room only when active and removes the entry', () => {

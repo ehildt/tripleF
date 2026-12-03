@@ -21,7 +21,7 @@ import { useConversationCatalog } from '../../composables/use-conversation-catal
 import { useConversationConfiguration } from '../../composables/use-conversation-configuration';
 import { useObsidianAvailability } from '../../composables/use-obsidian-availability';
 import { useSearchEngineAvailability } from '../../composables/use-search-engine-availability';
-import { resolveObsidianControlState } from '../source-tags-strip/obsidian-menu/resolve-obsidian-control-state.helper';
+import { resolveObsidianControlState } from '../obsidian-menu/resolve-obsidian-control-state.helper';
 import { mapPresentationToggle } from './helpers/map-presentation-toggle.helper';
 import { mapSectionToggle } from './helpers/map-section-toggle.helper';
 import { mapSourceTag } from './helpers/map-source-tag.helper';

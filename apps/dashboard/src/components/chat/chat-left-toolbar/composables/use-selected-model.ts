@@ -5,7 +5,6 @@ import { useModelCatalog } from '@/components/app/composables/use-model-catalog'
 import { useConversationConfiguration } from '@/components/chat/composables/use-conversation-configuration';
 import { useConversationSession } from '@/components/chat/shared/composables/use-conversation-session';
 import { TOAST_KEY_CONTEXT_CLAMPED } from '@/composables/toast-keys.constant';
-import { useModelWarmingPreference } from '@/composables/use-model-warming-preference/use-model-warming-preference';
 import { useToast } from '@/composables/use-toast/use-toast';
 import { i18n } from '@/i18n/i18n';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
@@ -34,7 +33,6 @@ export function useSelectedModel(): SelectedModelSurface {
   const configuration = useConversationConfiguration();
   const modelCatalog = useModelCatalog();
   const modelsStore = useModelsStore();
-  const { warmModelOnSelect } = useModelWarmingPreference();
   const toast = useToast();
 
   const activeConversationId = computed(
@@ -73,14 +71,15 @@ export function useSelectedModel(): SelectedModelSurface {
   function changeModel(modelName: string): void {
     modelCatalog.selectModel(modelName);
 
-    // Only local models need opt-in weight warming; cloud models are remote.
-    if (warmModelOnSelect.value) {
-      const origin = modelsStore.getModel(modelName)?.origin;
-      if (origin !== 'cloud') void warmModel(modelName);
-    }
+    // The server applies the persisted warm-up preference; cloud models are
+    // remote and do not need a local weight-loading request.
+    const origin = modelsStore.getModel(modelName)?.origin;
+    if (origin !== 'cloud') void warmModel(modelName);
 
     if (activeConversationId.value) {
-      void configuration.setModel(activeConversationId.value, modelName);
+      void configuration.patchConversation(activeConversationId.value, {
+        model: modelName,
+      });
       const model = modelsStore.getModel(modelName);
       if (model?.context_length) {
         const maxOpt = modelsStore.maxNumCtxForModel(modelName);
@@ -94,10 +93,9 @@ export function useSelectedModel(): SelectedModelSurface {
           maxOpt,
         );
         if (resolution.numCtx !== null) {
-          void configuration.setNumCtx(
-            activeConversationId.value,
-            resolution.numCtx,
-          );
+          void configuration.patchConversation(activeConversationId.value, {
+            numCtx: resolution.numCtx,
+          });
           if (resolution.wasClamped) {
             toast.warning(
               i18n.global.t('toast.contextClamped', {

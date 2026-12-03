@@ -17,7 +17,7 @@ import {
   ApePatchTaxonomyNode,
   ApePostTaxonomyMerge,
   ApeTagsTaxonomy,
-} from '../../qdrant/decorators/openapi/swagger.js';
+} from '../../vector-database/decorators/openapi/swagger.js';
 import { MemoryTaxonomyMergeBodyDto } from '../dtos/memory-taxonomy-merge-body.dto.js';
 import { MemoryTaxonomyQueryDto } from '../dtos/memory-taxonomy-query.dto.js';
 import { MemoryTaxonomyUpdateBodyDto } from '../dtos/memory-taxonomy-update-body.dto.js';

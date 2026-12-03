@@ -39,6 +39,7 @@ export function toPersistedConversation(
     stream: conversation.stream,
     obsidianAutoSave: conversation.obsidianAutoSave,
     obsidianWorkingNotePath: conversation.obsidianWorkingNotePath,
+    obsidianConversationFolder: conversation.obsidianConversationFolder,
     subscriptions: conversation.subscriptions,
     type: conversation.type,
     task: conversation.task,

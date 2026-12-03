@@ -75,7 +75,7 @@ tripleF is early in development and unapologetic about aiming for the top of the
 triplef.io/
 ├── apps/
 │   ├── server/              # 3F server (NestJS + Fastify) — the harness
-│   │   ├── src/modules/     # harness, memory-client, ai-sdk, bullmq, dead-letter,
+│   │   ├── src/modules/     # harness, memory-client, ai-sdk, queue, dead-letter,
 │   │   │                    # object-storage, persistence, sharp, socket-io, stock-data,
 │   │   │                    # provider-overrides, secrets ...
 │   │   ├── prisma/          # owns the shared schema: HarnessConversation, HarnessConfig,
@@ -83,8 +83,8 @@ triplef.io/
 │   │   │                    # DeadLetterJob, StockMarket*, Memory* (ledgers/links/frictions/clusters)
 │   │   └── Dockerfile       # standalone image (kept for a potential repo split)
 │   ├── memory/              # memory app (NestJS + Fastify) — Qdrant/encyclopedia REST
-│   │   ├── src/modules/     # qdrant, encyclopedia, bullmq (vectorize worker), persistence,
-│   │   │                    # dead-letter, ai-sdk, secrets, postgres
+│   │   ├── src/modules/     # vector-database, encyclopedia, queue (vectorize worker), persistence,
+│   │   │                    # dead-letter, ai-sdk, secrets, database
 │   │   └── prisma/          # client against the server's shared tables
 │   └── dashboard/           # 3F dashboard (Vue 3 + Vite)
 │       ├── src/components/  # chat, settings, dlq, pproc, app shell, widgets

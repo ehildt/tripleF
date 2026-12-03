@@ -18,6 +18,10 @@ export interface ProviderSectionProps {
   descriptions: Record<string, string>;
   /** Whether the provider has sufficient credentials to enable its fields. */
   configured: boolean;
+  /** Proper integration name interpolated into the visible guide-link label. */
+  guideName: string;
+  /** Absolute project-wiki URL for this integration's setup guide. */
+  guideUrl: string;
   /** Optional Lucide icons keyed by configuration field name. */
   icons?: Record<string, LucideIcon>;
   /** Optional result-count maxima keyed by endpoint name. */

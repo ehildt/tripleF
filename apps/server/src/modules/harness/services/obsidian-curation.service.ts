@@ -10,6 +10,7 @@ import { buildObsidianCurationMessages } from '../helpers/execute/build-obsidian
 import { getObsidianCurationToolNames } from '../helpers/execute/get-obsidian-curation-tool-names.helper.js';
 import { guardAutonomousObsidianTools } from '../helpers/execute/guard-autonomous-obsidian-tools.helper.js';
 import { parseObsidianClarification } from '../helpers/execute/parse-obsidian-clarification.helper.js';
+import { resolveObsidianConversationFolder } from '../helpers/execute/resolve-obsidian-conversation-folder.helper.js';
 import { resolveObsidianWorkingNote } from '../helpers/execute/resolve-obsidian-working-note.helper.js';
 import { shouldRunObsidianCuration } from '../helpers/execute/should-run-obsidian-curation.helper.js';
 import { wrapToolsWithExecutionEvents } from '../helpers/execute/wrap-tools-with-execution-events.helper.js';
@@ -81,6 +82,7 @@ export class ObsidianCurationService {
           autoSave,
           intentTools: intent.tools,
           workingNotePath: ctx.filters.obsidianWorkingNotePath,
+          conversationFolder: ctx.filters.obsidianConversationFolder,
           defaultFolder: config.vaultFolder,
         }),
         params.onToolEvent,
@@ -94,6 +96,8 @@ export class ObsidianCurationService {
         autoSave,
         workingNotePath: ctx.filters.obsidianWorkingNotePath,
         defaultFolder: config.vaultFolder,
+        conversationId: ctx.filters.conversationId,
+        conversationFolder: ctx.filters.obsidianConversationFolder,
       });
       const result = await this.toolModel.generateWithTools({
         ctx,
@@ -116,6 +120,12 @@ export class ObsidianCurationService {
           [...params.researchResults, ...result.toolResults],
           ctx.filters.obsidianWorkingNotePath,
         ),
+        conversationFolder: resolveObsidianConversationFolder({
+          toolResults: result.toolResults,
+          currentFolder: ctx.filters.obsidianConversationFolder,
+          defaultFolder: config.vaultFolder,
+          conversationId: ctx.filters.conversationId,
+        }),
       };
     } catch (error) {
       this.logger.warn(

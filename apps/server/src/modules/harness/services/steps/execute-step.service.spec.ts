@@ -144,6 +144,33 @@ describe('ExecuteStepService', () => {
     expect(activityKeys).not.toContain('activity.searching');
   });
 
+  it('emits a newly established Obsidian conversation folder once', async () => {
+    const { service, workflow, io } = await createService();
+    vi.mocked(workflow.execute).mockResolvedValue({
+      buffers: [],
+      processedMeta: [],
+      toolResults: [],
+      obsidianConversationFolder: 'tripleF/Space Roguelike - conversation-123',
+    });
+    const ctx = createContext();
+    ctx.filters.conversationId = 'conversation-123';
+    ctx.event = 'chat';
+    ctx.outputs.intent = createIntent();
+
+    await service.execute(ctx);
+
+    expect(io.emit).toHaveBeenCalledWith(
+      'chat',
+      expect.objectContaining({
+        type: 'harness:obsidian-conversation-folder',
+        data: {
+          conversationId: 'conversation-123',
+          path: 'tripleF/Space Roguelike - conversation-123',
+        },
+      }),
+    );
+  });
+
   it('throws when interpret output is missing', async () => {
     const { service, workflow } = await createService();
     const ctx = createContext();

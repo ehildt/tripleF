@@ -10,6 +10,14 @@ export interface AssistantObsidianWorkingNoteData {
   path: string | null;
 }
 
+/** Newly confirmed conversation-root folder emitted after its root-note write. */
+export interface AssistantObsidianConversationFolderData {
+  /** Conversation whose folder was established, when supplied. */
+  conversationId?: string;
+  /** Stable vault-relative folder path. */
+  path: string;
+}
+
 /** Progress descriptor for the current harness step (`harness:activity`). */
 export interface AssistantActivityData {
   /** Stable activity key used to select the localized label. */
@@ -133,6 +141,9 @@ export type AssistantSocketEvent =
   | (SocketEvent<AssistantToolCallData> & { type: 'harness:tool-call' })
   | (SocketEvent<AssistantObsidianWorkingNoteData> & {
       type: 'harness:obsidian-working-note';
+    })
+  | (SocketEvent<AssistantObsidianConversationFolderData> & {
+      type: 'harness:obsidian-conversation-folder';
     })
   | (SocketEvent<AssistantChartData> & { type: 'harness:chart' })
   | (SocketEvent<AssistantCompletedData> & { type: 'harness:completed' })

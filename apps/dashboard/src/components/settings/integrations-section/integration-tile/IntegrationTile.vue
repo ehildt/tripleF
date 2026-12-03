@@ -37,18 +37,11 @@ const emit = defineEmits<{
           class="integration-tile__icon"
           :class="{ 'integration-tile__icon--enabled': isEnabled }"
         >
-          <!-- eslint-disable vue/no-v-html -- trusted static integration artwork -->
-          <span
-            v-if="iconSvg"
-            class="integration-tile__icon-glyph integration-tile__icon-art"
-            aria-hidden="true"
-            v-html="iconSvg"
-          />
-          <!-- eslint-enable vue/no-v-html -->
           <component
             :is="icon"
-            v-if="!iconSvg && icon"
+            v-if="icon"
             class="integration-tile__icon-glyph"
+            aria-hidden="true"
           />
         </span>
         <span class="integration-tile__name">{{ name }}</span>
@@ -130,13 +123,6 @@ const emit = defineEmits<{
 .integration-tile__icon-glyph {
   width: 1rem;
   height: 1rem;
-}
-
-/* v-html injects the trusted SVG after compilation, so sizing its root
-   requires this deliberate deep selector. */
-.integration-tile__icon-art :deep(svg) {
-  width: 100%;
-  height: 100%;
 }
 
 .integration-tile__name {

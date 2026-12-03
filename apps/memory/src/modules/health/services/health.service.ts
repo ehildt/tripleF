@@ -9,7 +9,7 @@ import {
 
 import { AppConfigService } from '../../../configs/app-config.service.js';
 import { OllamaOverridesService } from '../../ollama/services/ollama-overrides.service.js';
-import { QdrantHealthIndicator } from '../../qdrant/services/qdrant-health-indicator.service.js';
+import { VectorDatabaseHealthIndicator } from '../../vector-database/services/vector-database-health-indicator.service.js';
 
 /**
  * Memory-app readiness: storage, heap, the Ollama endpoint the vectorize
@@ -26,7 +26,7 @@ export class HealthService {
     private readonly disk: DiskHealthIndicator,
     private readonly ocfg: OllamaOverridesService,
     private readonly acfg: AppConfigService,
-    private readonly qdrantIndicator: QdrantHealthIndicator,
+    private readonly vectorDatabaseIndicator: VectorDatabaseHealthIndicator,
   ) {}
 
   @HealthCheck()
@@ -46,7 +46,7 @@ export class HealthService {
       () =>
         this.memory.checkRSS('memory_rss', this.acfg.config.health!.memoryRSS!),
       () => this.http.pingCheck('ollama', this.buildOllamaPingUrl()),
-      () => this.qdrantIndicator.check('qdrant'),
+      () => this.vectorDatabaseIndicator.check('qdrant'),
     ]);
   }
 

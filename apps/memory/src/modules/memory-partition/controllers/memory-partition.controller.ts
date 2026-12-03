@@ -27,9 +27,9 @@ import {
   ApePostMemorySearchVector,
   ApePostMemoryText,
   ApeTagsMemory,
-} from '../../qdrant/decorators/openapi/swagger.js';
-import type { MemoryPoint } from '../../qdrant/models/memory.model.js';
-import { MemoryRepository } from '../../qdrant/services/memory.repository.js';
+} from '../../vector-database/decorators/openapi/swagger.js';
+import type { MemoryPoint } from '../../vector-database/models/memory.model.js';
+import { MemoryRepository } from '../../vector-database/services/memory.repository.js';
 import { MemoryClusterDto } from '../dtos/memory-cluster.dto.js';
 import { MemoryClustersQueryDto } from '../dtos/memory-clusters-query.dto.js';
 import { MemoryFrictionDto } from '../dtos/memory-friction.dto.js';

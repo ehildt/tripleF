@@ -20,9 +20,9 @@ import {
   ApePostCognitionInsight,
   ApePostMemorySearchConvictions,
   ApeTagsMemoryCognition,
-} from '../../qdrant/decorators/openapi/swagger.js';
-import type { MemoryPoint } from '../../qdrant/models/memory.model.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+} from '../../vector-database/decorators/openapi/swagger.js';
+import type { MemoryPoint } from '../../vector-database/models/memory.model.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { MemoryCognitionQueryDto } from '../dtos/memory-cognition-query.dto.js';
 import { MemoryCognitionSnapshotDto } from '../dtos/memory-cognition-snapshot.dto.js';
 import { MemorySearchConvictionsDto } from '../dtos/memory-search-convictions.dto.js';

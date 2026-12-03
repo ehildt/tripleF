@@ -29,4 +29,6 @@ export type ObsidianCurationResult = {
   clarification?: string;
   /** Changed, cleared, or unchanged working-note binding for this turn. */
   workingNotePath?: string | null;
+  /** Newly established conversation root; existing bindings are never replaced. */
+  conversationFolder?: string;
 };

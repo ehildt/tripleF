@@ -3,8 +3,8 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 
-import { HARNESS_QUEUE } from '../../bullmq/constants/bullmq.constants.js';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
+import { HARNESS_QUEUE } from '../../queue/constants/queue.constants.js';
 import { FastifyMultipartDataWithFiltersReq } from '../dtos/harness-job.dto.js';
 
 import { mapFilePayload } from './helpers/map-file-payload.helper.js';

@@ -15,7 +15,7 @@ import { MemoryLinksRecomputeResponseDto } from '../../memory-partition/dtos/mem
 import { MemoryMainNodeDto } from '../../memory-partition/dtos/memory-main-node.dto.js';
 import { MemoryClusterRepository } from '../../persistence/services/memory-cluster.repository.js';
 import { MemoryMainNodeRepository } from '../../persistence/services/memory-main-node.repository.js';
-import { EncyclopediaRepository } from '../../qdrant/services/encyclopedia.repository.js';
+import { EncyclopediaRepository } from '../../vector-database/services/encyclopedia.repository.js';
 import {
   ApeGetEncyclopedia,
   ApeGetEncyclopediaClusters,

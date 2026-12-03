@@ -33,12 +33,12 @@ describe('useConversationConfiguration', () => {
     useConversationStore().insertConversation(conversation);
     const configuration = useConversationConfiguration();
 
-    await configuration.setModel(conversation.id, 'llama3');
-    await configuration.setNumCtx(conversation.id, '8192');
-    await configuration.setThink(conversation.id, 'high');
-    await configuration.setStream(conversation.id, false);
-    await configuration.setEvent(conversation.id, 'event');
-    await configuration.setRoomId(conversation.id, 'room');
+    await configuration.patchConversation(conversation.id, { model: 'llama3' });
+    await configuration.patchConversation(conversation.id, { numCtx: '8192' });
+    await configuration.patchConversation(conversation.id, { think: 'high' });
+    await configuration.patchConversation(conversation.id, { stream: false });
+    await configuration.patchConversation(conversation.id, { event: 'event' });
+    await configuration.patchConversation(conversation.id, { roomId: 'room' });
 
     expect(conversation).toMatchObject({
       model: 'llama3',
@@ -78,10 +78,9 @@ describe('useConversationConfiguration', () => {
       return loaded;
     });
 
-    await useConversationConfiguration().setModel(
-      conversation.id,
-      'loaded-model',
-    );
+    await useConversationConfiguration().patchConversation(conversation.id, {
+      model: 'loaded-model',
+    });
 
     expect(conversation.model).toBe('loaded-model');
     expect(persistence.persistConversation).toHaveBeenCalledTimes(1);

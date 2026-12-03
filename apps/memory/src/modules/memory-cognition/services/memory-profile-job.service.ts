@@ -14,12 +14,12 @@ import { MemorySearchService } from '../../memory-partition/services/memory-sear
 import { mapPointToPriorFact } from '../../memory-partition/services/vectorize/jobs/helpers/map-point-to-prior-fact.helper.js';
 import { OllamaConfigService } from '../../ollama/configs/ollama-config.service.js';
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
-import { QDRANT_CONFIG } from '../../qdrant/constants/qdrant.constants.js';
-import { derivePayloadChars } from '../../qdrant/helpers/derive-payload-chars.helper.js';
-import type { MemoryProfileJobData } from '../../qdrant/models/memory.model.js';
-import type { QdrantConfig } from '../../qdrant/models/qdrant-config.model.js';
-import { MemoryEnqueueService } from '../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../qdrant/services/memory-overrides.service.js';
+import { VECTOR_DATABASE_CONFIG } from '../../vector-database/constants/vector-database.constants.js';
+import { derivePayloadChars } from '../../vector-database/helpers/derive-payload-chars.helper.js';
+import type { MemoryProfileJobData } from '../../vector-database/models/memory.model.js';
+import type { VectorDatabaseConfig } from '../../vector-database/models/vector-database-config.model.js';
+import { MemoryEnqueueService } from '../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { mapPointToInsight } from '../helpers/map-point-to-insight.helper.js';
 import { parseMemoryProfileVerdict } from '../helpers/parse-memory-profile-verdict.helper.js';
 
@@ -68,7 +68,8 @@ export class MemoryProfileJobService {
     private readonly memoryOverrides: MemoryOverridesService,
     private readonly memorySearch: MemorySearchService,
     private readonly memoryEnqueue: MemoryEnqueueService,
-    @Inject(QDRANT_CONFIG) private readonly qdrantConfig: QdrantConfig,
+    @Inject(VECTOR_DATABASE_CONFIG)
+    private readonly vectorDatabaseConfig: VectorDatabaseConfig,
   ) {}
 
   async execute(data: MemoryProfileJobData): Promise<void> {
@@ -81,8 +82,8 @@ export class MemoryProfileJobService {
     const limit = this.memoryOverrides.getCognitionLimit();
     const maxPayloadChars = derivePayloadChars(
       data.numCtx,
-      this.qdrantConfig.profilePayloadRatio,
-      this.qdrantConfig.profilePayloadChars,
+      this.vectorDatabaseConfig.profilePayloadRatio,
+      this.vectorDatabaseConfig.profilePayloadChars,
     );
     const current = await this.memoryCognition.getProfile(data.memoryCognition);
     // The job's third input: the space's derived insights. The profile is a

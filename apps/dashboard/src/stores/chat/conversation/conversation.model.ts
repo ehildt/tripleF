@@ -168,6 +168,8 @@ export interface Conversation {
   obsidianAutoSave: boolean;
   /** Explicitly adopted working note; path only, never content or revision. */
   obsidianWorkingNotePath?: string;
+  /** Stable model-named, conversation-id-suffixed root for this conversation. */
+  obsidianConversationFolder?: string;
   /** Socket subscriptions owned by the conversation. */
   subscriptions: ConversationSubscription[];
   /** Whether the conversation is temporary or persistent. */
@@ -217,6 +219,8 @@ export interface PersistedConversation {
   obsidianAutoSave?: boolean;
   /** Explicit working-note path persisted when one has been adopted. */
   obsidianWorkingNotePath?: string;
+  /** Conversation root folder persisted after its first confirmed root note. */
+  obsidianConversationFolder?: string;
   /** Optional persisted socket subscriptions. */
   subscriptions?: ConversationSubscription[];
   /** Whether the persisted conversation is temporary or persistent. */

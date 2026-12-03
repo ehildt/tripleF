@@ -73,6 +73,8 @@ function onZoneChange(zone: 'serpZone' | 'unlockerZone', event: Event) {
     :descriptions="descriptions"
     :icons="icons"
     :configured="configured"
+    guide-name="Bright Data"
+    guide-url="https://github.com/ehildt/tripleF/wiki/1.11-bright-data"
     :endpoint-max-results="endpointMaxResults"
     :prepend-items-per-row="1"
     @toggle-endpoint="emit('toggleEndpoint', $event)"

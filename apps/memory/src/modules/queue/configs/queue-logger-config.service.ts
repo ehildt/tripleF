@@ -1,0 +1,14 @@
+import { Injectable } from '@nestjs/common';
+import { BullMQLoggerSchema } from '@triplef/bullmq-logger';
+import { CacheReturnValue } from '@triplef/config-factory/cache-return-value';
+import type { LoggerOptions } from 'pino';
+
+import { QueueLoggerConfigAdapter } from './queue-logger-config.adapter.js';
+
+@Injectable()
+export class QueueLoggerConfigService {
+  @CacheReturnValue(BullMQLoggerSchema)
+  get config(): LoggerOptions {
+    return QueueLoggerConfigAdapter();
+  }
+}

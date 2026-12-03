@@ -2,10 +2,16 @@ import { getCurrentInstance, onMounted, type Ref, ref } from 'vue';
 
 import { getApiUrl } from '@/api/api-url';
 import { fetchConfig, saveConfig } from '@/api/config.api';
+import { fetchOllamaOverrides } from '@/api/fetch-ollama-overrides.api';
+import { resetOllamaOverrides } from '@/api/reset-ollama-overrides.api';
+import { updateOllamaOverrides } from '@/api/update-ollama-overrides.api';
 import { TOAST_KEY_SEARCH_ENGINES_REDUNDANT } from '@/composables/toast-keys.constant';
 import { useToast } from '@/composables/use-toast/use-toast';
 import { i18n } from '@/i18n/i18n';
-import type { OllamaConnectionConfig } from '@/types/ollama-connection-config.model';
+import type {
+  OllamaOverridesPatch,
+  ServerOllamaConnectionConfig,
+} from '@/types/ollama-connection-config.model';
 import { getPersistentSocketSessionId } from '@/utils/get-persistent-socket-session-id/get-persistent-socket-session-id.helper';
 
 import { clampSettingsResults } from '../helpers/clamp-settings-results.helper';
@@ -54,6 +60,11 @@ interface SettingsConfigSurface {
   updateApiKey: (provider: ProviderKey, apiKey: string) => Promise<boolean>;
 }
 
+/**
+ * Deliberate module singleton: Integrations, Layouts, and System must share
+ * session-scoped patches and their write ordering across per-caller snapshots.
+ * Every refresh replaces this object from the server-owned session config.
+ */
 let sessionOverrides: Record<string, Record<string, unknown>> = {};
 
 async function loadSessionOverrides(): Promise<
@@ -73,6 +84,9 @@ function mergeSessionOverrides(
 ): ProviderOverridesSnapshot {
   const result: ProviderOverridesSnapshot = { ...snapshot };
   for (const [provider, values] of Object.entries(sessionOverrides)) {
+    // Ollama is globally owned by its dedicated server API. Legacy session
+    // entries must not mask synchronization failures or the persisted flag.
+    if (provider === 'ollama') continue;
     const target = result[
       provider as keyof ProviderOverridesSnapshot
     ] as unknown as Record<string, unknown> | undefined;
@@ -115,18 +129,9 @@ async function persistSessionOverrides() {
   await saveConfig(SESSION_ID, { providerOverrides: sessionOverrides });
 }
 
-/**
- * The Ollama connection lives behind its own overrides API; every other
- * config section shares the provider-overrides API.
- */
-function configApiUrl(provider: ConfigSectionKey | string): string {
-  if (provider === 'ollama') return getApiUrl('/api/v1/ollama-overrides');
-  return getApiUrl('/api/v1/provider-overrides');
-}
-
 function applyFrontendDefaults(
   snapshot: Omit<ProviderOverridesSnapshot, 'ollama'>,
-  ollama: OllamaConnectionConfig,
+  ollama: ServerOllamaConnectionConfig,
 ): ProviderOverridesSnapshot {
   return {
     serper: { ...snapshot.serper, enabled: snapshot.serper.enabled ?? false },
@@ -158,6 +163,8 @@ function applyFrontendDefaults(
     ollama: {
       host: ollama?.host ?? '',
       apiKey: ollama?.apiKey,
+      shareWithMemory: ollama?.shareWithMemory ?? true,
+      warmUpModels: ollama?.warmUpModels ?? ollama?.shareWithMemory ?? true,
     },
   };
 }
@@ -173,15 +180,16 @@ export function useSettingsConfig(): SettingsConfigSurface {
     isLoading.value = true;
     hasError.value = false;
     try {
-      const [res, ollamaRes, overrides] = await Promise.all([
+      const [res, ollama, overrides] = await Promise.all([
         fetch(getApiUrl('/api/v1/provider-overrides')),
-        fetch(getApiUrl('/api/v1/ollama-overrides')),
+        fetchOllamaOverrides(),
         loadSessionOverrides(),
       ]);
       sessionOverrides = overrides;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const snapshot = applyFrontendDefaults(
         (await res.json()) as Omit<ProviderOverridesSnapshot, 'ollama'>,
-        (await ollamaRes.json()) as OllamaConnectionConfig,
+        ollama,
       );
       config.value = mergeSessionOverrides(snapshot);
     } catch {
@@ -202,11 +210,15 @@ export function useSettingsConfig(): SettingsConfigSurface {
     clearSessionOverrides(provider);
     await persistSessionOverrides();
     try {
-      const url =
-        provider === 'ollama'
-          ? configApiUrl(provider)
-          : `${configApiUrl(provider)}/${provider}`;
-      await fetch(url, { method: 'DELETE' });
+      if (provider === 'ollama') {
+        await resetOllamaOverrides();
+      } else {
+        const response = await fetch(
+          `${getApiUrl('/api/v1/provider-overrides')}/${provider}`,
+          { method: 'DELETE' },
+        );
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      }
     } catch {
       toast.error(i18n.global.t('toast.failedResetProviderConfig'));
     }
@@ -219,12 +231,19 @@ export function useSettingsConfig(): SettingsConfigSurface {
     value: unknown,
   ): Promise<void> {
     const patch = { [provider]: { [path]: value } };
+    if (provider === 'ollama') {
+      await updateOllamaOverrides({
+        [path]: value,
+      } as OllamaOverridesPatch);
+      await refreshConfig();
+      return;
+    }
     saveSessionOverrides(patch);
     await Promise.all([
-      fetch(configApiUrl(provider), {
+      fetch(getApiUrl('/api/v1/provider-overrides'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(provider === 'ollama' ? { [path]: value } : patch),
+        body: JSON.stringify(patch),
       }),
       persistSessionOverrides(),
     ]);
@@ -240,14 +259,16 @@ export function useSettingsConfig(): SettingsConfigSurface {
     apiKey: string,
   ): Promise<boolean> {
     try {
-      const res = await fetch(configApiUrl(provider), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          provider === 'ollama' ? { apiKey } : { [provider]: { apiKey } },
-        ),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (provider === 'ollama') {
+        await updateOllamaOverrides({ apiKey });
+      } else {
+        const res = await fetch(getApiUrl('/api/v1/provider-overrides'), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ [provider]: { apiKey } }),
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      }
       await refreshConfig();
       toast.success(i18n.global.t('toast.apiKeySaved'));
       return true;

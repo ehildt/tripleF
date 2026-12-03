@@ -29,9 +29,14 @@ export default {
   serverOllamaConnection: 'Server-Ollama-Verbindung',
   memoryOllamaConnection: 'Ollama-Verbindung für Gedächtnis',
   serverOllamaHostDescription:
-    'Wird vom Server für Chat- und Harness-Modellaufrufe verwendet; Gedächtnis wird separat konfiguriert.',
+    'Wird vom Server für Chat- und Harness-Modellaufrufe verwendet.',
   memoryOllamaHostDescription:
-    'Wird nur für Gedächtnis-Jobs und die dortige Modellerkennung verwendet; die Server-Verbindung bleibt unverändert.',
+    'Wird für Gedächtnis-Jobs und die dortige Modellerkennung verwendet; die gemeinsame Nutzung wird unter System gesteuert.',
+  shareOllamaWithMemory: 'Server-Ollama mit Gedächtnis teilen',
+  shareOllamaWithMemoryDescription:
+    'Host, API-Schlüssel und Modellvorwärmung gemeinsam verwenden. Beim Aktivieren wird die Vorwärmung in beiden Apps eingeschaltet; spätere Server-Änderungen und Rücksetzungen werden synchronisiert.',
+  memoryOllamaSharedHint:
+    'Gedächtnis verwendet Host, API-Schlüssel und Vorwärmung des Servers. Deaktiviere die gemeinsame Nutzung unter System, um sie separat zu bearbeiten.',
   brightData: 'Bright Data',
   serperApi: 'Serper',
   youtubeApi: 'YouTube',
@@ -119,7 +124,6 @@ export default {
   integrationObsidianDesc:
     'Kuratierte Markdown-Notizen über deine authentifizierte Obsidian Local REST API',
   enableObsidian: 'Obsidian aktivieren',
-  obsidianEnabled: 'Obsidian-Integration',
   obsidianDisabled:
     'Obsidian ist konfiguriert, aber deaktiviert. Aktiviere es unter Einstellungen → Integrationen.',
   obsidianIncomplete:
@@ -130,41 +134,8 @@ export default {
     'Obsidian ist verbunden. Klicke, um autonome Kuration für diese Unterhaltung zu erlauben.',
   obsidianDisableAutonomy:
     'Autonome Obsidian-Kuration ist für diese Unterhaltung aktiv. Klicke für ausschließlich explizite Anfragen.',
-  obsidianSetupGuidance:
-    'Folge diesen Schritten auf dem Rechner, auf dem Obsidian läuft:',
-  obsidianSetupGuide: 'Dokumentation zur Plugin-Einrichtung',
-  obsidianSetupToggle: 'Obsidian-Einrichtung und Windows-Diagnose',
-  obsidianPowerShellTitle: 'Windows-PowerShell-Diagnose',
-  obsidianPowerShellGuidance:
-    'Führe diese Befehle in PowerShell auf dem Windows-Rechner aus, auf dem Obsidian läuft. Sie prüfen Konfiguration und Konnektivität, ohne Netzwerkeinstellungen zu ändern.',
-  obsidianPowerShellDiscoverTitle:
-    '1. Hostnamen, DNS-Suffix und Netzwerk ermitteln',
-  obsidianPowerShellDiscoverDescription:
-    'Verwende den aufgelösten HostName, wenn er ein DNS-Suffix enthält. Kombiniere andernfalls den Computernamen mit dem ConnectionSpecificSuffix der aktiven Schnittstelle. Wenn das Suffix leer ist und nur ein Computername verfügbar ist, ist kein lokaler FQDN konfiguriert—rate keinen. Verwende einen von dir kontrollierten LAN-/VPN-DNS-Namen oder host.docker.internal für die portable Docker/WSL2-Einrichtung.',
-  obsidianPowerShellConnectivityTitle: '2. DNS- und TCP-Konnektivität prüfen',
-  obsidianPowerShellConnectivityDescription:
-    'Ersetze your-host.example nur durch den gewählten Hostnamen, ohne https:// oder Port. Ändere 27124, falls das Plugin einen anderen Port verwendet. TcpTestSucceeded sollte True sein. Diese Prüfung unter Windows beweist nicht die Erreichbarkeit aus dem Container; schließe mit Obsidian-Verbindung testen ab.',
-  obsidianPowerShellTlsTitle: '3. HTTPS-Zertifikatsvertrauen prüfen',
-  obsidianPowerShellTlsDescription:
-    'Führe diesen Befehl mit den Variablen aus Schritt 2 aus, nachdem du das neue CA-Zertifikat in Downloads gespeichert hast; passe den Pfad bei Bedarf an. Eine HTTP-401-Antwort ist ohne API-Schlüssel erwartet und bestätigt, dass DNS, TCP und TLS funktioniert haben. Zertifikatsfehler bedeuten, dass Hostname oder CA noch korrigiert werden müssen. Verwende niemals -k oder --insecure.',
-  obsidianSetupStepInstall:
-    'Installiere und aktiviere Local REST API with MCP 5.6.0+ in Obsidian 1.15.1+.',
-  obsidianSetupStepServer:
-    'Aktiviere HTTPS. Wenn tripleF in Docker/WSL2 läuft, setze Advanced → Binding host auf 0.0.0.0 und erlaube TCP 27124 nur in privaten Netzwerken.',
-  obsidianSetupStepAddress:
-    'Gib unten den erreichbaren HTTPS-Hostnamen und Port des Obsidian-Rechners ein. Verwende unter Windows einen Windows-Hostnamen; für Docker/WSL2 nicht 127.0.0.1 oder eine WSL-Adresse.',
-  obsidianSetupStepCertificate:
-    'Trage exakt diesen Hostnamen unter Certificate hostnames ein und wähle Re-generate certificates. Verwende 0.0.0.0 niemals als URL oder Zertifikatshostnamen.',
-  obsidianSetupStepCredentials:
-    'Kopiere den API-Schlüssel. Lade das neue obsidian-local-rest-api.crt herunter und füge unten dieses CA-Zertifikat ein, weder Server-Zertifikat noch privaten Schlüssel.',
-  obsidianSetupStepTest:
-    'Aktiviere Obsidian und wähle Obsidian-Verbindung testen.',
-  obsidianRemoteGuidance:
-    'Betreibe APIs im LAN, VPN oder auf entfernten Rechnern nur in vertrauenswürdigen privaten Netzwerken und niemals direkt im öffentlichen Internet.',
   obsidianTestConnection: 'Obsidian-Verbindung testen',
   resetObsidianToDefaults: 'Obsidian auf Standardwerte zurücksetzen',
-  obsidianEnabledDescription:
-    'Erlaubt explizite Vault-Tools; autonomes Speichern wird separat pro Unterhaltung aktiviert.',
   obsidianBaseUrl: 'Obsidian-Basis-URL',
   obsidianBaseUrlDescription:
     'URL des Rechners, auf dem Obsidian läuft. Unter Windows die für tripleF erreichbare Windows-Obsidian-URL verwenden.',
@@ -193,6 +164,7 @@ export default {
       'Der Endpunkt hat sich nicht als erwartetes Plugin identifiziert',
   },
   integrationOpenConfig: '{name}-Konfiguration öffnen',
+  openIntegrationGuide: '{name}-Integrationshandbuch öffnen',
   settingsPreprocessing: 'Vorverarbeitung',
   settingsLayouts: 'Layouts',
   settingsWidgets: 'Widgets',
@@ -245,7 +217,7 @@ export default {
   ollamaCloudAccessKey: 'Zugangsschlüssel von ollama.com',
   warmModelOnSelect: 'Modell bei Auswahl vorwärmen',
   warmModelOnSelectDesc:
-    'Lokale Modellgewichte vorladen, damit der erste Prompt schnell startet',
+    'Lokale Modellgewichte nach der Auswahl vorladen, damit der erste Modellaufruf schnell startet',
   youtubeVideosWithViews: 'YouTube-Videos mit Aufrufdauer und Länge',
   socketsDesc:
     'Das Sockets-Menü und die Liste abonnierter Sockets in der Chat-Toolbar oben im Chat anzeigen',

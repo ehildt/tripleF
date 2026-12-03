@@ -28,7 +28,7 @@ export function CoreLoggerConfigAdapter(env = process.env): LoggerOptions {
 
   return {
     level: env.LOGGER_LEVEL || 'info',
-    base: env.LOGGER_BASE ? JSON.parse(env.LOGGER_BASE) : undefined,
+    base: undefined,
     redact: { paths: REDACT_PATHS, censor: REDACT_CENSOR },
     hooks: {
       logMethod(args, method) {

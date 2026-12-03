@@ -16,12 +16,12 @@ import {
 } from '@triplef/agent/schemas';
 
 import { MemoryCognitionProfileRepository } from '../../persistence/services/memory-cognition-profile.repository.js';
-import { QDRANT_CONFIG } from '../../qdrant/constants/qdrant.constants.js';
-import { deterministicPointId } from '../../qdrant/helpers/deterministic-point-id.helper.js';
-import type { MemoryPoint } from '../../qdrant/models/memory.model.js';
-import type { QdrantConfig } from '../../qdrant/models/qdrant-config.model.js';
-import { EmbeddingService } from '../../qdrant/services/embedding.service.js';
-import { MemoryRepository } from '../../qdrant/services/memory.repository.js';
+import { VECTOR_DATABASE_CONFIG } from '../../vector-database/constants/vector-database.constants.js';
+import { deterministicPointId } from '../../vector-database/helpers/deterministic-point-id.helper.js';
+import type { MemoryPoint } from '../../vector-database/models/memory.model.js';
+import type { VectorDatabaseConfig } from '../../vector-database/models/vector-database-config.model.js';
+import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
+import { MemoryRepository } from '../../vector-database/services/memory.repository.js';
 import { mapInsightToItem } from '../helpers/map-insight-to-item.helper.js';
 import { mapItemToPoint } from '../helpers/map-item-to-point.helper.js';
 
@@ -54,7 +54,8 @@ export class MemoryCognitionService {
     private readonly embeddingService: EmbeddingService,
     private readonly memoryRepository: MemoryRepository,
     private readonly profileRepository: MemoryCognitionProfileRepository,
-    @Inject(QDRANT_CONFIG) private readonly config: QdrantConfig,
+    @Inject(VECTOR_DATABASE_CONFIG)
+    private readonly config: VectorDatabaseConfig,
   ) {}
 
   /**

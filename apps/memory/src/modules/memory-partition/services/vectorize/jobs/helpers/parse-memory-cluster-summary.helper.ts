@@ -7,7 +7,7 @@ import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 import {
   CLUSTER_SUMMARY_LIMIT,
   CLUSTER_TITLE_LIMIT,
-} from '../../../../../qdrant/constants/cluster.constant.js';
+} from '../../../../../vector-database/constants/cluster.constant.js';
 
 /** Parse, validate, trim, and bound one LLM cluster summary. */
 export function parseMemoryClusterSummary(

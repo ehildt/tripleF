@@ -1,4 +1,4 @@
-import type { LucideIcon } from '@lucide/vue';
+import type { Component } from 'vue';
 
 import type { ProviderOverridesSnapshot } from '../settings-config.model';
 
@@ -19,10 +19,8 @@ export interface IntegrationMeta {
   descriptionKey: string;
   /** i18n key for the quick-toggle tooltip (toggleable tiles only). */
   toggleTitleKey?: string;
-  /** Lucide glyph used when no first-party SVG artwork is supplied. */
-  icon?: LucideIcon;
-  /** Optional trusted inline SVG artwork, used instead of a Lucide icon. */
-  iconSvg?: string;
+  /** Vue icon component rendered for the integration. */
+  icon?: Component;
   /** Whether the integration can be switched on/off (sources cannot). */
   toggleable: boolean;
   /** Whether usable credentials exist — drives the quick-toggle gating. */

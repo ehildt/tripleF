@@ -3,8 +3,8 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
 
-import { HARNESS_QUEUE } from '../../bullmq/constants/bullmq.constants.js';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
+import { HARNESS_QUEUE } from '../../queue/constants/queue.constants.js';
 
 import { HarnessCancellationService } from './harness-cancellation.service.js';
 import { HarnessQueueService } from './harness-queue.service.js';

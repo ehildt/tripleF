@@ -14,8 +14,8 @@ import { ObjectStorageService } from '../../object-storage/services/object-stora
 import { ObjectStorageHealthIndicator } from '../../object-storage/services/object-storage-health-indicator.service.js';
 import { OllamaOverridesService } from '../../ollama/services/ollama-overrides.service.js';
 
+import { DatabaseHealthIndicator } from './database-health-indicator.service.js';
 import { HealthService } from './health.service.js';
-import { PostgresHealthIndicator } from './postgres-health-indicator.service.js';
 
 describe('HealthService', () => {
   let service: HealthService;
@@ -26,7 +26,7 @@ describe('HealthService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         HealthService,
-        PostgresHealthIndicator,
+        DatabaseHealthIndicator,
         ObjectStorageHealthIndicator,
         {
           provide: DeadLetterRepository,
@@ -150,7 +150,7 @@ describe('HealthService', () => {
       const module: TestingModule = await Test.createTestingModule({
         providers: [
           HealthService,
-          PostgresHealthIndicator,
+          DatabaseHealthIndicator,
           ObjectStorageHealthIndicator,
           {
             provide: DeadLetterRepository,

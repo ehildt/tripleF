@@ -56,6 +56,20 @@ export class ExecuteStepService implements StepHandler {
       );
     }
 
+    if (result.obsidianConversationFolder !== undefined) {
+      await emitHarnessEvent(
+        this.io,
+        ctx.event,
+        ctx.roomId,
+        ctx.requestId,
+        HARNESS_EVENT_TYPES.obsidianConversationFolder,
+        {
+          conversationId: ctx.filters.conversationId,
+          path: result.obsidianConversationFolder,
+        },
+      );
+    }
+
     if (result.inputTokens || result.outputTokens) {
       ctx.outputs.inputTokens = result.inputTokens;
       ctx.outputs.outputTokens = result.outputTokens;

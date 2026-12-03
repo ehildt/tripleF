@@ -9,6 +9,12 @@ import type { useHostForm } from '../../composables/use-host-form';
 export interface MemoryOllamaConnectionSurface {
   /** Whether the saved connection is currently loading or being restored. */
   isLoading: Ref<boolean>;
+  /** Whether System owns the shared configuration and independent edits are disabled. */
+  isShared: Ref<boolean>;
+  /** Whether Memory model selection triggers local weight warm-up. */
+  warmModelOnSelect: ComputedRef<boolean>;
+  /** Whether warm-up editing is loading, saving, or managed by System. */
+  isWarmUpDisabled: ComputedRef<boolean>;
   /** Whether the memory-owned model catalog is loading. */
   modelsLoading: Ref<boolean>;
   /** Whether the latest catalog load failed. */
@@ -23,4 +29,6 @@ export interface MemoryOllamaConnectionSurface {
   hostForm: ReturnType<typeof useHostForm>;
   /** Reset memory's connection to its environment baseline. */
   resetConnection: () => Promise<void>;
+  /** Toggle Memory warm-up while its configuration is independent. */
+  toggleWarmModelOnSelect: () => Promise<void>;
 }

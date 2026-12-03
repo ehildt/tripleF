@@ -15,7 +15,6 @@ import { useI18n } from 'vue-i18n';
 import ResponseMetaBarPill from '@/components/chat/chat-view-panel/chat-exchange/exchange-content/assistant-response/shared/ui/response-meta-bar/response-meta-bar-pill/ResponseMetaBarPill.vue';
 import ResponseMetaBar from '@/components/chat/chat-view-panel/chat-exchange/exchange-content/assistant-response/shared/ui/response-meta-bar/ResponseMetaBar.vue';
 import { useChatNavigationSettingsStore } from '@/stores/chat/chat-navigation-settings/chat-navigation-settings.store';
-import type { Exchange } from '@/stores/chat/conversation/conversation.model';
 import { formatTime } from '@/utils/format-time/format-time.helper';
 
 import { useActivityLabel } from './composables/use-activity-label';
@@ -25,15 +24,9 @@ import ExchangeMergeTags from './exchange-merge-tags/ExchangeMergeTags.vue';
 import ExchangeMetaRow from './exchange-meta-row/ExchangeMetaRow.vue';
 import { buildExchangeMetaPills } from './helpers/build-exchange-meta-pills.helper';
 import WorkingIndicator from './working-indicator/WorkingIndicator.vue';
+import type { ExchangeHeaderProps } from './ExchangeHeader.types';
 
-const props = defineProps<{
-  exchange: Exchange;
-  isUser: boolean;
-  isDone: boolean;
-  isError: boolean;
-  isPending: boolean;
-  isStreaming: boolean;
-}>();
+const props = defineProps<ExchangeHeaderProps>();
 
 const emit = defineEmits<{
   copy: [];
@@ -109,7 +102,11 @@ function onCancel() {
     >
       <CircleX />
     </ExchangeHeaderAction>
-    <WorkingIndicator v-if="isLive" class="exchange-header__working" />
+    <WorkingIndicator
+      v-if="isLive"
+      class="exchange-header__working"
+      color="var(--color-accent-primary)"
+    />
     <ExchangeActivityLabel
       v-if="isLive && activityLabel"
       :label="activityLabel"
@@ -119,7 +116,7 @@ function onCancel() {
   <!-- User: no header actions (they live on the right-toolbar history items),
        so the meta row is the header. -->
   <ExchangeMetaRow
-    v-else
+    v-if="isUser"
     :request-id="exchange.requestId"
     :model="exchange.model"
     :time="time"
@@ -150,6 +147,8 @@ function onCancel() {
   overflow: hidden;
 }
 
+/* ResponseMetaBarPill owns this internal element; the exchange header needs
+   a deliberately smaller pill font that the pill's root props do not expose. */
 .exchange-header__meta-bar :deep(.pill) {
   font-size: 0.675rem;
 }

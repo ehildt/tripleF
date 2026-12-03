@@ -20,17 +20,17 @@ import {
   clampClusterMinMembers,
   CLUSTER_MEMBER_TEXT_LIMIT,
   type MemoryClusterLane,
-} from '../../../../qdrant/constants/cluster.constant.js';
-import { QDRANT_CONFIG } from '../../../../qdrant/constants/qdrant.constants.js';
-import type { MemoryClusterJobData } from '../../../../qdrant/models/memory.model.js';
-import type { QdrantConfig } from '../../../../qdrant/models/qdrant-config.model.js';
-import { EmbeddingService } from '../../../../qdrant/services/embedding.service.js';
-import { EncyclopediaRepository } from '../../../../qdrant/services/encyclopedia.repository.js';
-import { synopsisText } from '../../../../qdrant/services/helpers/synopsis-text.helper.js';
-import { MemoryRepository } from '../../../../qdrant/services/memory.repository.js';
-import { MemoryOverridesService } from '../../../../qdrant/services/memory-overrides.service.js';
-import { SynopsisRepository } from '../../../../qdrant/services/synopsis.repository.js';
-import type { SynopsisPoint } from '../../../../qdrant/services/synopsis.repository.types.js';
+} from '../../../../vector-database/constants/cluster.constant.js';
+import { VECTOR_DATABASE_CONFIG } from '../../../../vector-database/constants/vector-database.constants.js';
+import type { MemoryClusterJobData } from '../../../../vector-database/models/memory.model.js';
+import type { VectorDatabaseConfig } from '../../../../vector-database/models/vector-database-config.model.js';
+import { EmbeddingService } from '../../../../vector-database/services/embedding.service.js';
+import { EncyclopediaRepository } from '../../../../vector-database/services/encyclopedia.repository.js';
+import { synopsisText } from '../../../../vector-database/services/helpers/synopsis-text.helper.js';
+import { MemoryRepository } from '../../../../vector-database/services/memory.repository.js';
+import { MemoryOverridesService } from '../../../../vector-database/services/memory-overrides.service.js';
+import { SynopsisRepository } from '../../../../vector-database/services/synopsis.repository.js';
+import type { SynopsisPoint } from '../../../../vector-database/services/synopsis.repository.types.js';
 import {
   type ClusterPoint,
   detectClusters,
@@ -177,7 +177,8 @@ export class MemoryClusterJobService {
     private readonly synopses: SynopsisRepository,
     private readonly embeddingService: EmbeddingService,
     private readonly overrides: MemoryOverridesService,
-    @Inject(QDRANT_CONFIG) private readonly config: QdrantConfig,
+    @Inject(VECTOR_DATABASE_CONFIG)
+    private readonly config: VectorDatabaseConfig,
   ) {}
 
   async execute(data: MemoryClusterJobData): Promise<void> {

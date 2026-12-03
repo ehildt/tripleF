@@ -15,18 +15,18 @@ import { buildProviderOptions } from '../../../../ollama/helpers/provider-option
 import { MemoryLinkRepository } from '../../../../persistence/services/memory-link.repository.js';
 import type { MemoryLinkRow } from '../../../../persistence/services/memory-link.repository.types.js';
 import { MemoryTaxonomyRepository } from '../../../../persistence/services/memory-taxonomy.repository.js';
-import { QDRANT_CONFIG } from '../../../../qdrant/constants/qdrant.constants.js';
-import { deterministicPointId } from '../../../../qdrant/helpers/deterministic-point-id.helper.js';
+import { VECTOR_DATABASE_CONFIG } from '../../../../vector-database/constants/vector-database.constants.js';
+import { deterministicPointId } from '../../../../vector-database/helpers/deterministic-point-id.helper.js';
 import type {
   MemoryPoint,
   MemoryRelinkJobData,
   MemoryRole,
-} from '../../../../qdrant/models/memory.model.js';
-import type { QdrantConfig } from '../../../../qdrant/models/qdrant-config.model.js';
-import { EmbeddingService } from '../../../../qdrant/services/embedding.service.js';
-import { MemoryRepository } from '../../../../qdrant/services/memory.repository.js';
-import { MemoryEnqueueService } from '../../../../qdrant/services/memory-enqueue.service.js';
-import { MemoryOverridesService } from '../../../../qdrant/services/memory-overrides.service.js';
+} from '../../../../vector-database/models/memory.model.js';
+import type { VectorDatabaseConfig } from '../../../../vector-database/models/vector-database-config.model.js';
+import { EmbeddingService } from '../../../../vector-database/services/embedding.service.js';
+import { MemoryRepository } from '../../../../vector-database/services/memory.repository.js';
+import { MemoryEnqueueService } from '../../../../vector-database/services/memory-enqueue.service.js';
+import { MemoryOverridesService } from '../../../../vector-database/services/memory-overrides.service.js';
 import { normalizeCategory } from '../../../helpers/normalize-category.helper.js';
 import { normalizeTags } from '../../../helpers/normalize-tags.helper.js';
 import { ConsolidationAdjudicatorService } from '../../consolidation-adjudicator.service.js';
@@ -113,7 +113,8 @@ export class MemoryRelinkJobService {
     private readonly overrides: MemoryOverridesService,
     private readonly taxonomy: MemoryTaxonomyRepository,
     private readonly taxonomyProbe: TaxonomyProbeService,
-    @Inject(QDRANT_CONFIG) private readonly config: QdrantConfig,
+    @Inject(VECTOR_DATABASE_CONFIG)
+    private readonly config: VectorDatabaseConfig,
   ) {}
 
   async execute(data: MemoryRelinkJobData): Promise<void> {

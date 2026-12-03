@@ -21,7 +21,7 @@ pnpm add @triplef/obsidian-api
 
 Create an `ObsidianClient` with the effective connection configuration supplied by the consuming application. The package does not read environment variables or own provider configuration.
 
-The client exposes `getServerInfo`, `search`, `read`, `create`, `update`, `delete`, and `open`. Each operation accepts an optional `AbortSignal`; mutation results include the exact vault path and operation-specific confirmation fields.
+The client exposes `getServerInfo`, `search`, `read`, `create`, `update`, `delete`, and `open`. Each operation accepts an optional `AbortSignal`; mutation results include the exact vault path and operation-specific confirmation fields. New-note paths reject a basename that matches any destination folder segment case-insensitively; this creation rule does not prevent reading or updating existing legacy paths.
 
 Both the package root and `@triplef/obsidian-api/obsidian-api` expose the same public API.
 
