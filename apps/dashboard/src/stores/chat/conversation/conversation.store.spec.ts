@@ -127,6 +127,19 @@ describe('useConversationStore', () => {
     expect(assistant.status).toBe('streaming');
   });
 
+  it('sets browser retention and applies a supplied exchange mutation time', () => {
+    const conversation = seedConversation();
+    const store = useConversationStore();
+
+    expect(store.setTemporaryRetention(conversation.id, 123, 456)).toBe(true);
+    expect(conversation.expiresAt).toBe(123);
+    expect(conversation.graceExpiresAt).toBe(456);
+
+    expect(store.replaceExchanges(conversation.id, [], 789)).toBe(true);
+    expect(conversation.updatedAt).toBe(789);
+    expect(conversation.exchanges).toEqual([]);
+  });
+
   it('replaces exchanges and consumes only named merge sources', () => {
     const conversation = seedConversation();
     const origin = seedExchange(conversation, 'user', 'origin-1');

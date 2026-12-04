@@ -73,6 +73,8 @@ export default {
   conversationDeleted: 'Conversation deleted',
   newConversation: 'New chat',
   expiresIn: 'Expires {time}',
+  extendTemporaryConversation: 'Extend expiry by 3 days',
+  conversationLocked: 'This chat has expired. Extend it or make it persistent.',
   context: 'Context',
   thinkLevel: 'Thinking level',
   streamingPerWord: 'Streaming per word',

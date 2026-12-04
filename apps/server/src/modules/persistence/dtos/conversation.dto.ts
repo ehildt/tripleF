@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayNotEmpty,
   IsArray,
   IsBoolean,
   IsNotEmpty,
@@ -297,4 +298,26 @@ export class UpsertConversationDto {
   @ValidateNested()
   @Type(() => ConversationContentDto)
   content!: ConversationContentDto;
+}
+
+export class PruneConversationDto extends UpsertConversationDto {
+  @ApiPropertyOptional({ example: 'req-deleted-pair' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  requestId?: string;
+
+  @ApiProperty({ example: 'req-latest-remaining' })
+  @IsString()
+  @IsNotEmpty()
+  latestRequestId!: string;
+
+  @ApiProperty({
+    type: [String],
+    example: ['exchange-user', 'exchange-assistant'],
+  })
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  exchangeIds!: string[];
 }

@@ -34,6 +34,8 @@ export default {
   payloadUpdated: 'Payload saved',
   payloadUpdateFailed: "Couldn't save the payload",
   conversationTypeChangeFailed: "Couldn't change the conversation storage",
+  conversationExtensionFailed: "Couldn't extend the conversation expiry",
+  conversationPairDeleteFailed: "Couldn't delete the prompt and response",
   conversationDeleteFailed: "Couldn't delete the conversation",
   failedRemoveFile: "Couldn't remove the uploaded file",
   unsupportedFileType: "Couldn't use {name} — that file type isn't supported",

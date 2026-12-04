@@ -37,5 +37,7 @@ export function createConversation(
     loaded: true,
     createdAt: now,
     updatedAt: now,
+    expiresAt: partial?.expiresAt,
+    graceExpiresAt: partial?.graceExpiresAt,
   };
 }

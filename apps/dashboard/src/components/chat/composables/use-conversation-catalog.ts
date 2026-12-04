@@ -15,13 +15,13 @@ import type {
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
 import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
 import { fromPersistedConversation } from '@/stores/chat/conversation/helpers/from-persisted-conversation.helper';
+import { getTemporaryConversationExpiry } from '@/stores/chat/conversation/helpers/get-temporary-conversation-expiry.helper';
+import { getTemporaryRetentionState } from '@/stores/chat/conversation/helpers/get-temporary-retention-state.helper';
+import { TEMPORARY_EXTENSION_MS } from '@/stores/chat/conversation/temporary-conversation-retention.constant';
 import { useConversationSettingsStore } from '@/stores/chat/conversation-settings/conversation-settings.store';
 import type { MergedConversation } from '@/types/conversation.model';
 import { createId } from '@/utils/create-id/create-id.helper';
 import { getPersistentSocketSessionId } from '@/utils/get-persistent-socket-session-id/get-persistent-socket-session-id.helper';
-
-/** Shared socket identity for server-owned conversation loads. */
-const SESSION_ID = getPersistentSocketSessionId();
 
 /** Full-content loads are joined across every catalog consumer. */
 const inFlightLoads = new Map<string, Promise<boolean>>();
@@ -36,12 +36,8 @@ export function useConversationCatalog(): ConversationCatalogSurface {
   function activateRestoredConversation(
     conversation: Conversation | undefined,
   ): void {
-    if (
-      conversation &&
-      conversationSession.activeConversationId.value === null
-    ) {
+    if (conversation && conversationSession.activeConversationId.value === null)
       conversationSession.setActiveConversationId(conversation.id);
-    }
   }
 
   async function applyRestoredConversation(
@@ -50,6 +46,7 @@ export function useConversationCatalog(): ConversationCatalogSurface {
     listSettled: Promise<void>,
   ): Promise<boolean> {
     let merged: MergedConversation | null;
+
     try {
       merged = await fetchPromise;
     } catch {
@@ -60,16 +57,15 @@ export function useConversationCatalog(): ConversationCatalogSurface {
       activateRestoredConversation(stub);
       return false;
     }
+
     await listSettled;
+
     if (!merged) {
       const stub = conversationStore.conversations.find(
         (conversation) => conversation.conversationId === savedId,
       );
-      if (stub) {
-        activateRestoredConversation(stub);
-      } else {
-        localStorage.removeItem(LAST_ACTIVE_CONVERSATION_KEY);
-      }
+      if (stub) activateRestoredConversation(stub);
+      else localStorage.removeItem(LAST_ACTIVE_CONVERSATION_KEY);
       return false;
     }
 
@@ -77,9 +73,11 @@ export function useConversationCatalog(): ConversationCatalogSurface {
       ...(merged.content as unknown as PersistedConversation),
       conversationId: merged.conversationId,
     });
+
     activateRestoredConversation(
       conversationStore.applyLoadedConversation(savedId, loaded),
     );
+
     return true;
   }
 
@@ -91,31 +89,45 @@ export function useConversationCatalog(): ConversationCatalogSurface {
   }
 
   async function bootstrapConversations(): Promise<void> {
+    const sessionId = getPersistentSocketSessionId();
     const savedId = localStorage.getItem(LAST_ACTIVE_CONVERSATION_KEY);
     const listSettled = loadConversationStubs();
 
-    const savedIsLocal = savedId
-      ? (await persistence.loadTemporaryConversation(savedId)) !== undefined
-      : false;
+    const savedLocal = savedId
+      ? await persistence.loadTemporaryConversation(savedId)
+      : undefined;
+
+    const savedIsLocal = savedLocal !== undefined;
     const restoreApply =
       savedId && !savedIsLocal
         ? applyRestoredConversation(
             savedId,
-            fetchConversation(SESSION_ID, savedId),
+            fetchConversation(sessionId, savedId),
             listSettled,
           )
         : null;
+
     if (savedId && restoreApply) inFlightLoads.set(savedId, restoreApply);
 
     await listSettled;
+
     if (!savedId) return;
 
     if (savedIsLocal) {
-      activateRestoredConversation(
-        conversationStore.conversations.find(
-          (conversation) => conversation.conversationId === savedId,
-        ),
+      const restored = conversationStore.conversations.find(
+        (conversation) => conversation.conversationId === savedId,
       );
+      activateRestoredConversation(restored);
+      if (
+        !restored &&
+        getTemporaryRetentionState(
+          savedLocal,
+          useConversationSettingsStore().temporaryRetentionMinutes,
+          Date.now(),
+        ) === 'prunable'
+      )
+        localStorage.removeItem(LAST_ACTIVE_CONVERSATION_KEY);
+
       return;
     }
 
@@ -152,10 +164,12 @@ export function useConversationCatalog(): ConversationCatalogSurface {
     if (!conversation || conversation.loaded) return true;
     const inFlight = inFlightLoads.get(conversation.conversationId);
     if (inFlight) return inFlight;
+
     const promise = (async () => {
       try {
+        const sessionId = getPersistentSocketSessionId();
         const merged = await fetchConversation(
-          SESSION_ID,
+          sessionId,
           conversation.conversationId,
         );
         if (!merged) return false;
@@ -172,7 +186,9 @@ export function useConversationCatalog(): ConversationCatalogSurface {
         return false;
       }
     })();
+
     inFlightLoads.set(conversation.conversationId, promise);
+
     try {
       return await promise;
     } finally {
@@ -208,6 +224,7 @@ export function useConversationCatalog(): ConversationCatalogSurface {
         conversationId,
       },
     );
+
     conversationStore.insertConversation(conversation);
     conversationSession.setActiveConversationId(conversation.id);
     void persistence.persistConversation(conversation);
@@ -229,6 +246,7 @@ export function useConversationCatalog(): ConversationCatalogSurface {
         roomId: roomId || '',
       },
     );
+
     conversationStore.insertConversation(conversation);
     conversationSession.setActiveConversationId(conversation.id);
     void persistence.persistConversation(conversation);
@@ -239,6 +257,7 @@ export function useConversationCatalog(): ConversationCatalogSurface {
     const existing = conversationStore.conversations.find(
       (candidate) => candidate.conversationId === conversation.conversationId,
     );
+
     if (existing) return existing;
     conversationStore.insertConversation(conversation);
     void persistence.persistConversation(conversation);
@@ -246,9 +265,9 @@ export function useConversationCatalog(): ConversationCatalogSurface {
   }
 
   function setActiveConversation(conversationStoreId: string): void {
-    if (conversationStore.getConversation(conversationStoreId)) {
+    if (conversationStore.getConversation(conversationStoreId))
       conversationSession.setActiveConversationId(conversationStoreId);
-    }
+
     void loadConversation(conversationStoreId);
   }
 
@@ -263,6 +282,37 @@ export function useConversationCatalog(): ConversationCatalogSurface {
     if (!conversation) return;
     conversationStore.renameConversation(conversationStoreId, title);
     await persistence.persistConversation(conversation);
+  }
+
+  async function extendTemporaryConversation(
+    conversationStoreId: string,
+  ): Promise<void> {
+    const conversation = conversationStore.getConversation(conversationStoreId);
+    if (!conversation || conversation.type !== 'temporary') return;
+
+    const previousExpiresAt = conversation.expiresAt;
+    const previousGraceExpiresAt = conversation.graceExpiresAt;
+    const now = Date.now();
+    const currentExpiry = getTemporaryConversationExpiry(
+      conversation,
+      useConversationSettingsStore().temporaryRetentionMinutes,
+    );
+    conversationStore.setTemporaryRetention(
+      conversationStoreId,
+      Math.max(currentExpiry, now) + TEMPORARY_EXTENSION_MS,
+      undefined,
+    );
+
+    try {
+      await persistence.persistConversation(conversation, true);
+    } catch {
+      conversationStore.setTemporaryRetention(
+        conversationStoreId,
+        previousExpiresAt,
+        previousGraceExpiresAt,
+      );
+      toast.error(i18n.global.t('toast.conversationExtensionFailed'));
+    }
   }
 
   async function toggleConversationType(
@@ -316,6 +366,7 @@ export function useConversationCatalog(): ConversationCatalogSurface {
     restoreConversation,
     setActiveConversation,
     renameConversation,
+    extendTemporaryConversation,
     toggleConversationType,
   };
 }

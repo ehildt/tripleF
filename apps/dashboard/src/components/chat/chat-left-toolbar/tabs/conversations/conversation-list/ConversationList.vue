@@ -1,12 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-
-import { calcTotalContextPercentage } from '@/components/chat/shared/helpers/calc-total-context-percentage.helper';
-import type { Conversation } from '@/stores/chat/conversation/conversation.model';
-
+import { useConversationList } from './composables/use-conversation-list';
 import ConversationItem from './conversation-item/ConversationItem.vue';
-import { formatContextUsagePercent } from './helpers/format-context-usage-percent.helper';
-import { formatConversationExpiry } from './helpers/format-conversation-expiry.helper';
 import type { ConversationListProps } from './ConversationList.types';
 
 const props = defineProps<ConversationListProps>();
@@ -15,39 +9,24 @@ defineEmits<{
   'select-conversation': [id: string];
   'delete-conversation': [id: string];
   'toggle-type': [id: string];
+  'extend-retention': [id: string];
 }>();
 
-const sortedConversations = computed(() =>
-  [...props.conversations].sort((a, b) => b.updatedAt - a.updatedAt),
-);
-
-/**
- * Context usage is derived live from each conversation's exchanges so the
- * sidebar stays in sync as turns complete. Only the active conversation is
- * hydrated with token data, so for the rest we fall back to the stored
- * contextUsagePercent from the server snapshot (refreshed on save).
- */
-function contextUsagePercent(c: Conversation): string | null {
-  return formatContextUsagePercent(
-    calcTotalContextPercentage(c.exchanges, c.numCtx) ?? c.contextUsagePercent,
-  );
-}
+const { conversationsSortedByUpdated, getConversationItemProps } =
+  useConversationList(props);
 </script>
 
 <template>
   <div class="conversation-list">
     <ConversationItem
-      v-for="c in sortedConversations"
+      v-for="c in conversationsSortedByUpdated"
       :key="c.id"
-      :conversation="c"
+      v-bind="getConversationItemProps(c)"
       :is-active="c.id === activeConversationId"
-      :context-usage-percent="contextUsagePercent(c)"
-      :expires-label="
-        formatConversationExpiry(c.updatedAt, temporaryRetentionMinutes)
-      "
-      @select="$emit('select-conversation', c.id)"
-      @delete="$emit('delete-conversation', c.id)"
-      @toggle-type="$emit('toggle-type', c.id)"
+      @select-conversation="$emit('select-conversation', c.id)"
+      @delete-conversation="$emit('delete-conversation', c.id)"
+      @toggle-conversation-type="$emit('toggle-type', c.id)"
+      @extend-conversation-retention="$emit('extend-retention', c.id)"
     />
   </div>
 </template>

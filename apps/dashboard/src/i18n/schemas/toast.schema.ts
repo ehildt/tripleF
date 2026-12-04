@@ -32,6 +32,8 @@ export const toastSchema = z.object({
   payloadUpdated: z.string(),
   payloadUpdateFailed: z.string(),
   conversationTypeChangeFailed: z.string(),
+  conversationExtensionFailed: z.string(),
+  conversationPairDeleteFailed: z.string(),
   conversationDeleteFailed: z.string(),
   failedRemoveFile: z.string(),
   unsupportedFileType: z.string(),

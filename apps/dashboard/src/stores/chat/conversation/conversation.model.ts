@@ -135,6 +135,9 @@ export interface ConversationSubscription {
 
 export type ConversationType = 'temporary' | 'persistent';
 
+export type TemporaryRetentionState =
+  'active' | 'warning' | 'locked' | 'prunable';
+
 export interface Conversation {
   /** Client-owned conversation key used by stores and component state. */
   id: string;
@@ -180,6 +183,10 @@ export interface Conversation {
   createdAt: number;
   /** Last mutation timestamp in milliseconds. */
   updatedAt: number;
+  /** Browser-local temporary expiry, including explicit extensions. */
+  expiresAt?: number;
+  /** Browser-local end of the recovery period after expiry. */
+  graceExpiresAt?: number;
   /** Stored context-usage percentage recalculated as prompt state changes. */
   contextUsagePercent?: string | null;
   /** Client-only flag indicating that full server content has been hydrated. */
@@ -231,6 +238,10 @@ export interface PersistedConversation {
   createdAt: number;
   /** Persisted last-mutation timestamp in milliseconds. */
   updatedAt: number;
+  /** Browser-local temporary expiry, including explicit extensions. */
+  expiresAt?: number;
+  /** Browser-local end of the recovery period after expiry. */
+  graceExpiresAt?: number;
   /** Persisted context-usage percentage, when already calculated. */
   contextUsagePercent?: string | null;
 }
