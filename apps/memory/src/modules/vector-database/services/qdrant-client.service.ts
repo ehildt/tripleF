@@ -1,5 +1,6 @@
-import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { QdrantClient } from '@qdrant/js-client-rest';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import {
   DENSE_VECTOR,
@@ -40,12 +41,12 @@ import { EmbeddingService } from './embedding.service.js';
  */
 @Injectable()
 export class QdrantClientService implements OnModuleInit {
-  private readonly logger = new Logger(QdrantClientService.name);
   private client: QdrantClient | null = null;
   /** Live collection vector schemas (named+sparse hybrid vs legacy unnamed). */
   private readonly vectorLayouts = new Map<string, CollectionVectorLayout>();
 
   constructor(
+    private readonly logger: CoreLoggerService,
     @Inject(VECTOR_DATABASE_CONFIG)
     private readonly config: VectorDatabaseConfig,
     private readonly embeddingService: EmbeddingService,
@@ -53,9 +54,9 @@ export class QdrantClientService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     if (!this.config.enabled) {
-      this.logger.log(
-        'Memory feature disabled (MEMORY_ENABLED=false) — skipping Qdrant bootstrap',
-      );
+      this.logger.info(QdrantClientService.name, {
+        msg: 'Memory feature disabled — skipping Qdrant bootstrap',
+      });
       return;
     }
     try {
@@ -63,12 +64,12 @@ export class QdrantClientService implements OnModuleInit {
       try {
         modelDims = await this.embeddingService.embedDimension();
       } catch (error) {
-        this.logger.warn(
-          `Embedding model "${this.config.embedModel}" not reachable at boot — ` +
-            `using configured vector size ${this.config.vectorSize}: ${
-              error instanceof Error ? error.message : String(error)
-            }`,
-        );
+        this.logger.warn(QdrantClientService.name, {
+          msg: 'Embedding model not reachable at boot; using configured vector size',
+          err: error instanceof Error ? error : new Error(String(error)),
+          model: this.config.embedModel,
+          vectorSize: this.config.vectorSize,
+        });
       }
       await this.ensureCollection(modelDims);
       await this.ensurePayloadIndexes();
@@ -80,11 +81,10 @@ export class QdrantClientService implements OnModuleInit {
       await this.ensureTaxonomyCollection(modelDims);
       await this.ensureTaxonomyPayloadIndexes();
     } catch (error) {
-      this.logger.warn(
-        `Qdrant bootstrap failed — memory reads/writes will be unavailable: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(QdrantClientService.name, {
+        msg: 'Qdrant bootstrap failed — memory reads/writes will be unavailable',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -174,10 +174,10 @@ export class QdrantClientService implements OnModuleInit {
             info.config.params.sparse_vectors?.[SPARSE_VECTOR] !== undefined,
         };
     if (!layout.sparse) {
-      this.logger.warn(
-        `Qdrant collection "${collection}" predates hybrid search (unnamed dense vectors) — ` +
-          'running in legacy dense-only mode. Drop the collection (it recreates itself on boot) to enable hybrid retrieval.',
-      );
+      this.logger.warn(QdrantClientService.name, {
+        msg: 'Qdrant collection predates hybrid search; running in legacy dense-only mode. Drop the collection to enable hybrid retrieval.',
+        collection,
+      });
     }
     this.vectorLayouts.set(collection, layout);
     return layout;
@@ -198,9 +198,13 @@ export class QdrantClientService implements OnModuleInit {
       vectors: { [DENSE_VECTOR]: { size, distance: 'Cosine' } },
       sparse_vectors: { [SPARSE_VECTOR]: { modifier: 'idf' } },
     });
-    this.logger.log(
-      `Created Qdrant collection "${this.collection}" (${size} dims, Cosine, hybrid)`,
-    );
+    this.logger.info(QdrantClientService.name, {
+      msg: 'Created Qdrant collection',
+      collection: this.collection,
+      vectorSize: size,
+      distance: 'Cosine',
+      hybrid: true,
+    });
   }
 
   /**
@@ -213,11 +217,13 @@ export class QdrantClientService implements OnModuleInit {
     const stored = await this.getCollectionVectorSize();
     if (stored === undefined) return;
     if (stored !== modelDims) {
-      this.logger.error(
-        `Qdrant collection "${this.collection}" stores ${stored}-dim vectors but ` +
-          `embedding model "${this.config.embedModel}" produces ${modelDims} dims. ` +
-          `Upserts will fail. Recreate the collection for this model.`,
-      );
+      this.logger.error(QdrantClientService.name, {
+        msg: 'Qdrant collection dimensions disagree with the embedding model; upserts will fail. Recreate the collection for this model.',
+        collection: this.collection,
+        storedVectorSize: stored,
+        model: this.config.embedModel,
+        modelVectorSize: modelDims,
+      });
     }
   }
 
@@ -280,9 +286,11 @@ export class QdrantClientService implements OnModuleInit {
         field_schema: index.field_schema,
         wait: true,
       });
-      this.logger.log(
-        `Created payload index "${index.field_name}" on "${this.collection}"`,
-      );
+      this.logger.info(QdrantClientService.name, {
+        msg: 'Created Qdrant payload index',
+        fieldName: index.field_name,
+        collection: this.collection,
+      });
     }
   }
 
@@ -334,9 +342,12 @@ export class QdrantClientService implements OnModuleInit {
       await client.createCollection(name, {
         vectors: { size, distance: 'Cosine' },
       });
-      this.logger.log(
-        `Created Qdrant collection "${name}" (${size} dims, Cosine)`,
-      );
+      this.logger.info(QdrantClientService.name, {
+        msg: 'Created Qdrant synopsis collection',
+        collection: name,
+        vectorSize: size,
+        distance: 'Cosine',
+      });
     }
   }
 
@@ -368,9 +379,11 @@ export class QdrantClientService implements OnModuleInit {
           field_schema: index.field_schema,
           wait: true,
         });
-        this.logger.log(
-          `Created payload index "${index.field_name}" on "${name}"`,
-        );
+        this.logger.info(QdrantClientService.name, {
+          msg: 'Created Qdrant synopsis payload index',
+          fieldName: index.field_name,
+          collection: name,
+        });
       }
     }
   }
@@ -391,9 +404,13 @@ export class QdrantClientService implements OnModuleInit {
       vectors: { [DENSE_VECTOR]: { size, distance: 'Cosine' } },
       sparse_vectors: { [SPARSE_VECTOR]: { modifier: 'idf' } },
     });
-    this.logger.log(
-      `Created Qdrant collection "${this.encyclopediaCollection}" (${size} dims, Cosine, hybrid)`,
-    );
+    this.logger.info(QdrantClientService.name, {
+      msg: 'Created Qdrant encyclopedia collection',
+      collection: this.encyclopediaCollection,
+      vectorSize: size,
+      distance: 'Cosine',
+      hybrid: true,
+    });
   }
 
   /**
@@ -434,9 +451,11 @@ export class QdrantClientService implements OnModuleInit {
         field_schema: index.field_schema,
         wait: true,
       });
-      this.logger.log(
-        `Created payload index "${index.field_name}" on "${this.encyclopediaCollection}"`,
-      );
+      this.logger.info(QdrantClientService.name, {
+        msg: 'Created Qdrant encyclopedia payload index',
+        fieldName: index.field_name,
+        collection: this.encyclopediaCollection,
+      });
     }
   }
 
@@ -453,9 +472,12 @@ export class QdrantClientService implements OnModuleInit {
     await client.createCollection(this.taxonomyCollection, {
       vectors: { size, distance: 'Cosine' },
     });
-    this.logger.log(
-      `Created Qdrant collection "${this.taxonomyCollection}" (${size} dims, Cosine)`,
-    );
+    this.logger.info(QdrantClientService.name, {
+      msg: 'Created Qdrant taxonomy collection',
+      collection: this.taxonomyCollection,
+      vectorSize: size,
+      distance: 'Cosine',
+    });
   }
 
   /**
@@ -485,9 +507,11 @@ export class QdrantClientService implements OnModuleInit {
         field_schema: index.field_schema,
         wait: true,
       });
-      this.logger.log(
-        `Created payload index "${index.field_name}" on "${this.taxonomyCollection}"`,
-      );
+      this.logger.info(QdrantClientService.name, {
+        msg: 'Created Qdrant taxonomy payload index',
+        fieldName: index.field_name,
+        collection: this.taxonomyCollection,
+      });
     }
   }
 

@@ -13,7 +13,6 @@ export function createObsidianOpenNoteTool(deps: ToolDependencies): Tool {
     inputSchema: obsidianOpenNoteSchema,
     execute: async (input: ObsidianOpenNoteInput, options) => {
       try {
-        deps.logger.log(`Obsidian open ${input.path}`);
         return await createObsidianClient(deps).open(input.path, input.newLeaf, options.abortSignal);
       } catch (error) {
         return toObsidianErrorResult(error, input.path);

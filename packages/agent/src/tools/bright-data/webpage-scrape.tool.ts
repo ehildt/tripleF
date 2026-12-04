@@ -27,17 +27,14 @@ export function createBrightDataWebpageScrape(deps: ToolDependencies): Tool {
         };
       }
 
-      deps.logger.log(`Bright Data webpage scrape for "${url}"`);
       try {
         const data = (await requestBrightData(cfg.apiKey, cfg.unlockerZone, url, {
           markdown: true,
           timeoutMs: BRIGHT_DATA_TIMEOUT_MS,
         })) as BrightDataWebpageScrapeResponse;
         const content = data.text || '';
-        deps.logger.log(`Bright Data webpage scraped ${content.length} chars from "${url}"`);
         return { url, content, title: '' };
       } catch (err) {
-        deps.logger.warn(`Bright Data webpage scrape failed for "${url}": ${String(err)}`);
         return { content: '', error: String(err) };
       }
     },

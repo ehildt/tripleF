@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { buildOllamaHeaders, OllamaApiService } from '@triplef/ollama-api';
 
 import { OllamaConfigService } from '../configs/ollama-config.service.js';
@@ -20,10 +21,10 @@ const WARM_DEDUPE_TTL_MS = 5 * 60_000;
  */
 @Injectable()
 export class ModelWarmupService {
-  private readonly logger = new Logger(ModelWarmupService.name);
   private readonly lastWarmAt = new Map<string, number>();
 
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly ollamaConfig: OllamaConfigService,
     private readonly ollamaOverrides: OllamaOverridesService,
     private readonly ollamaApi: OllamaApiService,
@@ -71,14 +72,18 @@ export class ModelWarmupService {
         cache: 'no-store',
       });
       if (!res.ok) {
-        this.logger.warn(`Model warm-up failed for "${model}" (${res.status})`);
+        this.logger.warn(ModelWarmupService.name, {
+          msg: 'Model warm-up failed',
+          model,
+          status: res.status,
+        });
       }
     } catch (error) {
-      this.logger.warn(
-        `Model warm-up failed for "${model}": ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(ModelWarmupService.name, {
+        msg: 'Model warm-up failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        model,
+      });
     }
   }
 }

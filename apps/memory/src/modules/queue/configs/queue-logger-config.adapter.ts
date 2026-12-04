@@ -9,19 +9,17 @@ import {
 /**
  * Builds the pino `LoggerOptions` for the BullMQ job logger from env.
  * Pretty-prints outside production (override with `QUEUE_LOG_PRETTY`) and
- * redacts secret-shaped fields. The custom `timestamp` keeps an ISO string
- * under the `timestamp` key (pino's default `time` is epoch millis).
+ * redacts secret-shaped fields. Pino's standard epoch-millis `time` field is
+ * used unless timestamps are explicitly disabled.
  */
 export function QueueLoggerConfigAdapter(env = process.env): LoggerOptions {
   const isProduction = env.NODE_ENV === 'production';
   const prettyEnabled = getBooleanEnv(env.QUEUE_LOG_PRETTY, !isProduction)!;
   return {
-    level: env.QUEUE_LOG_LEVEL || 'info',
-    base: null,
+    level: env.LOG_LEVEL ?? env.QUEUE_LOG_LEVEL ?? env.LOGGER_LEVEL ?? 'info',
+    base: { service: 'memory' },
     redact: { paths: REDACT_PATHS, censor: REDACT_CENSOR },
-    timestamp: getBooleanEnv(env.QUEUE_LOG_TIMESTAMP_ENABLED, true)!
-      ? () => `,"timestamp":"${new Date().toISOString()}"`
-      : false,
+    timestamp: getBooleanEnv(env.QUEUE_LOG_TIMESTAMP_ENABLED, true)!,
     transport: prettyEnabled
       ? {
           target: env.QUEUE_LOG_TRANSPORT_TARGET || 'pino-pretty',

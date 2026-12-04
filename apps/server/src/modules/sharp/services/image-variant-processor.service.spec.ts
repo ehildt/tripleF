@@ -1,11 +1,7 @@
-import { Logger } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { Sharp } from 'sharp';
 import { describe, expect, it, vi } from 'vitest';
-
-// Negative-path cases exercise failure logging — silence the logger so the
-// expected errors don't pollute CI output.
-vi.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
 
 import type { FastifyMultipartMeta } from '../../harness/dtos/harness-job.dto.js';
 import { SharpOptions } from '../dtos/sharp-options.dto.js';
@@ -29,7 +25,10 @@ describe('ImageVariantProcessor', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [ImageVariantProcessor],
+      providers: [
+        ImageVariantProcessor,
+        { provide: CoreLoggerService, useValue: { error: vi.fn() } },
+      ],
     }).compile();
 
     processor = module.get<ImageVariantProcessor>(ImageVariantProcessor);

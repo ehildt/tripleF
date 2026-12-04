@@ -16,10 +16,10 @@ import {
 import {
   Inject,
   Injectable,
-  Logger,
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { hashPayload } from '@triplef/helpers/hash-payload';
 
 import type {
@@ -36,9 +36,8 @@ import { isObjectNotFoundError } from './helpers/is-object-not-found-error.helpe
 export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
   private _client: S3Client | null = null;
 
-  private readonly logger = new Logger(ObjectStorageService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     @Inject(OBJECT_STORAGE_CONFIG)
     private readonly _config: ObjectStorageConfig,
   ) {}
@@ -101,7 +100,10 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
       );
     } catch (error) {
       // Lifecycle configuration is best-effort for S3-compatible local stores.
-      this.logger.warn('Failed to set bucket lifecycle policy:', error);
+      this.logger.warn(ObjectStorageService.name, {
+        msg: 'Failed to set bucket lifecycle policy',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -198,6 +200,7 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
           client: this.client,
           bucket: this._config.bucket,
           logger: this.logger,
+          context: ObjectStorageService.name,
         });
       }),
     );

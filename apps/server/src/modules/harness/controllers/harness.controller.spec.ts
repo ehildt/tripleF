@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { OllamaApiService } from '@triplef/ollama-api';
 import { vi } from 'vitest';
 
@@ -18,6 +19,10 @@ describe('HarnessController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [HarnessController],
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+        },
         {
           provide: HarnessQueueService,
           useValue: {

@@ -24,16 +24,10 @@ export function createBrightDataWebSearch(deps: ToolDependencies): Tool {
       const apiKey = engineEnabled(deps, 'web');
       if (!apiKey) return { results: [], error: 'Bright Data web search is not enabled' };
 
-      deps.logger.log(`Bright Data web search for "${query}"`);
       const body: Record<string, unknown> = {};
       applyLocaleParams(body, lang ?? deps.defaultLang);
       applyRecencyParam(body, recency);
       const num = Math.min(cfg.web.results, SEARCH_API_RESULTS_CAP);
-      if (num < cfg.web.results) {
-        deps.logger.warn(
-          `Bright Data web results clamped from ${cfg.web.results} to ${SEARCH_API_RESULTS_CAP} (top-3 rank cutoff)`,
-        );
-      }
       const url = buildGoogleUrl(query, {
         hl: body.hl,
         gl: body.gl,
@@ -45,15 +39,10 @@ export function createBrightDataWebSearch(deps: ToolDependencies): Tool {
           timeoutMs: BRIGHT_DATA_TIMEOUT_MS,
         })) as BrightDataWebSearchResponse;
         const organic = data.organic ?? [];
-        if (!organic.length) {
-          deps.logger.warn(`Bright Data returned 0 results for "${query}"`);
-          return { results: [] };
-        }
+        if (!organic.length) return { results: [] };
         const results = organic.map(mapBrightDataWebResult);
-        deps.logger.log(`Bright Data returned ${results.length} results for "${query}"`);
         return { results };
-      } catch (err) {
-        deps.logger.warn(`Bright Data web search failed for "${query}": ${String(err)}`);
+      } catch {
         return { results: [] };
       }
     },

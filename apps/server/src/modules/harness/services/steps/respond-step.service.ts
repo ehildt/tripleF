@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { isImageTaskTemplate } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 
 import { ObjectStorageService } from '../../../object-storage/services/object-storage.service.js';
@@ -35,9 +36,8 @@ import { mapVideoToAllowed } from './helpers/map-video-to-allowed.helper.js';
 
 @Injectable()
 export class RespondStepService implements StepHandler {
-  private readonly logger = new Logger(RespondStepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly respondAction: RespondActionService,
     private readonly io: SocketIOService,
     private readonly objectStorage: ObjectStorageService,
@@ -77,23 +77,21 @@ export class RespondStepService implements StepHandler {
       ? limitedGalleryItems.filter((item) => item.source === 'cloud')
       : limitedGalleryItems;
 
-    this.logger.log(
-      {
-        requestId: ctx.requestId,
-        step: 'respond',
-        hasNewImages: ctx.hasNewImages,
-        galleryItemCount: galleryItems.length,
-        localItemCount: responseGalleryItems.filter(
-          (item) => item.source === 'local',
-        ).length,
-        cloudItemCount: responseGalleryItems.filter(
-          (item) => item.source === 'cloud',
-        ).length,
-        imageCount: ctx.processedMeta.length,
-        originalImageCount: originalMeta.length,
-      },
-      'preparing final response',
-    );
+    this.logger.info(RespondStepService.name, {
+      msg: 'Preparing final response',
+      requestId: ctx.requestId,
+      step: 'respond',
+      hasNewImages: ctx.hasNewImages,
+      galleryItemCount: galleryItems.length,
+      localItemCount: responseGalleryItems.filter(
+        (item) => item.source === 'local',
+      ).length,
+      cloudItemCount: responseGalleryItems.filter(
+        (item) => item.source === 'cloud',
+      ).length,
+      imageCount: ctx.processedMeta.length,
+      originalImageCount: originalMeta.length,
+    });
 
     // Announce the model call itself: the client shows the latest step beat
     // verbatim (reasoning no longer masks it), so the thinking phase needs
@@ -143,45 +141,39 @@ export class RespondStepService implements StepHandler {
       this.shownMedia,
     );
     if (shownMediaResult.recordedCount > 0) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'respond',
-          recordedCount: shownMediaResult.recordedCount,
-        },
-        'shown media recorded',
-      );
+      this.logger.info(RespondStepService.name, {
+        msg: 'Shown media recorded',
+        requestId: ctx.requestId,
+        step: 'respond',
+        recordedCount: shownMediaResult.recordedCount,
+      });
     }
     if (shownMediaResult.error) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'respond',
-          err: shownMediaResult.error,
-        },
-        'shown media recording failed',
-      );
+      this.logger.warn(RespondStepService.name, {
+        msg: 'Shown media recording failed',
+        requestId: ctx.requestId,
+        step: 'respond',
+        err: shownMediaResult.error,
+      });
     }
 
     const stats = parseResponseStats(content);
 
-    this.logger.log(
-      {
-        requestId: ctx.requestId,
-        step: 'respond',
-        model: ctx.model,
-        template: ctx.outputs.intent.template,
-        inputTokens,
-        outputTokens,
-        length: content.length,
-        contentPreview: content.slice(0, 500),
-        parsedHeroImageUrl: stats.heroImageUrl,
-        parsedHeroVideoUrl: stats.heroVideoUrl,
-        parsedGalleryItemCount: stats.galleryItemCount,
-        parsedVideoGalleryItemCount: stats.videoGalleryItemCount,
-      },
-      'response generated',
-    );
+    this.logger.info(RespondStepService.name, {
+      msg: 'Response generated',
+      requestId: ctx.requestId,
+      step: 'respond',
+      model: ctx.model,
+      template: ctx.outputs.intent.template,
+      inputTokens,
+      outputTokens,
+      length: content.length,
+      contentPreview: content.slice(0, 500),
+      parsedHeroImageUrl: stats.heroImageUrl,
+      parsedHeroVideoUrl: stats.heroVideoUrl,
+      parsedGalleryItemCount: stats.galleryItemCount,
+      parsedVideoGalleryItemCount: stats.videoGalleryItemCount,
+    });
   }
 
   /**
@@ -228,17 +220,15 @@ export class RespondStepService implements StepHandler {
       droppedDiscardCount > 0 ||
       complementedCount > 0
     ) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'respond',
-          removedGalleryCount,
-          removedSourceCount,
-          droppedDiscardCount,
-          complementedCount,
-        },
-        'discarded references applied',
-      );
+      this.logger.warn(RespondStepService.name, {
+        msg: 'Discarded references applied',
+        requestId: ctx.requestId,
+        step: 'respond',
+        removedGalleryCount,
+        removedSourceCount,
+        droppedDiscardCount,
+        complementedCount,
+      });
     }
 
     // Shop-offers guard: shopping results existed but the model dropped the
@@ -249,16 +239,14 @@ export class RespondStepService implements StepHandler {
       extractShopOffers(ctx.outputs.toolResults),
     );
     if (withOffers !== dataWithDiscardVerdicts && withOffers) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'respond',
-          offerCount: Array.isArray(withOffers.shopOffers)
-            ? withOffers.shopOffers.length
-            : 0,
-        },
-        'shop offers injected from context',
-      );
+      this.logger.warn(RespondStepService.name, {
+        msg: 'Shop offers injected from context',
+        requestId: ctx.requestId,
+        step: 'respond',
+        offerCount: Array.isArray(withOffers.shopOffers)
+          ? withOffers.shopOffers.length
+          : 0,
+      });
     }
 
     // Media membership enforcement: the model may only use URLs passed the
@@ -281,23 +269,21 @@ export class RespondStepService implements StepHandler {
             responseGalleryItems.map((item) => item.imageUrl),
           );
     if (mediaCheckedData !== withOffers) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'respond',
-          heroImageUrl: mediaCheckedData?.heroImageUrl === '',
-          galleryItemCount: Array.isArray(mediaCheckedData?.galleryItems)
-            ? mediaCheckedData.galleryItems.length
-            : 0,
-          heroVideoUrl: mediaCheckedData?.heroVideoUrl === '',
-          videoGalleryItemCount: Array.isArray(
-            mediaCheckedData?.videoGalleryItems,
-          )
-            ? mediaCheckedData.videoGalleryItems.length
-            : 0,
-        },
-        'unverified media urls blanked',
-      );
+      this.logger.warn(RespondStepService.name, {
+        msg: 'Unverified media URLs blanked',
+        requestId: ctx.requestId,
+        step: 'respond',
+        heroImageUrl: mediaCheckedData?.heroImageUrl === '',
+        galleryItemCount: Array.isArray(mediaCheckedData?.galleryItems)
+          ? mediaCheckedData.galleryItems.length
+          : 0,
+        heroVideoUrl: mediaCheckedData?.heroVideoUrl === '',
+        videoGalleryItemCount: Array.isArray(
+          mediaCheckedData?.videoGalleryItems,
+        )
+          ? mediaCheckedData.videoGalleryItems.length
+          : 0,
+      });
     }
 
     return mediaCheckedData;
@@ -319,14 +305,12 @@ export class RespondStepService implements StepHandler {
     );
 
     if (existing.length !== items.length) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'respond',
-          removedCount: items.length - existing.length,
-        },
-        'dropped missing storage objects',
-      );
+      this.logger.info(RespondStepService.name, {
+        msg: 'Dropped missing storage objects',
+        requestId: ctx.requestId,
+        step: 'respond',
+        removedCount: items.length - existing.length,
+      });
     }
 
     return existing;

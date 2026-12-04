@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
- * The Settings "System" tab: system health tiles, then the server and memory
- * Ollama connections with persisted server-to-Memory connection/warm-up sharing. Other memory feature configuration remains on the Memory tab.
+ * The Settings "System" tab: system health tiles and independent server and
+ * Memory Ollama connections. Other memory feature configuration remains on
+ * the Memory tab.
  */
-import { Activity, KeyRound, Link2, RotateCcw, Server } from '@lucide/vue';
+import { Activity, KeyRound, RotateCcw, Server } from '@lucide/vue';
 
 import SettingsSection from '@/components/settings/shared/ui/settings-section/SettingsSection.vue';
 import FieldGrid from '@/components/shared/ui/field-grid/FieldGrid.vue';
@@ -23,9 +24,8 @@ defineProps<SystemSectionProps>();
 const {
   settings,
   isMemoryLoading,
-  areServerPreferencesDisabled,
+  isServerWarmUpDisabled,
   isMemoryWarmUpDisabled,
-  shareWithMemory,
   warmModelOnSelect,
   memoryWarmModelOnSelect,
   resetServerConnection,
@@ -34,7 +34,6 @@ const {
   memoryApiKeyForm,
   memoryHostForm,
   resetMemoryConnection,
-  toggleShareWithMemory,
   toggleWarmModelOnSelect,
   toggleMemoryWarmUp,
 } = useOllamaConnection();
@@ -99,20 +98,11 @@ const { draft: memoryHostDraft, submit: submitMemoryHost } = memoryHostForm;
         />
 
         <NumberFieldCard
-          :icon="Link2"
-          :label="$t('common.shareOllamaWithMemory')"
-          :description="$t('common.shareOllamaWithMemoryDescription')"
-          :checked="shareWithMemory"
-          :disabled="areServerPreferencesDisabled"
-          @toggle="toggleShareWithMemory"
-        />
-
-        <NumberFieldCard
           :icon="Server"
           :label="$t('common.warmModelOnSelect')"
           :description="$t('common.warmModelOnSelectDesc')"
           :checked="warmModelOnSelect"
-          :disabled="areServerPreferencesDisabled"
+          :disabled="isServerWarmUpDisabled"
           @toggle="toggleWarmModelOnSelect"
         />
       </FieldGrid>
@@ -122,7 +112,6 @@ const { draft: memoryHostDraft, submit: submitMemoryHost } = memoryHostForm;
       v-model:api-key-draft="memoryApiKeyDraft"
       v-model:host-draft="memoryHostDraft"
       :is-loading="isMemoryLoading"
-      :is-shared="shareWithMemory"
       :warm-model-on-select="memoryWarmModelOnSelect"
       :is-warm-up-disabled="isMemoryWarmUpDisabled"
       @warm-up-toggle="toggleMemoryWarmUp"

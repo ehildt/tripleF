@@ -27,6 +27,7 @@ describe('downloadEntryBuffer', () => {
       client,
       bucket: 'test-bucket',
       logger,
+      context: 'ObjectStorageService',
     });
 
     expect(result?.buffer.toString()).toBe('data');
@@ -49,11 +50,13 @@ describe('downloadEntryBuffer', () => {
           client,
           bucket: 'test-bucket',
           logger,
+          context: 'ObjectStorageService',
         }),
       ).resolves.toBeNull();
-      expect(logger.warn).toHaveBeenCalledWith(
-        'Missing referenced image images/s/c/abc123.bin; skipping.',
-      );
+      expect(logger.warn).toHaveBeenCalledWith('ObjectStorageService', {
+        msg: 'Missing referenced image; skipping.',
+        objectName: 'images/s/c/abc123.bin',
+      });
     },
   );
 
@@ -71,6 +74,7 @@ describe('downloadEntryBuffer', () => {
         client,
         bucket: 'test-bucket',
         logger: { warn: vi.fn() },
+        context: 'ObjectStorageService',
       }),
     ).resolves.toBeNull();
   });
@@ -86,6 +90,7 @@ describe('downloadEntryBuffer', () => {
         client,
         bucket: 'test-bucket',
         logger,
+        context: 'ObjectStorageService',
       }),
     ).rejects.toBe(error);
     expect(logger.warn).not.toHaveBeenCalled();

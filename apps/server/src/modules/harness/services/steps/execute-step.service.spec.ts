@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import type { IntentResult } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -62,6 +63,10 @@ describe('ExecuteStepService', () => {
   async function createService() {
     const module = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { info: vi.fn(), error: vi.fn() },
+        },
         ExecuteStepService,
         {
           provide: ExecuteWorkflowService,

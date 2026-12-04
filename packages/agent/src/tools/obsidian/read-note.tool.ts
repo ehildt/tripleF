@@ -13,7 +13,6 @@ export function createObsidianReadNoteTool(deps: ToolDependencies): Tool {
     inputSchema: obsidianReadNoteSchema,
     execute: async (input: ObsidianReadNoteInput, options) => {
       try {
-        deps.logger.log(`Obsidian read ${input.path}`);
         return await createObsidianClient(deps).read(input, options.abortSignal);
       } catch (error) {
         return toObsidianErrorResult(error, input.path);

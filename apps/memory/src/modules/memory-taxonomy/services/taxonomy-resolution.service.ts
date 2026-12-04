@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { MemoryTaxonomyLane } from '../../persistence/constants/memory-taxonomy.constant.js';
 import { TAXONOMY_ROOT_PARENT } from '../../persistence/constants/memory-taxonomy.constant.js';
@@ -30,9 +31,8 @@ import type {
  */
 @Injectable()
 export class TaxonomyResolutionService {
-  private readonly logger = new Logger(TaxonomyResolutionService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly taxonomy: MemoryTaxonomyRepository,
     private readonly taxonomyVectors: TaxonomyVectorRepository,
     private readonly embeddingService: EmbeddingService,
@@ -201,12 +201,14 @@ export class TaxonomyResolutionService {
         ]);
       }
     } catch (error) {
-      this.logger.warn(
-        { lane, scopeKey, kind: entry.kind, label: entry.label },
-        `taxonomy label vector skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(TaxonomyResolutionService.name, {
+        msg: 'Taxonomy label vector skipped',
+        lane,
+        scopeKey,
+        kind: entry.kind,
+        label: entry.label,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
     return node;
   }

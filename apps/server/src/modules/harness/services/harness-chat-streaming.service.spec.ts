@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 import { vi } from 'vitest';
 
@@ -16,6 +17,10 @@ describe('HarnessChatStreamingService', () => {
   beforeEach(async () => {
     module = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { debug: vi.fn(), info: vi.fn(), error: vi.fn() },
+        },
         HarnessChatStreamingService,
         {
           provide: SocketIOService,

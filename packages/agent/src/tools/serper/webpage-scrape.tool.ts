@@ -22,7 +22,6 @@ export function createSerperWebpageScrape(deps: ToolDependencies): Tool {
         };
       }
 
-      deps.logger.log(`Serper.dev Webpage scrape for "${url}"`);
       const res = await fetchWithTimeout(
         'https://scrape.serper.dev',
         {
@@ -32,14 +31,10 @@ export function createSerperWebpageScrape(deps: ToolDependencies): Tool {
         },
         { timeoutMs: SEARCH_TIMEOUT_MS },
       );
-      if (!res.ok) {
-        deps.logger.warn(`Serper.dev Webpage scrape returned ${res.status} for "${url}"`);
-        return { content: '', error: `HTTP ${res.status}` };
-      }
+      if (!res.ok) return { content: '', error: `HTTP ${res.status}` };
       const data = (await res.json()) as SerperWebpageScrapeResponse;
       const content = data.text || '';
       const title = data.title || '';
-      deps.logger.log(`Serper.dev Webpage scraped ${content.length} chars from "${url}"`);
       return { url, content, title };
     },
   });

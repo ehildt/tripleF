@@ -21,9 +21,13 @@ const buildService = (enabled = true) => {
   const queue = {
     add: vi.fn().mockResolvedValue({ id: '1' }),
   } as unknown as Queue;
-  const service = new MemoryEnqueueService(queue, {
-    enabled,
-  } as VectorDatabaseConfig);
+  const service = new MemoryEnqueueService(
+    { info: vi.fn(), warn: vi.fn() } as never,
+    queue,
+    {
+      enabled,
+    } as VectorDatabaseConfig,
+  );
 
   return { service, queue };
 };

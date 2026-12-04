@@ -37,6 +37,7 @@ function makeService(maxDocumentChars = 4_000_000) {
     classifyModel: undefined,
   };
   const service = new EncyclopediaStoreService(
+    { info: vi.fn(), warn: vi.fn() } as never,
     repository as never,
     ledger as never,
     embedding as never,

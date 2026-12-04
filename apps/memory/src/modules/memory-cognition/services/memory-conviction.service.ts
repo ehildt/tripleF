@@ -1,9 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   buildConvictionSynthesisPrompt,
   CONVICTION_INSTRUCTIONS,
 } from '@triplef/agent/prompts';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { OllamaConfigService } from '../../ollama/configs/ollama-config.service.js';
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
@@ -52,9 +53,8 @@ const MAX_EVIDENCE_PER_RUN = 500;
  */
 @Injectable()
 export class MemoryConvictionService {
-  private readonly logger = new Logger(MemoryConvictionService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly ollamaConfigService: OllamaConfigService,
     private readonly embeddingService: EmbeddingService,
@@ -82,9 +82,10 @@ export class MemoryConvictionService {
       limit,
     });
     if (evidence.length === 0) {
-      this.logger.debug(
-        `memory-conviction ${data.memoryPartition}: nothing synthesizable`,
-      );
+      this.logger.debug(MemoryConvictionService.name, {
+        msg: 'Nothing synthesizable',
+        memoryPartition: data.memoryPartition,
+      });
       return;
     }
 
@@ -110,9 +111,10 @@ export class MemoryConvictionService {
       data.maxConvictionsPerCluster ?? 5,
     );
     if (statements === undefined) {
-      this.logger.warn(
-        `memory-conviction ${data.memoryPartition}: verdict unparseable — evidence left synthesizable`,
-      );
+      this.logger.warn(MemoryConvictionService.name, {
+        msg: 'Conviction verdict unparseable — evidence left synthesizable',
+        memoryPartition: data.memoryPartition,
+      });
       return;
     }
 
@@ -124,9 +126,14 @@ export class MemoryConvictionService {
     );
 
     if (data.dryRun) {
-      this.logger.log(
-        `memory-conviction ${data.memoryPartition} [dryRun]: ${convictions.length} conviction(s), ${bridges.length} bridge(s) from ${evidence.length} evidence`,
-      );
+      this.logger.info(MemoryConvictionService.name, {
+        msg: 'Conviction synthesis dry run',
+        memoryPartition: data.memoryPartition,
+        dryRun: true,
+        convictions: convictions.length,
+        bridges: bridges.length,
+        evidence: evidence.length,
+      });
       return;
     }
 
@@ -138,9 +145,11 @@ export class MemoryConvictionService {
         evidence.map((item) => item.id),
         { is_synthesized: true },
       );
-      this.logger.log(
-        `memory-conviction ${data.memoryPartition}: no statements from ${evidence.length} evidence`,
-      );
+      this.logger.info(MemoryConvictionService.name, {
+        msg: 'Conviction synthesis produced no statements',
+        memoryPartition: data.memoryPartition,
+        evidence: evidence.length,
+      });
       return;
     }
 
@@ -158,9 +167,13 @@ export class MemoryConvictionService {
       { is_synthesized: true },
     );
 
-    this.logger.log(
-      `memory-conviction ${data.memoryPartition}: ${convictionsStored} conviction(s), ${bridgesStored} bridge(s) from ${evidence.length} evidence`,
-    );
+    this.logger.info(MemoryConvictionService.name, {
+      msg: 'Conviction synthesis stored',
+      memoryPartition: data.memoryPartition,
+      convictions: convictionsStored,
+      bridges: bridgesStored,
+      evidence: evidence.length,
+    });
 
     await this.autoTriggerCluster(data.memoryPartition, data.model);
   }
@@ -258,9 +271,12 @@ export class MemoryConvictionService {
       });
     }
     if (staleConvictionIds.length > 0) {
-      this.logger.log(
-        `memory-conviction ${memoryPartition}: superseded ${staleConvictionIds.length} stale statement(s), re-offered ${reofferIds.length} evidence`,
-      );
+      this.logger.info(MemoryConvictionService.name, {
+        msg: 'Stale convictions superseded and evidence re-offered',
+        memoryPartition,
+        staleConvictions: staleConvictionIds.length,
+        reofferedEvidence: reofferIds.length,
+      });
     }
   }
 }

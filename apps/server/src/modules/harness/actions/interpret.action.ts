@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   buildIntentCorrectionPrompt,
   languageCorrectionPrompt,
@@ -6,6 +6,7 @@ import {
 import { type IntentResult } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { MemoryClientConfig } from '../../memory-client/configs/memory-client-config.adapter.js';
 import { MEMORY_CLIENT_CONFIG } from '../../memory-client/constants/memory-client.constants.js';
@@ -26,9 +27,8 @@ const MAX_INTERPRET_RETRIES = 3;
 
 @Injectable()
 export class InterpretActionService {
-  private readonly logger = new Logger(InterpretActionService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly providerOverrides: ProviderOverridesService,
     private readonly eodhdDiscovery: EodhdDiscoveryService,
@@ -97,15 +97,13 @@ export class InterpretActionService {
       try {
         intent = parseIntent(params.requestId, content, enabledToolNames);
       } catch (error) {
-        this.logger.warn(
-          {
-            requestId: params.requestId,
-            step: 'interpret',
-            rawOutput: content,
-            err: error instanceof Error ? error : new Error(String(error)),
-          },
-          'intent parse failed',
-        );
+        this.logger.warn(InterpretActionService.name, {
+          msg: 'Intent parse failed',
+          requestId: params.requestId,
+          step: 'interpret',
+          rawOutput: content,
+          err: error instanceof Error ? error : new Error(String(error)),
+        });
         // Structurally invalid JSON (incl. empty output) — retry with a
         // correction prompt, mirroring the response step's validateWithRetries.
         if (attempt === MAX_INTERPRET_RETRIES) throw error;
@@ -115,25 +113,23 @@ export class InterpretActionService {
       lastIntent = intent;
       params.onIntent?.(intent);
 
-      this.logger.log(
-        {
-          requestId: params.requestId,
-          step: 'interpret',
-          model: params.model,
-          attempt,
-          language: intent.language,
-          template: intent.template,
-          prompt: intent.prompt,
-          tools: intent.tools,
-          plan: intent.plan,
-          reasoning: intent.reasoning,
-          contextSummary: intent.contextSummary,
-          clarification: intent.needsClarification,
-          inputTokens,
-          outputTokens,
-        },
-        'intent classified',
-      );
+      this.logger.info(InterpretActionService.name, {
+        msg: 'Intent classified',
+        requestId: params.requestId,
+        step: 'interpret',
+        model: params.model,
+        attempt,
+        language: intent.language,
+        template: intent.template,
+        prompt: intent.prompt,
+        tools: intent.tools,
+        plan: intent.plan,
+        reasoning: intent.reasoning,
+        contextSummary: intent.contextSummary,
+        clarification: intent.needsClarification,
+        inputTokens,
+        outputTokens,
+      });
 
       if (this.isLanguageValid(intent.language)) {
         return {
@@ -143,15 +139,13 @@ export class InterpretActionService {
         };
       }
 
-      this.logger.warn(
-        {
-          requestId: params.requestId,
-          step: 'interpret',
-          attempt,
-          template: intent.template,
-        },
-        'language missing',
-      );
+      this.logger.warn(InterpretActionService.name, {
+        msg: 'Intent language missing',
+        requestId: params.requestId,
+        step: 'interpret',
+        attempt,
+        template: intent.template,
+      });
 
       if (attempt < MAX_INTERPRET_RETRIES) {
         classifyMessages.push(this.buildLanguageCorrectionMessage());
@@ -163,16 +157,14 @@ export class InterpretActionService {
     if (lastIntent) {
       params.onIntent?.(lastIntent);
 
-      this.logger.warn(
-        {
-          requestId: params.requestId,
-          step: 'interpret',
-          model: params.model,
-          inputTokens: totalInputTokens,
-          outputTokens: totalOutputTokens,
-        },
-        'retries exhausted, language left unset',
-      );
+      this.logger.warn(InterpretActionService.name, {
+        msg: 'Interpret retries exhausted; language left unset',
+        requestId: params.requestId,
+        step: 'interpret',
+        model: params.model,
+        inputTokens: totalInputTokens,
+        outputTokens: totalOutputTokens,
+      });
     }
 
     return {

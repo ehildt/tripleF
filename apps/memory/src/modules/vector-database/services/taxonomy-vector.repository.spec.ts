@@ -14,7 +14,10 @@ function makeRepo() {
     taxonomyCollection: 'taxonomy_nomic',
     getClient: vi.fn().mockReturnValue(client),
   };
-  const repo = new TaxonomyVectorRepository(clientService as never);
+  const repo = new TaxonomyVectorRepository(
+    { warn: vi.fn() } as never,
+    clientService as never,
+  );
   return { repo, client, clientService };
 }
 

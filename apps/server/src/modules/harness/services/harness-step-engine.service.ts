@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { resolveErrorMessage } from '../helpers/resolve-error-message.helper.js';
 
@@ -8,18 +9,20 @@ import type { StepRegistry } from './step-registry.service.types.js';
 
 @Injectable()
 export class HarnessStepEngineService {
-  private readonly logger = new Logger(HarnessStepEngineService.name);
-
-  constructor(private readonly stepRegistryService: StepRegistryService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly stepRegistryService: StepRegistryService,
+  ) {}
 
   async run(ctx: HarnessContext): Promise<void> {
     while (!this.isGoalFinished(ctx)) {
       const step = this.selectNextStep(ctx, this.stepRegistryService.registry);
       if (!step) {
-        this.logger.warn(
-          { requestId: ctx.requestId, step: 'engine' },
-          `No runnable step found for ${ctx.requestId}`,
-        );
+        this.logger.warn(HarnessStepEngineService.name, {
+          msg: 'No runnable step found',
+          requestId: ctx.requestId,
+          step: 'engine',
+        });
         break;
       }
       await this.executeStep(step, ctx, this.stepRegistryService.registry);
@@ -73,14 +76,12 @@ export class HarnessStepEngineService {
       ctx.doneReason = 'error';
       ctx.error = message;
 
-      this.logger.error(
-        {
-          requestId: ctx.requestId,
-          step: stepId,
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        `Step ${stepId} failed for ${ctx.requestId}`,
-      );
+      this.logger.error(HarnessStepEngineService.name, {
+        msg: 'Harness step failed',
+        requestId: ctx.requestId,
+        step: stepId,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 }

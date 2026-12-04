@@ -2,7 +2,6 @@ import { computed, onMounted, ref } from 'vue';
 
 import { fetchMemoryModels } from '@/api/fetch-memory-models.api';
 import { fetchMemoryOllamaOverrides } from '@/api/fetch-memory-ollama-overrides.api';
-import { fetchOllamaOverrides } from '@/api/fetch-ollama-overrides.api';
 import { resetMemoryOllamaOverrides } from '@/api/reset-memory-ollama-overrides.api';
 import { updateMemoryOllamaOverrides } from '@/api/update-memory-ollama-overrides.api';
 import { useToast } from '@/composables/use-toast/use-toast';
@@ -16,9 +15,8 @@ import { useHostForm } from '../../composables/use-host-form';
 import type { MemoryOllamaConnectionSurface } from './use-memory-ollama-connection.types';
 
 /**
- * Memory-owned Ollama connection, warm-up preference, and model catalog. Independent writes go
- * directly to the memory app; the server is read only for the persisted
- * sharing flag that disables those writes.
+ * Memory-owned Ollama connection, warm-up preference, and model catalog. All
+ * writes go directly to the memory app independently of server settings.
  */
 export function useMemoryOllamaConnection(): MemoryOllamaConnectionSurface {
   const toast = useToast();
@@ -28,7 +26,6 @@ export function useMemoryOllamaConnection(): MemoryOllamaConnectionSurface {
   });
   const models = ref<OllamaModel[]>([]);
   const isLoading = ref(true);
-  const isShared = ref(false);
   const isWarmUpSaving = ref(false);
   const modelsLoading = ref(true);
   const modelsError = ref(false);
@@ -37,7 +34,7 @@ export function useMemoryOllamaConnection(): MemoryOllamaConnectionSurface {
   const host = computed(() => config.value.host);
   const warmModelOnSelect = computed(() => config.value.warmUpModels ?? false);
   const isWarmUpDisabled = computed(
-    () => isLoading.value || isWarmUpSaving.value || isShared.value,
+    () => isLoading.value || isWarmUpSaving.value,
   );
   const localModels = computed(() => selectPickerModels(models.value, 'local'));
   const cloudModels = computed(() => selectPickerModels(models.value, 'cloud'));
@@ -45,12 +42,7 @@ export function useMemoryOllamaConnection(): MemoryOllamaConnectionSurface {
   async function loadConnection(): Promise<void> {
     isLoading.value = true;
     try {
-      const [memory, server] = await Promise.all([
-        fetchMemoryOllamaOverrides(),
-        fetchOllamaOverrides(),
-      ]);
-      config.value = memory;
-      isShared.value = server.shareWithMemory;
+      config.value = await fetchMemoryOllamaOverrides();
     } catch {
       toast.error(i18n.global.t('toast.failedLoadConfig'));
     } finally {
@@ -76,7 +68,6 @@ export function useMemoryOllamaConnection(): MemoryOllamaConnectionSurface {
   }
 
   async function saveHost(value: string): Promise<void> {
-    if (isShared.value) return;
     try {
       config.value = await updateMemoryOllamaOverrides({ host: value });
       await loadModels(true);
@@ -87,7 +78,6 @@ export function useMemoryOllamaConnection(): MemoryOllamaConnectionSurface {
   }
 
   async function saveApiKey(apiKey: string): Promise<boolean> {
-    if (isShared.value) return false;
     try {
       config.value = await updateMemoryOllamaOverrides({ apiKey });
       toast.success(i18n.global.t('toast.apiKeySaved'));
@@ -101,7 +91,6 @@ export function useMemoryOllamaConnection(): MemoryOllamaConnectionSurface {
   }
 
   async function resetConnection(): Promise<void> {
-    if (isShared.value) return;
     try {
       config.value = await resetMemoryOllamaOverrides();
       await loadModels(true);
@@ -136,7 +125,6 @@ export function useMemoryOllamaConnection(): MemoryOllamaConnectionSurface {
 
   return {
     isLoading,
-    isShared,
     warmModelOnSelect,
     isWarmUpDisabled,
     modelsLoading,

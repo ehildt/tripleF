@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { buildEncyclopediaClassifyPrompt } from '@triplef/agent/prompts';
 import { createMemoryTaxonomyProbeTool } from '@triplef/agent/tools';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { TaxonomyProbeService } from '../../memory-taxonomy/services/taxonomy-probe.service.js';
 import { TaxonomyResolutionService } from '../../memory-taxonomy/services/taxonomy-resolution.service.js';
@@ -88,9 +89,8 @@ interface ClassificationResolvedLabels {
  */
 @Injectable()
 export class EncyclopediaClassifyService {
-  private readonly logger = new Logger(EncyclopediaClassifyService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly ledger: EncyclopediaLedgerRepository,
     private readonly repository: EncyclopediaRepository,
@@ -132,9 +132,16 @@ export class EncyclopediaClassifyService {
       else if (outcome === 'deferred') snippetsDeferred++;
     }
 
-    this.logger.log(
-      `encyclopedia-classify: ${rowsByUrl.size} documents — classified ${classified}, deferred ${deferred}; ${snippetUrls.length} snippet urls — classified ${snippetsClassified}, snippets deferred ${snippetsDeferred}${data.dryRun ? ' (dryRun)' : ''}`,
-    );
+    this.logger.info(EncyclopediaClassifyService.name, {
+      msg: 'Encyclopedia classification completed',
+      documents: rowsByUrl.size,
+      classified,
+      deferred,
+      snippetUrls: snippetUrls.length,
+      snippetsClassified,
+      snippetsDeferred,
+      dryRun: data.dryRun === true,
+    });
 
     if (!data.dryRun) {
       await this.autoTriggerReflect(data.model);
@@ -195,9 +202,14 @@ export class EncyclopediaClassifyService {
     try {
       const classification = await this.classifyDocument(data.model, chunks);
       if (data.dryRun) {
-        this.logger.log(
-          `encyclopedia-classify [dryRun]: ${url} → ${classification.category}/${classification.community}/${classification.topic}/${classification.node}`,
-        );
+        this.logger.info(EncyclopediaClassifyService.name, {
+          msg: 'Encyclopedia classification dry run',
+          url,
+          category: classification.category,
+          community: classification.community,
+          topic: classification.topic,
+          node: classification.node,
+        });
         return 'skipped';
       }
       // Taxonomy snap (exact → alias → fuzzy → mint) — the registry's
@@ -214,11 +226,11 @@ export class EncyclopediaClassifyService {
       await this.ledger.markClassified(rows.map((row) => row.id));
       return 'classified';
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia-classify: ${url} left pending — ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(EncyclopediaClassifyService.name, {
+        msg: 'Encyclopedia document left pending classification',
+        err: error instanceof Error ? error : new Error(String(error)),
+        url,
+      });
       return 'deferred';
     }
   }
@@ -240,9 +252,14 @@ export class EncyclopediaClassifyService {
     try {
       const classification = await this.classifyDocument(data.model, snippets);
       if (data.dryRun) {
-        this.logger.log(
-          `encyclopedia-classify [dryRun]: snippet ${url} → ${classification.category}/${classification.community}/${classification.topic}/${classification.node}`,
-        );
+        this.logger.info(EncyclopediaClassifyService.name, {
+          msg: 'Encyclopedia snippet classification dry run',
+          url,
+          category: classification.category,
+          community: classification.community,
+          topic: classification.topic,
+          node: classification.node,
+        });
         return 'skipped';
       }
       // Taxonomy snap (exact → alias → fuzzy → mint), mirroring classifyOne.
@@ -256,11 +273,11 @@ export class EncyclopediaClassifyService {
       );
       return 'classified';
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia-classify: snippet ${url} left unlabeled — ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(EncyclopediaClassifyService.name, {
+        msg: 'Encyclopedia snippet left unlabeled',
+        err: error instanceof Error ? error : new Error(String(error)),
+        url,
+      });
       return 'deferred';
     }
   }

@@ -2,10 +2,7 @@ import type { OllamaOverridesPatch } from '@/types/ollama-connection-config.mode
 
 import { getApiUrl } from './api-url';
 
-/**
- * Persist one server Ollama settings patch. The server performs any required
- * memory synchronization before resolving this request successfully.
- */
+/** Persist one server-owned Ollama settings patch. */
 export async function updateOllamaOverrides(
   patch: OllamaOverridesPatch,
 ): Promise<void> {

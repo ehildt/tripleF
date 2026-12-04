@@ -3,7 +3,7 @@ import type {
   ToolConfigSnapshot,
   ToolDependencies,
 } from '@triplef/agent/tools';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { createEnabledTools } from './create-enabled-tools.js';
 
@@ -55,7 +55,6 @@ function makeConfig(
 function makeTools(config: ToolConfigSnapshot, enabledVariants?: string[]) {
   const dependencies: ToolDependencies = {
     getLiveConfig: () => config,
-    logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
   return createEnabledTools(dependencies, enabledVariants);
 }

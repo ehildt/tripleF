@@ -25,8 +25,6 @@ export default {
   failedSaveApiKey: "Couldn't save the API key",
   failedSaveOllamaHost: "Couldn't save the Ollama host",
   failedSaveOllamaWarmUp: "Couldn't save the Ollama warm-up preference",
-  failedSaveOllamaSharing:
-    "Couldn't update Ollama sharing. Memory may be unreachable; the server settings were not changed.",
   retried: 'Retried {count} job | Retried {count} jobs',
   retryFailed: "Couldn't retry the job",
   jobArchived: 'Job archived',

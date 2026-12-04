@@ -66,6 +66,7 @@ const buildRepository = () =>
 const buildService = () => {
   const repository = buildRepository();
   const service = new MemoryOverridesService(
+    { debug: vi.fn(), warn: vi.fn() } as never,
     baselineConfig,
     baselineEncyclopedia,
     baselineResearch,

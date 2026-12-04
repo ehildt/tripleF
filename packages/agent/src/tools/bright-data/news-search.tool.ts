@@ -24,16 +24,10 @@ export function createBrightDataNewsSearch(deps: ToolDependencies): Tool {
       const apiKey = engineEnabled(deps, 'news');
       if (!apiKey) return { results: [], error: 'Bright Data news search is not enabled' };
 
-      deps.logger.log(`Bright Data news search for "${query}"`);
       const body: Record<string, unknown> = {};
       applyLocaleParams(body, lang ?? deps.defaultLang);
       applyRecencyParam(body, recency);
       const num = Math.min(reqCount ?? cfg.news.results, SEARCH_API_RESULTS_CAP);
-      if (num < (reqCount ?? cfg.news.results)) {
-        deps.logger.warn(
-          `Bright Data news results clamped to ${SEARCH_API_RESULTS_CAP} (top-3 rank cutoff) for "${query}"`,
-        );
-      }
       const url = buildGoogleUrl(query, {
         tbm: 'nws',
         hl: body.hl,
@@ -48,10 +42,8 @@ export function createBrightDataNewsSearch(deps: ToolDependencies): Tool {
         const news = data.news ?? [];
         if (!news.length) return { results: [] };
         const results = news.map(mapBrightDataNewsResult);
-        deps.logger.log(`Bright Data news returned ${results.length} results for "${query}"`);
         return { results };
-      } catch (err) {
-        deps.logger.warn(`Bright Data news search failed for "${query}": ${String(err)}`);
+      } catch {
         return { results: [] };
       }
     },

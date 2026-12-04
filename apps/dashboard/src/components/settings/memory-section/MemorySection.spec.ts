@@ -20,13 +20,6 @@ vi.mock('@/api/fetch-memory-ollama-overrides.api', () => ({
     warmUpModels: false,
   })),
 }));
-vi.mock('@/api/fetch-ollama-overrides.api', () => ({
-  fetchOllamaOverrides: vi.fn(async () => ({
-    host: 'https://server-ollama:11434/api',
-    shareWithMemory: false,
-    warmUpModels: false,
-  })),
-}));
 vi.mock('@/api/update-memory-ollama-overrides.api', () => ({
   updateMemoryOllamaOverrides: vi.fn(async () => ({ host: '' })),
 }));

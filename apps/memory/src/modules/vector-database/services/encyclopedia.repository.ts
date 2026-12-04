@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { ENCYCLOPEDIA_CONFIG } from '../../encyclopedia/constants/encyclopedia.constants.js';
 import type { EncyclopediaConfig } from '../../encyclopedia/models/encyclopedia-config.model.js';
@@ -69,12 +70,11 @@ interface EncyclopediaRawQueryPoint {
 
 @Injectable()
 export class EncyclopediaRepository {
-  private readonly logger = new Logger(EncyclopediaRepository.name);
-
   /** Whether the global encyclopedia scope was backfilled this process lifetime. */
   private backfilled = false;
 
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly clientService: QdrantClientService,
     private readonly links: MemoryLinkRepository,
     private readonly frictions: MemoryFrictionRepository,
@@ -110,11 +110,10 @@ export class EncyclopediaRepository {
     try {
       await this.syncLinks(points.map(mapEncyclopediaPointToIdVector));
     } catch (error) {
-      this.logger.warn(
-        `Encyclopedia link-graph sync skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(EncyclopediaRepository.name, {
+        msg: 'Encyclopedia link-graph sync skipped',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 

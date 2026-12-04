@@ -1,19 +1,20 @@
-import { Logger } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SecretsCipherService } from './secrets-cipher.service.js';
 
 const ACTIVE_KEY = 'a'.repeat(64); // 32 bytes hex
 const PREVIOUS_KEY = 'b'.repeat(64);
+const logger = { warn: vi.fn() };
 
 function makeService(config: Record<string, unknown>) {
-  return new SecretsCipherService({ config } as never);
+  return new SecretsCipherService(logger as never, { config } as never);
 }
 
 describe('SecretsCipherService', () => {
   let service: SecretsCipherService;
 
   beforeEach(() => {
+    vi.clearAllMocks();
     service = makeService({ activeKey: ACTIVE_KEY });
   });
 
@@ -94,15 +95,10 @@ describe('SecretsCipherService', () => {
   });
 
   it('warns when no active key is configured', () => {
-    const warnSpy = vi
-      .spyOn(Logger.prototype, 'warn')
-      .mockImplementation(() => undefined);
-
     makeService({ activeKey: undefined });
 
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('TRIPLEF_SECRETS_KEY is not set'),
-    );
-    warnSpy.mockRestore();
+    expect(logger.warn).toHaveBeenCalledWith(SecretsCipherService.name, {
+      msg: expect.stringContaining('TRIPLEF_SECRETS_KEY is not set'),
+    });
   });
 });

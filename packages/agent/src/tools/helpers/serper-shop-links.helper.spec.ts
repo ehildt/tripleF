@@ -9,8 +9,6 @@ vi.mock('./fetch-with-timeout.helper.js', () => ({
 import { fetchWithTimeout } from './fetch-with-timeout.helper.js';
 
 const mockFetchWithTimeout = vi.mocked(fetchWithTimeout);
-const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as never;
-
 const googleLink = 'https://www.google.com/search?ibp=oshop';
 
 describe('resolveSerperShopOfferLinks', () => {
@@ -18,7 +16,6 @@ describe('resolveSerperShopOfferLinks', () => {
     const offers = [{ title: 'A', link: 'https://merchant.com/a', source: 'Merchant' }];
     const result = await resolveSerperShopOfferLinks(offers, {
       apiKey: 'k',
-      logger,
     });
     expect(result).toEqual(offers);
     expect(mockFetchWithTimeout).not.toHaveBeenCalled();
@@ -31,7 +28,6 @@ describe('resolveSerperShopOfferLinks', () => {
     const offers = [{ title: 'Product', link: googleLink, source: 'Merchant' }];
     const result = await resolveSerperShopOfferLinks(offers, {
       apiKey: 'k',
-      logger,
     });
     expect(result[0].link).toBe('https://merchant.com/product');
   });
@@ -41,7 +37,6 @@ describe('resolveSerperShopOfferLinks', () => {
     const offers = [{ title: 'Product', link: googleLink, source: 'Merchant' }];
     const result = await resolveSerperShopOfferLinks(offers, {
       apiKey: 'k',
-      logger,
     });
     expect(result[0].link).toBe(googleLink);
   });

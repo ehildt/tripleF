@@ -1,4 +1,5 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { maskApiKey } from '@triplef/helpers/mask-api-key';
 import { retryWithBackoff } from '@triplef/helpers/retry-with-backoff';
 
@@ -30,7 +31,6 @@ import { SerperDiscoveryService } from './serper-discovery.service.js';
 
 @Injectable()
 export class ProviderOverridesService implements OnApplicationBootstrap {
-  private readonly logger = new Logger(ProviderOverridesService.name);
   private snapshot: ProviderOverridesSnapshot;
   private overrides: Record<string, Record<string, unknown>> = {};
   /** True once the database rows have been read (or live overrides written). */
@@ -39,6 +39,7 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
   private restoreInFlight?: Promise<void>;
 
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly serperCfg: SerperConfigService,
     private readonly brightDataCfg: BrightDataConfigService,
     private readonly sourcesCfg: SourcesConfigService,
@@ -76,9 +77,10 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
       });
       this.eodhdDiscovery.refresh(this.getConfig().eodhd.apiKey);
     } catch (error) {
-      this.logger.warn(
-        `Provider overrides could not be loaded (staying in-memory, retrying lazily on use): ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(ProviderOverridesService.name, {
+        msg: 'Provider overrides could not be loaded; staying in-memory and retrying lazily on use',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -113,9 +115,10 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
         typeof decrypted.apiKey === 'string'
       ) {
         this.persistProvider(row.provider);
-        this.logger.log(
-          `Re-encrypted the persisted ${row.provider} API key with the active secrets key`,
-        );
+        this.logger.info(ProviderOverridesService.name, {
+          msg: 'Re-encrypted a persisted provider API key with the active secrets key',
+          provider: row.provider,
+        });
       }
     }
   }
@@ -137,13 +140,14 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
   private async runLazyRestore(): Promise<void> {
     try {
       await this.attemptRestore();
-      this.logger.log(
-        'Provider overrides restored from the database after a failed boot restore',
-      );
+      this.logger.info(ProviderOverridesService.name, {
+        msg: 'Provider overrides restored from the database after a failed boot restore',
+      });
     } catch (error) {
-      this.logger.debug(
-        `Lazy restore of provider overrides failed: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.debug(ProviderOverridesService.name, {
+        msg: 'Lazy restore of provider overrides failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     } finally {
       this.restoreInFlight = undefined;
     }
@@ -252,9 +256,11 @@ export class ProviderOverridesService implements OnApplicationBootstrap {
     try {
       await this.repository.upsert(provider, values);
     } catch (error) {
-      this.logger.warn(
-        `Failed to persist ${provider} overrides: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(ProviderOverridesService.name, {
+        msg: 'Failed to persist provider overrides',
+        err: error instanceof Error ? error : new Error(String(error)),
+        provider,
+      });
     }
   }
 }

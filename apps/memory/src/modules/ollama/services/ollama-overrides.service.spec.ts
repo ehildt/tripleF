@@ -17,6 +17,7 @@ function makeService() {
     needsReEncryption: vi.fn().mockReturnValue(false),
   };
   const service = new OllamaOverridesService(
+    { warn: vi.fn() } as never,
     ollamaCfg as never,
     repository as never,
     cipher as never,

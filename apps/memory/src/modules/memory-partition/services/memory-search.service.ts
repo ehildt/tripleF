@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { TextToLines } from '@triplef/helpers/text-to-lines';
 
 import { MemoryClusterRepository } from '../../persistence/services/memory-cluster.repository.js';
@@ -28,9 +29,8 @@ import type {
  */
 @Injectable()
 export class MemorySearchService {
-  private readonly logger = new Logger(MemorySearchService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly embeddingService: EmbeddingService,
     private readonly memoryRepository: MemoryRepository,
     private readonly clusters: MemoryClusterRepository,
@@ -260,9 +260,11 @@ export class MemorySearchService {
     try {
       await this.memoryRepository.incrementHeat(hits);
     } catch (error) {
-      this.logger.warn(
-        `Heat write failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      this.logger.warn(MemorySearchService.name, {
+        msg: 'Memory heat write failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        hitCount: hits.length,
+      });
     }
   }
 
@@ -273,9 +275,12 @@ export class MemorySearchService {
     try {
       await this.synopses.incrementHeat(lane, hits);
     } catch (error) {
-      this.logger.warn(
-        `Synopsis heat write failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      this.logger.warn(MemorySearchService.name, {
+        msg: 'Synopsis heat write failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        lane,
+        hitCount: hits.length,
+      });
     }
   }
 

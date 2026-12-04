@@ -26,13 +26,7 @@ export function createSerperWebSearch(deps: ToolDependencies): Tool {
         return { results: [], error: 'Serper.dev web search is not enabled' };
       }
 
-      deps.logger.log(`Serper.dev search for "${query}"`);
       const num = Math.min(cfg.web.results, SEARCH_API_RESULTS_CAP);
-      if (num < cfg.web.results) {
-        deps.logger.warn(
-          `Serper.dev web results clamped from ${cfg.web.results} to ${SEARCH_API_RESULTS_CAP} (top-3 rank cutoff)`,
-        );
-      }
       const body: Record<string, unknown> = {
         q: query,
         num,
@@ -48,27 +42,15 @@ export function createSerperWebSearch(deps: ToolDependencies): Tool {
         },
         { timeoutMs: SEARCH_TIMEOUT_MS },
       );
-      if (!res.ok) {
-        deps.logger.warn(`Serper.dev returned ${res.status} for "${query}"`);
-        return { results: [] };
-      }
+      if (!res.ok) return { results: [] };
       const data = (await res.json()) as SerperWebSearchResponse;
-      if (!data.organic?.length) {
-        deps.logger.warn(`Serper.dev returned 0 results for "${query}"`);
-        return { results: [] };
-      }
+      if (!data.organic?.length) return { results: [] };
       const mapped = data.organic.map(mapSerperWebResult);
       // Google rate-limits resolving result links beyond the top 3 right
       // after a search, so deeper links can arrive as opaque google.com/goto
       // wrappers. Those fetch a Google verification page instead of the
       // site — drop them before citations and auto-fetch ever see them.
       const results = mapped.filter((r) => !isGoogleGotoLink(r.url));
-      if (results.length < mapped.length) {
-        deps.logger.warn(
-          `Serper.dev dropped ${mapped.length - results.length} unresolved google.com/goto link(s) for "${query}"`,
-        );
-      }
-      deps.logger.log(`Serper.dev returned ${results.length} results for "${query}"`);
       return { results };
     },
   });

@@ -12,6 +12,7 @@ import {
   PutObjectCommand,
 } from '@aws-sdk/client-s3';
 import { Test } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { OBJECT_STORAGE_CONFIG } from '../constants/object-storage.constants.js';
 
@@ -44,6 +45,14 @@ describe('ObjectStorageService', () => {
     client = { send: vi.fn().mockResolvedValue({}), destroy: vi.fn() };
     const module = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: {
+            info: () => undefined,
+            warn: () => undefined,
+            error: () => undefined,
+          },
+        },
         ObjectStorageService,
         { provide: OBJECT_STORAGE_CONFIG, useValue: config },
       ],

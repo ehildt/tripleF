@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { OllamaApiService } from '@triplef/ollama-api';
 import { Job } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
@@ -28,6 +29,10 @@ describe('HarnessContextService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },
+        },
         HarnessContextService,
         {
           provide: DocumentConversionService,

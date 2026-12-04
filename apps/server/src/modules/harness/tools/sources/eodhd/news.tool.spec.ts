@@ -17,7 +17,6 @@ function makeDeps(enabled: boolean, snippetChars = 0): ToolDependencies {
   } as EodhdConfig;
   return {
     getLiveConfig: () => ({ eodhd }) as ToolConfigSnapshot,
-    logger: { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
 }
 

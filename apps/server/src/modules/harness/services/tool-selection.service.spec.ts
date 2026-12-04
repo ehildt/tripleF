@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { vi } from 'vitest';
 
 import { MEMORY_CLIENT_CONFIG } from '../../memory-client/constants/memory-client.constants.js';
@@ -18,6 +19,15 @@ describe('ToolSelectionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ToolSelectionService,
+        {
+          provide: CoreLoggerService,
+          useValue: {
+            info: vi.fn(),
+            warn: vi.fn(),
+            error: vi.fn(),
+            debug: vi.fn(),
+          },
+        },
         {
           provide: ProviderOverridesService,
           useValue: {

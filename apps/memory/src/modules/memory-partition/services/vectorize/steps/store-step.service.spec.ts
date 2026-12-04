@@ -35,6 +35,7 @@ function makeStep() {
     getConsolidateModel: vi.fn().mockReturnValue(undefined),
   };
   const step = new StoreStepService(
+    { info: vi.fn(), warn: vi.fn() } as never,
     { upsertBatch } as never,
     ledger as never,
     memoryEnqueue as never,

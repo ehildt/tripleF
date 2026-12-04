@@ -1,10 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { TaxonomyVocabulary } from '@triplef/agent/prompts';
 import type {
   MemoryTaxonomyProbeCandidate,
   MemoryTaxonomyProbeInput,
   MemoryTaxonomyProbeResult,
 } from '@triplef/agent/tools';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { MemoryTaxonomyLane } from '../../persistence/constants/memory-taxonomy.constant.js';
 import type { MemoryTaxonomyKind } from '../../persistence/constants/memory-taxonomy.constant.js';
@@ -50,9 +51,8 @@ const KIND_NOUN: Record<MemoryTaxonomyProbeInput['kind'], string> = {
  */
 @Injectable()
 export class TaxonomyProbeService {
-  private readonly logger = new Logger(TaxonomyProbeService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly taxonomy: MemoryTaxonomyRepository,
     private readonly taxonomyVectors: TaxonomyVectorRepository,
     private readonly embeddingService: EmbeddingService,
@@ -199,12 +199,14 @@ export class TaxonomyProbeService {
       });
       return new Map(hits.map((hit) => [hit.id, hit.score]));
     } catch (error) {
-      this.logger.warn(
-        { lane, scopeKey, kind: input.kind, query },
-        `taxonomy probe semantic leg skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(TaxonomyProbeService.name, {
+        msg: 'Taxonomy probe semantic leg skipped',
+        lane,
+        scopeKey,
+        kind: input.kind,
+        query,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return new Map();
     }
   }
@@ -248,12 +250,12 @@ export class TaxonomyProbeService {
       );
       await this.taxonomyVectors.upsertLabelPoints(points);
     } catch (error) {
-      this.logger.warn(
-        { lane, scopeKey },
-        `taxonomy label re-embed skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(TaxonomyProbeService.name, {
+        msg: 'Taxonomy label re-embed skipped',
+        lane,
+        scopeKey,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 }

@@ -40,7 +40,6 @@ export function createSerperImageSearch(deps: ToolDependencies): Tool {
       const minWidth = Math.max(requestedMinWidth ?? 0, MIN_IMAGE_WIDTH);
       const minHeight = Math.max(requestedMinHeight ?? 0, MIN_IMAGE_HEIGHT);
 
-      deps.logger.log(`Serper.dev Image Search for "${query}" min ${minWidth}x${minHeight}`);
       const num = Math.min(reqCount ?? cfg.images.results, cfg.images.results);
       const body: Record<string, unknown> = { q: query, num };
       // Images are language-agnostic: only bias toward a locale when the user
@@ -59,15 +58,9 @@ export function createSerperImageSearch(deps: ToolDependencies): Tool {
         },
         { timeoutMs: SEARCH_TIMEOUT_MS },
       );
-      if (!res.ok) {
-        deps.logger.warn(`Serper.dev Image Search returned ${res.status} for "${query}"`);
-        return { results: [] };
-      }
+      if (!res.ok) return { results: [] };
       const data = (await res.json()) as SerperImageSearchResponse;
-      if (!data.images?.length) {
-        deps.logger.warn(`Serper.dev Image Search returned 0 results for "${query}"`);
-        return { results: [] };
-      }
+      if (!data.images?.length) return { results: [] };
       const results = data.images.map(mapSerperImageResult).filter((r) => {
         if (!isTrustedImageUrl(r.imageUrl)) return false;
         const w = r.width ?? 0;
@@ -75,7 +68,6 @@ export function createSerperImageSearch(deps: ToolDependencies): Tool {
         if (!w || !h) return true;
         return meetsMinimumImageDimensions(w, h, minWidth, minHeight);
       });
-      deps.logger.log(`Serper.dev Image Search returned ${results.length} results for "${query}"`);
       return { results };
     },
   });

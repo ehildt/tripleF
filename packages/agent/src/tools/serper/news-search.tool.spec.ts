@@ -9,7 +9,6 @@ const ENDPOINT = 'https://google.serper.dev/news';
 
 const buildDeps = (overrides: { enabled?: boolean; newsEnabled?: boolean; results?: number } = {}): ToolDependencies =>
   ({
-    logger: { log: vi.fn(), warn: vi.fn(), debug: vi.fn(), error: vi.fn() },
     getLiveConfig: () => ({
       serper: {
         enabled: overrides.enabled ?? true,
@@ -58,9 +57,6 @@ describe('createSerperNewsSearch', () => {
     await execute(deps, { query: 'markets', count: 10 });
 
     expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string).num).toBe(2);
-    expect(deps.logger.warn).toHaveBeenCalledWith(
-      'Serper.dev news results clamped to 3 (top-3 rank cutoff) for "markets"',
-    );
   });
 
   it('caps the configured count when it exceeds the ranked-search cap', async () => {
@@ -153,8 +149,5 @@ describe('createSerperNewsSearch', () => {
 
     expect(result.results.map((r: { url: string }) => r.url)).toEqual(['https://example.com/real']);
     expect(result.results.some((r: { url: string }) => isGoogleGotoLink(r.url))).toBe(false);
-    expect(deps.logger.warn).toHaveBeenCalledWith(
-      'Serper.dev dropped 1 unresolved google.com/goto link(s) for "markets"',
-    );
   });
 });

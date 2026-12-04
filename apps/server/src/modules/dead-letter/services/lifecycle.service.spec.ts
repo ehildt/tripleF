@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { Job } from 'bullmq';
 import { vi } from 'vitest';
 
@@ -17,6 +18,10 @@ describe('LifecycleService', () => {
     broadcastEntryUpserted = vi.fn();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { info: vi.fn(), error: vi.fn() },
+        },
         LifecycleService,
         {
           provide: DeadLetterRepository,

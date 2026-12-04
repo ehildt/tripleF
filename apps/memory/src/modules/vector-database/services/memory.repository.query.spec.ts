@@ -45,6 +45,7 @@ const buildRepository = (options: { hasCollection?: boolean } = {}) => {
   const config = { linkReadMax: 250 } as VectorDatabaseConfig;
 
   const repository = new MemoryRepository(
+    { debug: vi.fn(), info: vi.fn() } as never,
     clientService,
     overrides,
     links as unknown as MemoryLinkRepository,

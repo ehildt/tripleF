@@ -40,7 +40,6 @@ export function createBrightDataImageSearch(deps: ToolDependencies): Tool {
       const minWidth = Math.max(requestedMinWidth ?? 0, MIN_IMAGE_WIDTH);
       const minHeight = Math.max(requestedMinHeight ?? 0, MIN_IMAGE_HEIGHT);
 
-      deps.logger.log(`Bright Data image search for "${query}" min ${minWidth}x${minHeight}`);
       const body: Record<string, unknown> = {};
       // Images are language-agnostic: only bias toward a locale when the user
       // explicitly requested a specific language via `lang`. Never fall back
@@ -60,10 +59,7 @@ export function createBrightDataImageSearch(deps: ToolDependencies): Tool {
           timeoutMs: BRIGHT_DATA_TIMEOUT_MS,
         })) as BrightDataImageSearchResponse;
         const images = data.images ?? [];
-        if (!images.length) {
-          deps.logger.warn(`Bright Data image search returned 0 results for "${query}"`);
-          return { results: [] };
-        }
+        if (!images.length) return { results: [] };
         const results = images.map(mapBrightDataImageResult).filter((r) => {
           if (!isTrustedImageUrl(r.imageUrl)) return false;
           // Bright Data does not return pixel dimensions, so trust the
@@ -74,10 +70,8 @@ export function createBrightDataImageSearch(deps: ToolDependencies): Tool {
           if (!w || !h) return true;
           return meetsMinimumImageDimensions(w, h, minWidth, minHeight);
         });
-        deps.logger.log(`Bright Data image search returned ${results.length} results for "${query}"`);
         return { results };
-      } catch (err) {
-        deps.logger.warn(`Bright Data image search failed for "${query}": ${String(err)}`);
+      } catch {
         return { results: [] };
       }
     },

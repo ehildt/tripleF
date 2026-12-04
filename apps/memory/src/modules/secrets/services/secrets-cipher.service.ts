@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { decryptSecret } from '@triplef/helpers/decrypt-secret';
 import { encryptSecret } from '@triplef/helpers/encrypt-secret';
 import { keyFingerprint } from '@triplef/helpers/key-fingerprint';
@@ -15,11 +16,13 @@ import { SecretsConfigService } from '../configs/secrets-config.service.js';
  */
 @Injectable()
 export class SecretsCipherService {
-  private readonly logger = new Logger(SecretsCipherService.name);
   private readonly activeKey: Buffer | null = null;
   private readonly keysByFingerprint = new Map<string, Buffer>();
 
-  constructor(config: SecretsConfigService) {
+  constructor(
+    private readonly logger: CoreLoggerService,
+    config: SecretsConfigService,
+  ) {
     const { activeKey, previousKey } = config.config;
     if (activeKey) {
       this.activeKey = Buffer.from(activeKey, 'hex');
@@ -33,9 +36,9 @@ export class SecretsCipherService {
       this.keysByFingerprint.set(keyFingerprint(previous), previous);
     }
     if (!this.activeKey) {
-      this.logger.warn(
-        'TRIPLEF_SECRETS_KEY is not set — provider API keys will not be persisted',
-      );
+      this.logger.warn(SecretsCipherService.name, {
+        msg: 'TRIPLEF_SECRETS_KEY is not set — provider API keys will not be persisted',
+      });
     }
   }
 
@@ -61,9 +64,10 @@ export class SecretsCipherService {
     try {
       return decryptSecret(payload, this.keysByFingerprint);
     } catch (error) {
-      this.logger.warn(
-        `Failed to decrypt a stored secret: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(SecretsCipherService.name, {
+        msg: 'Failed to decrypt a stored secret',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return null;
     }
   }

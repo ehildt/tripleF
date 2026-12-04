@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { MEMORY_TOOL_NAMES, OBSIDIAN_TOOL_NAMES } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { limitText } from '@triplef/helpers/limit-text';
 
 import { MemoryEnqueueService } from '../../../memory-client/services/memory-enqueue.service.js';
@@ -44,9 +45,8 @@ const EXCLUDED_RESULT_TOOLS = new Set<string>([
  */
 @Injectable()
 export class VectorizeStepService implements StepHandler {
-  private readonly logger = new Logger(VectorizeStepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly memoryEnqueueService: MemoryEnqueueService,
     private readonly sourceBudget: SourceBudgetConfigService,
   ) {}
@@ -82,23 +82,19 @@ export class VectorizeStepService implements StepHandler {
         userText: ctx.lastUserPrompt,
         assistantText,
       });
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'vectorize',
-          assistantSide: assistantText !== undefined,
-        },
-        'memory write enqueued',
-      );
+      this.logger.info(VectorizeStepService.name, {
+        msg: 'Memory write enqueued',
+        requestId: ctx.requestId,
+        step: 'vectorize',
+        assistantSide: assistantText !== undefined,
+      });
     } catch (error) {
-      this.logger.error(
-        {
-          requestId: ctx.requestId,
-          step: 'vectorize',
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        `memory write enqueue failed for ${ctx.requestId}`,
-      );
+      this.logger.error(VectorizeStepService.name, {
+        msg: 'Memory write enqueue failed',
+        requestId: ctx.requestId,
+        step: 'vectorize',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 

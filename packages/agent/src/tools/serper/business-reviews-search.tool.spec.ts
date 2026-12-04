@@ -8,7 +8,6 @@ const ENDPOINT = 'https://google.serper.dev/reviews';
 
 const buildDeps = (overrides: { enabled?: boolean; reviewsEnabled?: boolean } = {}): ToolDependencies =>
   ({
-    logger: { log: vi.fn(), warn: vi.fn(), debug: vi.fn(), error: vi.fn() },
     getLiveConfig: () => ({
       serper: {
         enabled: overrides.enabled ?? true,
@@ -81,16 +80,6 @@ describe('createSerperBusinessReviewsSearch', () => {
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body.q).toBe('MediaMarkt Berlin');
     expect(body.hl).toBe('de');
-    expect(deps.logger.log).toHaveBeenCalledWith('Serper.dev Reviews search for "MediaMarkt Berlin"');
-  });
-
-  it('uses the cid as the lookup label when only a cid is given', async () => {
-    const deps = buildDeps();
-    mockFetch({ body: { reviews: [] } });
-
-    await execute(deps, { cid: 'cid-1' });
-
-    expect(deps.logger.log).toHaveBeenCalledWith('Serper.dev Reviews search for "cid-1"');
   });
 
   it('reports the HTTP status when Serper fails', async () => {
@@ -109,7 +98,6 @@ describe('createSerperBusinessReviewsSearch', () => {
     const result = await execute(deps, { query: 'MediaMarkt Berlin' });
 
     expect(result).toEqual({ results: [] });
-    expect(deps.logger.warn).toHaveBeenCalledWith('Serper.dev Reviews returned 0 results for "MediaMarkt Berlin"');
   });
 
   it('maps reviews with the place name from placeInfo', async () => {

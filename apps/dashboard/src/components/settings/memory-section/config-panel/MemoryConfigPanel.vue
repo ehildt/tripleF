@@ -135,7 +135,6 @@ const {
 /** Memory connection and its own Ollama catalog, independent of the server. */
 const {
   isLoading: isConnectionLoading,
-  isShared: isConnectionShared,
   warmModelOnSelect,
   isWarmUpDisabled,
   modelsLoading,
@@ -166,7 +165,6 @@ const RESEARCH_PROVIDER_OPTIONS = ['serper', 'bright-data'];
       v-model:api-key-draft="apiKeyDraft"
       v-model:host-draft="hostDraft"
       :is-loading="isConnectionLoading"
-      :is-shared="isConnectionShared"
       :warm-model-on-select="warmModelOnSelect"
       :is-warm-up-disabled="isWarmUpDisabled"
       @warm-up-toggle="toggleWarmModelOnSelect"

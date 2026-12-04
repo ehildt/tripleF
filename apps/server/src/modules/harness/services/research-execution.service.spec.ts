@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import type { IntentResult } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { tool, type ToolSet } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
@@ -92,6 +93,10 @@ describe('ResearchExecutionService', () => {
   async function createService() {
     const module = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { info: vi.fn(), warn: vi.fn() },
+        },
         ResearchExecutionService,
         {
           provide: ToolSelectionService,

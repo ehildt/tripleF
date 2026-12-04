@@ -9,10 +9,7 @@ export interface OllamaConnectionConfig {
 }
 
 /** Server-owned Ollama settings returned by the server overrides API. */
-export interface ServerOllamaConnectionConfig extends OllamaConnectionConfig {
-  /** Whether host/key and warm-up edits are mirrored to the memory app. */
-  shareWithMemory: boolean;
-}
+export type ServerOllamaConnectionConfig = OllamaConnectionConfig;
 
 /** Partial server Ollama patch accepted by the server overrides API. */
 export interface OllamaOverridesPatch {
@@ -20,8 +17,6 @@ export interface OllamaOverridesPatch {
   host?: string;
   /** New server API key; an empty string restores the environment key. */
   apiKey?: string;
-  /** New persisted memory-sharing preference. */
-  shareWithMemory?: boolean;
   /** New persisted server warm-up preference. */
   warmUpModels?: boolean;
 }

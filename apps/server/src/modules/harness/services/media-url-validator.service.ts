@@ -1,8 +1,9 @@
 import { HttpService } from '@nestjs/axios';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { BLOCKED_URL_HOSTS } from '@triplef/agent/schemas';
 import { isPrivateOrLocalhost } from '@triplef/agent/schemas';
 import { BLOCKED_IMAGE_HOSTS } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { firstValueFrom } from 'rxjs';
 import sharp from 'sharp';
 
@@ -37,8 +38,6 @@ const UNKNOWN_RETRY_DELAY_MS = 200;
 
 @Injectable()
 export class MediaUrlValidatorService {
-  private readonly logger = new Logger(MediaUrlValidatorService.name);
-
   /**
    * Short-TTL result cache keyed by URL + dimension options. Dedupes repeated
    * probes within one sanitize pass (image URLs are collected twice) and
@@ -46,7 +45,10 @@ export class MediaUrlValidatorService {
    */
   private readonly validationCache = new MediaValidationCache();
 
-  constructor(private readonly httpService: HttpService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly httpService: HttpService,
+  ) {}
 
   async validateUrls(
     urls: string[],
@@ -265,8 +267,11 @@ export class MediaUrlValidatorService {
 
       return { url, kind: 'image', status, contentType };
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.debug(`Image dimension check failed for ${url}: ${message}`);
+      this.logger.debug(MediaUrlValidatorService.name, {
+        msg: 'Image dimension check failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        url,
+      });
       return preliminary;
     }
   }
@@ -311,10 +316,12 @@ export class MediaUrlValidatorService {
 
       return { url, kind: 'broken', status: response.status };
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.debug(
-        `${provider} oEmbed validation failed for ${url}: ${message}`,
-      );
+      this.logger.debug(MediaUrlValidatorService.name, {
+        msg: 'Provider oEmbed validation failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        provider,
+        url,
+      });
       return undefined;
     }
   }
@@ -361,7 +368,11 @@ export class MediaUrlValidatorService {
       return { url, kind, status, contentType };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.logger.debug(`HEAD validation failed for ${url}: ${message}`);
+      this.logger.debug(MediaUrlValidatorService.name, {
+        msg: 'HEAD validation failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        url,
+      });
       return { url, kind: 'unknown', error: message };
     }
   }
@@ -415,7 +426,11 @@ export class MediaUrlValidatorService {
       return { url, kind, status, contentType };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      this.logger.debug(`Range GET validation failed for ${url}: ${message}`);
+      this.logger.debug(MediaUrlValidatorService.name, {
+        msg: 'Range GET validation failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        url,
+      });
       return { url, kind: 'unknown', error: message };
     }
   }

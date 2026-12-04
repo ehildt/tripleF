@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import {
   taxonomyLabelEntries,
@@ -48,9 +49,8 @@ interface ReflectCounts {
  */
 @Injectable()
 export class MemoryReflectService {
-  private readonly logger = new Logger(MemoryReflectService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly adjudicator: FrictionAdjudicatorService,
     private readonly frictions: MemoryFrictionRepository,
     private readonly memoryRepository: MemoryRepository,
@@ -78,9 +78,13 @@ export class MemoryReflectService {
       }
     }
 
-    this.logger.log(
-      `memory-reflect ${data.lane}/${data.scopeKey}: screened ${counts.screened} — frictions ${counts.frictions} (${counts.resolved} resolved), deferred ${counts.deferred}${data.dryRun ? ' (dryRun)' : ''}`,
-    );
+    this.logger.info(MemoryReflectService.name, {
+      msg: 'Memory reflection completed',
+      lane: data.lane,
+      scopeKey: data.scopeKey,
+      dryRun: data.dryRun ?? false,
+      ...counts,
+    });
   }
 
   /**
@@ -126,9 +130,11 @@ export class MemoryReflectService {
       limit,
     });
     if (points.length === 0) {
-      this.logger.debug(
-        `memory-reflect ${data.lane}/${data.scopeKey}: nothing unreflected`,
-      );
+      this.logger.debug(MemoryReflectService.name, {
+        msg: 'Memory reflection found nothing unreflected',
+        lane: data.lane,
+        scopeKey: data.scopeKey,
+      });
       return;
     }
 
@@ -210,9 +216,13 @@ export class MemoryReflectService {
       })),
     );
     if (!verdict) {
-      this.logger.warn(
-        `memory-reflect ${data.lane}/${data.scopeKey}: verdict unparseable for "${point.text.slice(0, 80)}" — point left unreflected`,
-      );
+      this.logger.warn(MemoryReflectService.name, {
+        msg: 'Reflection verdict unparseable — point left unreflected',
+        lane: data.lane,
+        scopeKey: data.scopeKey,
+        pointId: point.id,
+        textPreview: point.text.slice(0, 80),
+      });
       counts.deferred++;
       return;
     }
@@ -251,9 +261,11 @@ export class MemoryReflectService {
   ): Promise<void> {
     const chunks = await this.encyclopediaRepository.scrollUnreflected(limit);
     if (chunks.length === 0) {
-      this.logger.debug(
-        'memory-reflect encyclopedia/global: nothing unreflected',
-      );
+      this.logger.debug(MemoryReflectService.name, {
+        msg: 'Encyclopedia reflection found nothing unreflected',
+        lane: 'encyclopedia',
+        scopeKey: 'global',
+      });
       return;
     }
 
@@ -280,9 +292,13 @@ export class MemoryReflectService {
         })),
       );
       if (!verdict) {
-        this.logger.warn(
-          `memory-reflect encyclopedia/global: verdict unparseable for "${chunk.content.slice(0, 80)}" — chunk left unreflected`,
-        );
+        this.logger.warn(MemoryReflectService.name, {
+          msg: 'Reflection verdict unparseable — chunk left unreflected',
+          lane: 'encyclopedia',
+          scopeKey: 'global',
+          pointId: chunk.id,
+          textPreview: chunk.content.slice(0, 80),
+        });
         counts.deferred++;
         continue;
       }
@@ -350,11 +366,12 @@ export class MemoryReflectService {
         new Date(),
       );
     } catch (error) {
-      this.logger.warn(
-        `memory-reflect ${lane}/${scopeKey}: maintenance stamps skipped — ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryReflectService.name, {
+        msg: 'Reflection maintenance stamps skipped',
+        lane,
+        scopeKey,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -375,9 +392,14 @@ export class MemoryReflectService {
   ): Promise<string | undefined> {
     const [source, target] = [recordId, conflictingId].sort();
     if (data.dryRun) {
-      this.logger.log(
-        `memory-reflect ${lane}/${scopeKey} [dryRun]: friction ${source} ↔ ${target}${winnerId ? ` (winner ${winnerId})` : ''}`,
-      );
+      this.logger.info(MemoryReflectService.name, {
+        msg: 'Memory reflection dry-run friction',
+        lane,
+        scopeKey,
+        source,
+        target,
+        winnerId,
+      });
       return winnerId === recordId || winnerId === conflictingId
         ? winnerId === recordId
           ? conflictingId

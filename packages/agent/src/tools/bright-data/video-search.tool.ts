@@ -33,7 +33,6 @@ export function createBrightDataVideoSearch(deps: ToolDependencies): Tool {
       const searchQuery =
         langSuffix && !query.toLowerCase().includes(langSuffix.toLowerCase()) ? `${query} ${langSuffix}` : query;
 
-      deps.logger.log(`Bright Data video search for "${searchQuery}"`);
       const body: Record<string, unknown> = {};
       applyLocaleParams(body, lang ?? deps.defaultLang);
       applyRecencyParam(body, recency);
@@ -53,10 +52,8 @@ export function createBrightDataVideoSearch(deps: ToolDependencies): Tool {
         const videos = data.organic ?? [];
         if (!videos.length) return { results: [] };
         const results = videos.map(mapBrightDataVideoResult);
-        deps.logger.log(`Bright Data video search returned ${results.length} results for "${searchQuery}"`);
         return { results };
-      } catch (err) {
-        deps.logger.warn(`Bright Data video search failed for "${searchQuery}": ${String(err)}`);
+      } catch {
         return { results: [] };
       }
     },

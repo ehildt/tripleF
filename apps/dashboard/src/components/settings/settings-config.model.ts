@@ -204,7 +204,7 @@ export interface ProviderOverridesSnapshot {
   brightData: BrightDataConfig;
   /** Preferred and blocked source configuration. */
   sources: SourcesConfig;
-  /** Chat-owned Ollama connection and memory-sharing configuration. */
+  /** Server-owned Ollama connection and warm-up configuration. */
   ollama: ServerOllamaConnectionConfig;
   /** YouTube provider configuration. */
   youtube: YouTubeConfig;

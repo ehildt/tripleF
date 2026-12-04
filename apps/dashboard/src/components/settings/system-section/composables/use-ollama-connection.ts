@@ -14,10 +14,9 @@ import { useSettingsConfig } from '../../composables/use-settings-config';
 import type { OllamaConnectionSurface } from './use-ollama-connection.types';
 
 /**
- * Own the System tab's server and memory Ollama connections. Server edits are
- * persisted through the server settings surface; memory edits stay on the
- * memory API while independent. After a shared server write, the masked memory
- * state is refreshed from the memory app rather than inferred in the browser.
+ * Own the System tab's independent server and Memory Ollama connections.
+ * Server edits use the server settings surface; Memory edits call Memory
+ * directly. Neither application copies configuration to the other.
  */
 export function useOllamaConnection(): OllamaConnectionSurface {
   const settings = useSettingsConfig();
@@ -31,31 +30,23 @@ export function useOllamaConnection(): OllamaConnectionSurface {
     warmUpModels: false,
   });
   const isMemoryLoading = ref(true);
-  const isPreferenceSaving = ref(false);
+  const isServerWarmUpSaving = ref(false);
   const isMemoryWarmUpSaving = ref(false);
 
   const maskedOllamaApiKey = computed(() => config.value?.ollama.apiKey ?? '');
   const ollamaHost = computed(() => config.value?.ollama.host ?? '');
-  const shareWithMemory = computed(
-    () => config.value?.ollama.shareWithMemory ?? true,
-  );
   const warmModelOnSelect = computed(
-    () =>
-      config.value?.ollama.warmUpModels ??
-      config.value?.ollama.shareWithMemory ??
-      true,
+    () => config.value?.ollama.warmUpModels ?? true,
   );
   const memoryWarmModelOnSelect = computed(
     () => memoryConfig.value.warmUpModels ?? false,
   );
-  const areServerPreferencesDisabled = computed(
-    () => settings.isLoading.value || isPreferenceSaving.value || !config.value,
+  const isServerWarmUpDisabled = computed(
+    () =>
+      settings.isLoading.value || isServerWarmUpSaving.value || !config.value,
   );
   const isMemoryWarmUpDisabled = computed(
-    () =>
-      isMemoryLoading.value ||
-      isMemoryWarmUpSaving.value ||
-      shareWithMemory.value,
+    () => isMemoryLoading.value || isMemoryWarmUpSaving.value,
   );
   const maskedMemoryApiKey = computed(() => memoryConfig.value.apiKey ?? '');
   const memoryHost = computed(() => memoryConfig.value.host);
@@ -71,23 +62,15 @@ export function useOllamaConnection(): OllamaConnectionSurface {
     }
   }
 
-  async function refreshSharedMemory(): Promise<void> {
-    if (shareWithMemory.value) await refreshMemoryConnection();
-  }
-
   async function saveOllamaApiKey(apiKey: string): Promise<boolean> {
     const saved = await updateApiKey('ollama', apiKey);
-    if (saved) {
-      await refreshSharedMemory();
-      await modelCatalog.fetchModels();
-    }
+    if (saved) await modelCatalog.fetchModels();
     return saved;
   }
 
   async function saveOllamaHost(host: string): Promise<void> {
     try {
       await patchConfig('ollama', 'host', host);
-      await refreshSharedMemory();
       await modelCatalog.fetchModels();
     } catch {
       toast.error(i18n.global.t('toast.failedSaveOllamaHost'));
@@ -97,12 +80,10 @@ export function useOllamaConnection(): OllamaConnectionSurface {
 
   async function resetServerConnection(): Promise<void> {
     await resetProvider('ollama');
-    await refreshSharedMemory();
     await modelCatalog.fetchModels();
   }
 
   async function saveMemoryHost(host: string): Promise<void> {
-    if (shareWithMemory.value) return;
     try {
       memoryConfig.value = await updateMemoryOllamaOverrides({ host });
     } catch {
@@ -112,7 +93,6 @@ export function useOllamaConnection(): OllamaConnectionSurface {
   }
 
   async function saveMemoryApiKey(apiKey: string): Promise<boolean> {
-    if (shareWithMemory.value) return false;
     try {
       memoryConfig.value = await updateMemoryOllamaOverrides({ apiKey });
       toast.success(i18n.global.t('toast.apiKeySaved'));
@@ -125,7 +105,6 @@ export function useOllamaConnection(): OllamaConnectionSurface {
   }
 
   async function resetMemoryConnection(): Promise<void> {
-    if (shareWithMemory.value) return;
     try {
       memoryConfig.value = await resetMemoryOllamaOverrides();
     } catch {
@@ -134,36 +113,21 @@ export function useOllamaConnection(): OllamaConnectionSurface {
     }
   }
 
-  async function toggleShareWithMemory(): Promise<void> {
-    if (!config.value || isPreferenceSaving.value) return;
-    isPreferenceSaving.value = true;
-    try {
-      await patchConfig('ollama', 'shareWithMemory', !shareWithMemory.value);
-      await refreshMemoryConnection();
-    } catch {
-      toast.error(i18n.global.t('toast.failedSaveOllamaSharing'));
-      await refreshConfig();
-    } finally {
-      isPreferenceSaving.value = false;
-    }
-  }
-
   async function toggleWarmModelOnSelect(): Promise<void> {
-    if (!config.value || isPreferenceSaving.value) return;
-    isPreferenceSaving.value = true;
+    if (!config.value || isServerWarmUpSaving.value) return;
+    isServerWarmUpSaving.value = true;
     try {
       await patchConfig('ollama', 'warmUpModels', !warmModelOnSelect.value);
-      await refreshSharedMemory();
     } catch {
       toast.error(i18n.global.t('toast.failedSaveOllamaWarmUp'));
       await refreshConfig();
     } finally {
-      isPreferenceSaving.value = false;
+      isServerWarmUpSaving.value = false;
     }
   }
 
   async function toggleMemoryWarmUp(): Promise<void> {
-    if (shareWithMemory.value || isMemoryWarmUpSaving.value) return;
+    if (isMemoryWarmUpSaving.value) return;
     isMemoryWarmUpSaving.value = true;
     try {
       memoryConfig.value = await updateMemoryOllamaOverrides({
@@ -191,9 +155,8 @@ export function useOllamaConnection(): OllamaConnectionSurface {
   return {
     settings,
     isMemoryLoading,
-    areServerPreferencesDisabled,
+    isServerWarmUpDisabled,
     isMemoryWarmUpDisabled,
-    shareWithMemory,
     warmModelOnSelect,
     memoryWarmModelOnSelect,
     serverApiKeyForm,
@@ -202,7 +165,6 @@ export function useOllamaConnection(): OllamaConnectionSurface {
     memoryHostForm,
     resetServerConnection,
     resetMemoryConnection,
-    toggleShareWithMemory,
     toggleWarmModelOnSelect,
     toggleMemoryWarmUp,
   };

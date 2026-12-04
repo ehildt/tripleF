@@ -26,13 +26,7 @@ export function createSerperShoppingSearch(deps: ToolDependencies): Tool {
         };
       }
 
-      deps.logger.log(`Serper.dev Shopping search for "${query}"`);
       const num = Math.min(reqCount ?? cfg.shopping.results, cfg.shopping.results, SEARCH_API_RESULTS_CAP);
-      if (num < (reqCount ?? cfg.shopping.results)) {
-        deps.logger.warn(
-          `Serper.dev shopping results clamped to ${SEARCH_API_RESULTS_CAP} (top-3 rank cutoff) for "${query}"`,
-        );
-      }
       const body: Record<string, unknown> = { q: query, num };
       const effectiveLang = lang ?? deps.defaultLang;
       applyLocaleParams(body, effectiveLang);
@@ -47,10 +41,7 @@ export function createSerperShoppingSearch(deps: ToolDependencies): Tool {
       );
       if (!res.ok) return { results: [], error: `HTTP ${res.status}` };
       const data = (await res.json()) as SerperShoppingSearchResponse;
-      if (!data.shopping?.length) {
-        deps.logger.warn(`Serper.dev Shopping returned 0 results for "${query}"`);
-        return { results: [] };
-      }
+      if (!data.shopping?.length) return { results: [] };
       // NOTE: no liveness HEAD checks here. Serper returns Google shopping
       // redirect links that routinely block HEAD requests — probing them with
       // a short timeout drops every offer. Google-hosted links are resolved
@@ -61,7 +52,6 @@ export function createSerperShoppingSearch(deps: ToolDependencies): Tool {
         results: await resolveSerperShopOfferLinks(results, {
           apiKey: cfg.apiKey,
           lang: effectiveLang,
-          logger: deps.logger,
         }),
       };
     },

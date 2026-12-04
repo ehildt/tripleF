@@ -2,9 +2,9 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { MemoryTaxonomyLane } from '../../persistence/constants/memory-taxonomy.constant.js';
 import { TAXONOMY_ROOT_PARENT } from '../../persistence/constants/memory-taxonomy.constant.js';
@@ -39,9 +39,8 @@ const TAXONOMY_LEAVES_LIMIT = 50;
  */
 @Injectable()
 export class TaxonomyService {
-  private readonly logger = new Logger(TaxonomyService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly taxonomy: MemoryTaxonomyRepository,
     private readonly taxonomyMerge: TaxonomyMergeService,
     private readonly taxonomyVectors: TaxonomyVectorRepository,
@@ -86,12 +85,12 @@ export class TaxonomyService {
     try {
       leafCounts = await this.aggregateLeafCounts(lane, scopeKey, nodes);
     } catch (error) {
-      this.logger.warn(
-        { lane, scopeKey },
-        `taxonomy aggregate counts failed; using per-label fallback: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(TaxonomyService.name, {
+        msg: 'Taxonomy aggregate counts failed; using per-label fallback',
+        lane,
+        scopeKey,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       leafCounts = await this.fallbackLeafCounts(lane, scopeKey, nodes);
     }
     return nodes.map((node) => ({
@@ -442,12 +441,14 @@ export class TaxonomyService {
         { linkedOnly },
       );
     } catch (error) {
-      this.logger.warn(
-        { lane, scopeKey, kind: node.kind, name: node.name },
-        `taxonomy leaf count failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(TaxonomyService.name, {
+        msg: 'Taxonomy leaf count failed',
+        lane,
+        scopeKey,
+        kind: node.kind,
+        name: node.name,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return 0;
     }
   }
@@ -487,12 +488,12 @@ export class TaxonomyService {
         ]);
       }
     } catch (error) {
-      this.logger.warn(
-        { id: node.id, name: normalized },
-        `taxonomy label re-embed after rename skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(TaxonomyService.name, {
+        msg: 'Taxonomy label re-embed after rename skipped',
+        id: node.id,
+        name: normalized,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 }

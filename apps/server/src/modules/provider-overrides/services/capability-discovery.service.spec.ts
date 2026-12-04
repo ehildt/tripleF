@@ -11,6 +11,10 @@ class TestDiscoveryService extends CapabilityDiscoveryService<{
   protected fetchCapabilities(key: string): Promise<{ value: number }> {
     return this.fetchMock(key);
   }
+
+  constructor() {
+    super({ warn: vi.fn() } as never);
+  }
 }
 
 const TTL_MS = 6 * 60 * 60 * 1000;

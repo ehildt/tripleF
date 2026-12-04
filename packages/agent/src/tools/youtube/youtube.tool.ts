@@ -27,51 +27,19 @@ function publishedAfterFor(recency?: SearchRecency): string | undefined {
 }
 
 /**
- * Extract the machine-readable reason ("quotaExceeded", "rateLimitExceeded",
- * …) from a YouTube error envelope so failed calls are visible in the logs
- * instead of silently degrading to empty result sets.
- */
-async function readErrorReason(res: Response): Promise<string | undefined> {
-  try {
-    const body = (await res.json()) as {
-      error?: { errors?: { reason?: string }[] };
-    };
-    return body.error?.errors?.[0]?.reason;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
  * One batched videos.list call (1 quota unit) enriching search results with
  * view counts, ISO 8601 durations, and the video's declared language —
  * search.list returns none of them.
  */
-async function fetchYoutubeVideoStats(
-  videoIds: string[],
-  apiKey: string,
-  logger: ToolDependencies['logger'],
-): Promise<Map<string, VideoStats>> {
+async function fetchYoutubeVideoStats(videoIds: string[], apiKey: string): Promise<Map<string, VideoStats>> {
   const params = new URLSearchParams({
     part: 'statistics,contentDetails,snippet',
     id: videoIds.join(','),
     key: apiKey,
   });
-  let res: Response;
-  try {
-    res = await fetchWithTimeout(`${VIDEOS_URL}?${params}`, {}, { timeoutMs: SEARCH_TIMEOUT_MS });
-  } catch (error) {
-    logger.warn(
-      `YouTube stats fetch failed: ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`,
-    );
-    throw error;
-  }
+  const res = await fetchWithTimeout(`${VIDEOS_URL}?${params}`, {}, { timeoutMs: SEARCH_TIMEOUT_MS });
   const map = new Map<string, VideoStats>();
-  if (!res.ok) {
-    const reason = await readErrorReason(res);
-    logger.warn(`YouTube stats fetch failed — HTTP ${res.status}${reason ? ` (${reason})` : ''}`);
-    return map;
-  }
+  if (!res.ok) return map;
   const data = (await res.json()) as YoutubeVideosResponse;
   for (const item of data.items ?? []) {
     if (!item.id) continue;
@@ -112,40 +80,20 @@ export function createYoutubeVideoSearch(deps: ToolDependencies): Tool {
       const publishedAfter = publishedAfterFor(recency);
       if (publishedAfter) params.set('publishedAfter', publishedAfter);
 
-      deps.logger.log(`YouTube video search for "${query}"`);
-      let res: Response;
-      try {
-        res = await fetchWithTimeout(`${SEARCH_URL}?${params}`, {}, { timeoutMs: SEARCH_TIMEOUT_MS });
-      } catch (error) {
-        deps.logger.warn(
-          `YouTube video search failed for "${query}": ${error instanceof Error ? `${error.name}: ${error.message}` : String(error)}`,
-        );
-        throw error;
-      }
-      if (!res.ok) {
-        const reason = await readErrorReason(res);
-        deps.logger.warn(
-          `YouTube video search failed for "${query}" — HTTP ${res.status}${reason ? ` (${reason})` : ''}`,
-        );
-        return { results: [], error: `HTTP ${res.status}` };
-      }
+      const res = await fetchWithTimeout(`${SEARCH_URL}?${params}`, {}, { timeoutMs: SEARCH_TIMEOUT_MS });
+      if (!res.ok) return { results: [], error: `HTTP ${res.status}` };
 
       const data = (await res.json()) as YoutubeSearchResponse;
       const items = (data.items ?? []).filter((item) => item.id?.videoId);
-      if (!items.length) {
-        deps.logger.warn(`YouTube returned 0 results for "${query}"`);
-        return { results: [] };
-      }
+      if (!items.length) return { results: [] };
 
       const stats = await fetchYoutubeVideoStats(
         items.map((item) => item.id!.videoId!),
         cfg.apiKey,
-        deps.logger,
       );
 
       const results = items.map((item) => mapYoutubeVideoResult(item, stats));
 
-      deps.logger.log(`YouTube video search returned ${results.length} results for "${query}"`);
       return { results };
     },
   });

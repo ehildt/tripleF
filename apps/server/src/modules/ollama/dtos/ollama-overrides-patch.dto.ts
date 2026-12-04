@@ -2,8 +2,8 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 /**
- * Partial patch for the Ollama connection override and its memory-sharing
- * preference. Each key merges into the stored overrides independently.
+ * Partial patch for the server Ollama connection override. Each key merges
+ * into the stored overrides independently.
  * Mirrors the `OllamaOverridesPatch` service type.
  */
 export class OllamaOverridesPatchDto {
@@ -18,11 +18,6 @@ export class OllamaOverridesPatchDto {
   apiKey?: string;
 
   @ApiPropertyOptional({ default: true })
-  @IsOptional()
-  @IsBoolean()
-  shareWithMemory?: boolean;
-
-  @ApiPropertyOptional({ default: false })
   @IsOptional()
   @IsBoolean()
   warmUpModels?: boolean;

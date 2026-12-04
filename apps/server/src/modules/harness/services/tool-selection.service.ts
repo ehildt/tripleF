@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ENCYCLOPEDIA_TOOL_NAMES } from '@triplef/agent/schemas';
 import { createEncyclopediaReadTool } from '@triplef/agent/tools';
 import { createEncyclopediaSearchTool } from '@triplef/agent/tools';
@@ -8,6 +8,7 @@ import { createMemoryPartitionDeleteTool } from '@triplef/agent/tools';
 import { createMemoryPartitionRecallTool } from '@triplef/agent/tools';
 import { type MemoryToolScope } from '@triplef/agent/tools';
 import { type ToolWithSummary } from '@triplef/agent/tools';
+import { CoreLoggerService } from '@triplef/core-logger';
 import type { ToolSet } from 'ai';
 
 import type { MemoryClientConfig } from '../../memory-client/configs/memory-client-config.adapter.js';
@@ -28,9 +29,8 @@ import type {
 
 @Injectable()
 export class ToolSelectionService {
-  private readonly logger = new Logger(ToolSelectionService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly providerOverrides: ProviderOverridesService,
     private readonly stockHistory: StockHistoryService,
     private readonly memoryRecords: MemoryPartitionRecordsService,
@@ -54,7 +54,6 @@ export class ToolSelectionService {
     const tools = createEnabledTools(
       {
         getLiveConfig: () => this.liveConfig,
-        logger: this.logger,
         model,
         notify,
         defaultLang,
@@ -170,7 +169,10 @@ export class ToolSelectionService {
   }
 
   private logMissingTool(name: ExecutableToolName): void {
-    if (name) this.logger.warn(`Tool "${name}" not found — skipping`);
+    if (name)
+      this.logger.warn(ToolSelectionService.name, {
+        msg: `Tool "${name}" not found — skipping`,
+      });
   }
 
   private wrapToolWithEvents(

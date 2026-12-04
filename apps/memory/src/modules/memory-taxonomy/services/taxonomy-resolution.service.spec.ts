@@ -32,6 +32,7 @@ function makeService() {
     embed: vi.fn().mockResolvedValue([[0.1, 0.2]]),
   };
   const service = new TaxonomyResolutionService(
+    { warn: vi.fn() } as never,
     taxonomy as never,
     taxonomyVectors as never,
     embeddingService as never,
