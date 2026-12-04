@@ -1,5 +1,6 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { EncyclopediaSourceDocument } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { hashPayload } from '@triplef/helpers/hash-payload';
 
 import { EncyclopediaLedgerRepository } from '../../persistence/services/encyclopedia-ledger.repository.js';
@@ -29,9 +30,8 @@ import type { PersistOutcome } from './encyclopedia-store.service.types.js';
  */
 @Injectable()
 export class EncyclopediaStoreService {
-  private readonly logger = new Logger(EncyclopediaStoreService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly repository: EncyclopediaRepository,
     private readonly ledger: EncyclopediaLedgerRepository,
     private readonly embedding: EmbeddingService,
@@ -174,11 +174,11 @@ export class EncyclopediaStoreService {
         await this.enqueueClassify(model);
       }
     } catch (error) {
-      this.logger.warn(
-        `Encyclopedia ledger write/auto-trigger skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(EncyclopediaStoreService.name, {
+        msg: 'Encyclopedia ledger write/auto-trigger skipped',
+        err: error instanceof Error ? error : new Error(String(error)),
+        ledgerRows: ledgerRows.length,
+      });
     }
   }
 
@@ -235,11 +235,10 @@ export class EncyclopediaStoreService {
     try {
       await this.enqueueClassify(model);
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia classify auto-trigger skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(EncyclopediaStoreService.name, {
+        msg: 'Encyclopedia classify auto-trigger skipped',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
     return toEmbed.map((entry) => entry.url);
   }
@@ -254,9 +253,9 @@ export class EncyclopediaStoreService {
     const classifyModel =
       model ?? this.overrides.getClassifyModel() ?? this.config.classifyModel;
     if (!classifyModel) {
-      this.logger.warn(
-        'encyclopedia classify auto-trigger skipped: no model (pass one, set a client override, or set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL)',
-      );
+      this.logger.warn(EncyclopediaStoreService.name, {
+        msg: 'Encyclopedia classify auto-trigger skipped: no model (pass one, set a client override, or set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL)',
+      });
       return;
     }
     await this.memoryEnqueue.enqueueEncyclopediaClassify({

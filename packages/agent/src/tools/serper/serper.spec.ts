@@ -13,7 +13,6 @@ import { createSerperWebSearch } from './web-search.tool.js';
 describe('createSerperImageSearch', () => {
   const mockDeps = () =>
     ({
-      logger: { log: vi.fn(), warn: vi.fn() },
       getLiveConfig: () => ({
         serper: {
           enabled: true,
@@ -216,7 +215,6 @@ describe('createSerperImageSearch', () => {
 describe('createSerperVideoSearch', () => {
   const mockDeps = (results = 6) =>
     ({
-      logger: { log: vi.fn(), warn: vi.fn() },
       getLiveConfig: () => ({
         serper: {
           enabled: true,
@@ -376,7 +374,6 @@ describe('createSerperVideoSearch', () => {
 describe('standalone query guidance', () => {
   const stubDeps = () =>
     ({
-      logger: { log: vi.fn(), warn: vi.fn() },
       getLiveConfig: () => ({
         serper: {
           enabled: true,

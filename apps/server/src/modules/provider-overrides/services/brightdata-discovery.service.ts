@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { fetchWithTimeout } from '@triplef/agent/tools';
 import { SEARCH_TIMEOUT_MS } from '@triplef/agent/tools';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { BrightDataCapabilities } from './brightdata-discovery.service.types.js';
 import { CapabilityDiscoveryService } from './capability-discovery.service.js';
@@ -16,6 +17,10 @@ const BRIGHTDATA_API_URL = 'https://api.brightdata.com';
  */
 @Injectable()
 export class BrightDataDiscoveryService extends CapabilityDiscoveryService<BrightDataCapabilities> {
+  constructor(logger: CoreLoggerService) {
+    super(logger);
+  }
+
   protected async fetchCapabilities(
     key: string,
   ): Promise<BrightDataCapabilities> {
@@ -77,9 +82,11 @@ export class BrightDataDiscoveryService extends CapabilityDiscoveryService<Brigh
       balanceError,
       checkedAt: new Date().toISOString(),
     };
-    this.logger.log(
-      `BrightData account discovered (status=${status ?? 'unknown'}, balance=${balance ?? 'n/a'})`,
-    );
+    this.logger.info(this.constructor.name, {
+      msg: 'BrightData account discovered',
+      status: status ?? 'unknown',
+      balance: balance ?? 'n/a',
+    });
     return capabilities;
   }
 }

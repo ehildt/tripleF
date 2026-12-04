@@ -1,5 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { Queue } from 'bullmq';
 
 import { VECTORIZE_QUEUE } from '../../queue/constants/queue.constants.js';
@@ -25,9 +26,8 @@ import type {
  */
 @Injectable()
 export class MemoryEnqueueService {
-  private readonly logger = new Logger(MemoryEnqueueService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     @InjectQueue(VECTORIZE_QUEUE) private readonly queue: Queue,
     @Inject(MEMORY_CLIENT_CONFIG) private readonly config: MemoryClientConfig,
   ) {}
@@ -60,11 +60,11 @@ export class MemoryEnqueueService {
       if (jobs.length === 0) return;
       await this.queue.addBulk(jobs.map(mapVectorizeJob));
     } catch (error) {
-      this.logger.warn(
-        `Memory enqueue failed — memory will be skipped: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Memory enqueue failed — memory will be skipped',
+        err: error instanceof Error ? error : new Error(String(error)),
+        requestId: input.requestId,
+      });
     }
   }
 
@@ -77,11 +77,11 @@ export class MemoryEnqueueService {
     try {
       await this.queue.add(MEMORY_PROFILE_JOB, data);
     } catch (error) {
-      this.logger.warn(
-        `Memory-profile enqueue failed — update skipped for ${data.requestId}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Memory-profile enqueue failed — update skipped',
+        err: error instanceof Error ? error : new Error(String(error)),
+        requestId: data.requestId,
+      });
     }
   }
 }

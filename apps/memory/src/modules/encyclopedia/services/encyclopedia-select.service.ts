@@ -1,7 +1,6 @@
 import {
   Inject,
   Injectable,
-  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type {
@@ -10,6 +9,7 @@ import type {
   EncyclopediaSelectResult,
   EncyclopediaSourceDocument,
 } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { EncyclopediaChunkHit } from '../../vector-database/models/encyclopedia-chunk.model.js';
 import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
@@ -58,9 +58,8 @@ interface EncyclopediaEphemeralChunks {
 
 @Injectable()
 export class EncyclopediaSelectService {
-  private readonly logger = new Logger(EncyclopediaSelectService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly embedding: EmbeddingService,
     private readonly repository: EncyclopediaRepository,
     private readonly store: EncyclopediaStoreService,
@@ -142,22 +141,20 @@ export class EncyclopediaSelectService {
         ? await this.probePast(queryVector, input.query, currentUrls, fused)
         : undefined;
 
-    this.logger.log(
-      {
-        queryChars: input.query.length,
-        docCount: input.documents.length,
-        consideredChunks: fused.length,
-        selectedChunks: selected.length,
-        selectedChars: selected.reduce(
-          (sum, chunk) => sum + chunk.content.length,
-          0,
-        ),
-        pastChunks: pastChunks?.length ?? 0,
-        reusedDocs: persist.reusedDocs,
-        storedDocs: persist.storedDocs,
-      },
-      'encyclopedia selection complete',
-    );
+    this.logger.info(EncyclopediaSelectService.name, {
+      msg: 'Encyclopedia selection complete',
+      queryChars: input.query.length,
+      docCount: input.documents.length,
+      consideredChunks: fused.length,
+      selectedChunks: selected.length,
+      selectedChars: selected.reduce(
+        (sum, chunk) => sum + chunk.content.length,
+        0,
+      ),
+      pastChunks: pastChunks?.length ?? 0,
+      reusedDocs: persist.reusedDocs,
+      storedDocs: persist.storedDocs,
+    });
 
     return {
       chunks: selected,
@@ -368,9 +365,11 @@ export class EncyclopediaSelectService {
     try {
       await this.repository.incrementHeat(hits);
     } catch (error) {
-      this.logger.warn(
-        `Heat write failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      this.logger.warn(EncyclopediaSelectService.name, {
+        msg: 'Encyclopedia probe heat write failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        hitCount: hits.length,
+      });
     }
   }
 }

@@ -1,10 +1,11 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   buildExtractionCorrectionPrompt,
   buildExtractionPrompt,
 } from '@triplef/agent/prompts';
 import { createMemoryTaxonomyProbeTool } from '@triplef/agent/tools';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { limitText } from '@triplef/helpers/limit-text';
 
 import { applyTaxonomyResolution } from '../../../../memory-taxonomy/helpers/apply-taxonomy-resolution.helper.js';
@@ -48,9 +49,8 @@ const EXTRACT_MAX_STEPS = 5;
  */
 @Injectable()
 export class ExtractStepService implements VectorizeStepHandler {
-  private readonly logger = new Logger(ExtractStepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly memorySearch: MemorySearchService,
     private readonly taxonomyResolution: TaxonomyResolutionService,
@@ -146,27 +146,23 @@ export class ExtractStepService implements VectorizeStepHandler {
     }
 
     const { facts, tags } = ctx.outputs.extraction;
-    this.logger.log(
-      {
-        jobId: ctx.jobId,
-        requestId: ctx.requestId,
-        step: 'extract',
-        remember: ctx.outputs.extraction.remember,
-        factCount: facts.length,
-        tags,
-        sourceChars: ctx.text.length,
-      },
-      `extracted ${facts.length} facts`,
-    );
-    this.logger.debug(
-      {
-        jobId: ctx.jobId,
-        requestId: ctx.requestId,
-        step: 'extract',
-        text: ctx.text.slice(0, 8000),
-      },
-      'extraction source',
-    );
+    this.logger.info(ExtractStepService.name, {
+      msg: 'Facts extracted',
+      jobId: ctx.jobId,
+      requestId: ctx.requestId,
+      step: 'extract',
+      remember: ctx.outputs.extraction.remember,
+      factCount: facts.length,
+      tags,
+      sourceChars: ctx.text.length,
+    });
+    this.logger.debug(ExtractStepService.name, {
+      msg: 'Extraction source',
+      jobId: ctx.jobId,
+      requestId: ctx.requestId,
+      step: 'extract',
+      text: ctx.text.slice(0, 8000),
+    });
   }
 
   private async runExtraction(
@@ -187,15 +183,13 @@ export class ExtractStepService implements VectorizeStepHandler {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         if (attempt >= MAX_EXTRACTION_ATTEMPTS) {
-          this.logger.warn(
-            {
-              jobId: ctx.jobId,
-              requestId: ctx.requestId,
-              step: 'extract',
-              err: error instanceof Error ? error : new Error(message),
-            },
-            `extraction still invalid after correction — degrading to empty for job ${ctx.jobId}`,
-          );
+          this.logger.warn(ExtractStepService.name, {
+            msg: 'Extraction still invalid after correction — degrading to empty',
+            jobId: ctx.jobId,
+            requestId: ctx.requestId,
+            step: 'extract',
+            err: error instanceof Error ? error : new Error(message),
+          });
           return { remember: false, facts: [], tags: [] };
         }
         // One correction pass: the model sees its failed output and the error.
@@ -233,15 +227,13 @@ export class ExtractStepService implements VectorizeStepHandler {
       });
       return text;
     } catch (error) {
-      this.logger.warn(
-        {
-          jobId: ctx.jobId,
-          requestId: ctx.requestId,
-          step: 'extract',
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        `extraction call failed for job ${ctx.jobId}`,
-      );
+      this.logger.warn(ExtractStepService.name, {
+        msg: 'Extraction call failed',
+        jobId: ctx.jobId,
+        requestId: ctx.requestId,
+        step: 'extract',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return null;
     }
   }

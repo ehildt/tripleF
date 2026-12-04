@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { vi } from 'vitest';
 
 import { HarnessContext, StepId, StepState } from './harness-context.type.js';
@@ -29,7 +30,14 @@ describe('HarnessStepEngineService', () => {
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
-      providers: [HarnessStepEngineService, StepRegistryService],
+      providers: [
+        HarnessStepEngineService,
+        StepRegistryService,
+        {
+          provide: CoreLoggerService,
+          useValue: { warn: vi.fn(), error: vi.fn() },
+        },
+      ],
     }).compile();
 
     service = module.get<HarnessStepEngineService>(HarnessStepEngineService);

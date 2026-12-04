@@ -40,15 +40,11 @@ function onApiKeyFocus(event: FocusEvent): void {
       :title="$t('common.memoryOllamaConnection')"
     />
 
-    <p v-if="isShared" class="memory-connection-panel__shared-hint">
-      {{ $t('common.memoryOllamaSharedHint') }}
-    </p>
-
     <MenuRow variant="panel" role="toolbar">
       <MenuButton
         :icon="RotateCcw"
         :label="$t('common.resetMemoryOllamaToDefaults')"
-        :disabled="isLoading || isShared"
+        :disabled="isLoading"
         @click="emit('reset')"
       />
     </MenuRow>
@@ -60,7 +56,7 @@ function onApiKeyFocus(event: FocusEvent): void {
         :label="$t('common.apiKey')"
         :description="$t('common.ollamaCloudAccessKey')"
         name="memory-ollama-api-key"
-        :disabled="isLoading || isShared"
+        :disabled="isLoading"
         :on-commit="onApiKeyCommit"
         :on-focus="onApiKeyFocus"
       />
@@ -71,7 +67,7 @@ function onApiKeyFocus(event: FocusEvent): void {
         :label="$t('common.host')"
         :description="$t('common.memoryOllamaHostDescription')"
         name="memory-ollama-host"
-        :disabled="isLoading || isShared"
+        :disabled="isLoading"
         :on-commit="onHostCommit"
       />
 
@@ -92,11 +88,5 @@ function onApiKeyFocus(event: FocusEvent): void {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
-}
-
-.memory-connection-panel__shared-hint {
-  margin: 0;
-  color: var(--color-fg-muted);
-  font-size: 0.75rem;
 }
 </style>

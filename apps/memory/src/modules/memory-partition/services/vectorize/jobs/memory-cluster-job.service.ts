@@ -1,10 +1,11 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   buildClusterSummaryPrompt,
   MEMORY_CLUSTER_INSTRUCTIONS,
 } from '@triplef/agent/prompts';
 import type { MemoryClusterSummary } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { OllamaConfigService } from '../../../../ollama/configs/ollama-config.service.js';
 import { buildProviderOptions } from '../../../../ollama/helpers/provider-options.helper.js';
@@ -164,9 +165,8 @@ interface MainNodeSyncResult {
  */
 @Injectable()
 export class MemoryClusterJobService {
-  private readonly logger = new Logger(MemoryClusterJobService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly ollamaConfigService: OllamaConfigService,
     private readonly memoryRepository: MemoryRepository,
@@ -196,9 +196,11 @@ export class MemoryClusterJobService {
       data.scopeKey,
     );
     if (points.length === 0) {
-      this.logger.debug(
-        `memory-cluster ${data.lane}/${data.scopeKey}: no points`,
-      );
+      this.logger.debug(MemoryClusterJobService.name, {
+        msg: 'Memory cluster found no points',
+        lane: data.lane,
+        scopeKey: data.scopeKey,
+      });
       return;
     }
 
@@ -210,9 +212,15 @@ export class MemoryClusterJobService {
     });
 
     if (data.dryRun) {
-      this.logger.log(
-        `memory-cluster ${data.lane}/${data.scopeKey} [dryRun]: ${detection.clusters.length} clusters, ${groupMainNodeLeaves(scopeSeed, data.lane, points).length} main nodes from ${points.length} points`,
-      );
+      this.logger.info(MemoryClusterJobService.name, {
+        msg: 'Memory cluster dry run',
+        lane: data.lane,
+        scopeKey: data.scopeKey,
+        dryRun: true,
+        clusters: detection.clusters.length,
+        mainNodes: groupMainNodeLeaves(scopeSeed, data.lane, points).length,
+        points: points.length,
+      });
       return;
     }
 
@@ -305,9 +313,16 @@ export class MemoryClusterJobService {
       points,
     });
 
-    this.logger.log(
-      `memory-cluster ${data.lane}/${data.scopeKey}: ${rows.length} clusters (${summarized} summarized) + ${mainNodeCount.rows} main nodes (${mainNodeCount.summarized} summarized) from ${points.length} points`,
-    );
+    this.logger.info(MemoryClusterJobService.name, {
+      msg: 'Memory cluster completed',
+      lane: data.lane,
+      scopeKey: data.scopeKey,
+      clusters: rows.length,
+      summarized,
+      mainNodes: mainNodeCount.rows,
+      mainNodesSummarized: mainNodeCount.summarized,
+      points: points.length,
+    });
   }
 
   /**

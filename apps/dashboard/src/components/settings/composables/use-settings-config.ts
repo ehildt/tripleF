@@ -85,7 +85,7 @@ function mergeSessionOverrides(
   const result: ProviderOverridesSnapshot = { ...snapshot };
   for (const [provider, values] of Object.entries(sessionOverrides)) {
     // Ollama is globally owned by its dedicated server API. Legacy session
-    // entries must not mask synchronization failures or the persisted flag.
+    // entries must not mask that API's persisted values.
     if (provider === 'ollama') continue;
     const target = result[
       provider as keyof ProviderOverridesSnapshot
@@ -163,8 +163,7 @@ function applyFrontendDefaults(
     ollama: {
       host: ollama?.host ?? '',
       apiKey: ollama?.apiKey,
-      shareWithMemory: ollama?.shareWithMemory ?? true,
-      warmUpModels: ollama?.warmUpModels ?? ollama?.shareWithMemory ?? true,
+      warmUpModels: ollama?.warmUpModels ?? true,
     },
   };
 }

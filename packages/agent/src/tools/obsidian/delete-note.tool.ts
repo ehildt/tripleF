@@ -13,7 +13,6 @@ export function createObsidianDeleteNoteTool(deps: ToolDependencies): Tool {
     inputSchema: obsidianDeleteNoteSchema,
     execute: async (input: ObsidianDeleteNoteInput, options) => {
       try {
-        deps.logger.log(`Obsidian delete ${input.path} (trash)`);
         return await createObsidianClient(deps).delete(input.path, input.version, options.abortSignal);
       } catch (error) {
         return toObsidianErrorResult(error, input.path);

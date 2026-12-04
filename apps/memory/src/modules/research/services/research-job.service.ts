@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   buildResearchFrictionQueryPrompt,
   buildResearchTriagePrompt,
@@ -12,6 +12,7 @@ import {
   ResearchTriageSchema,
 } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
 import { EncyclopediaStoreService } from '../../encyclopedia/services/encyclopedia-store.service.js';
@@ -51,9 +52,8 @@ interface GapCandidate {
  */
 @Injectable()
 export class ResearchJobService {
-  private readonly logger = new Logger(ResearchJobService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly ollamaConfigService: OllamaConfigService,
     private readonly provider: ResearchProviderService,
@@ -71,7 +71,9 @@ export class ResearchJobService {
     const model =
       data.model ?? this.overrides.getResearchModel() ?? this.config.model;
     if (!model) {
-      this.logger.warn('encyclopedia research skipped: no model');
+      this.logger.warn(ResearchJobService.name, {
+        msg: 'Encyclopedia research skipped: no model',
+      });
       return;
     }
 
@@ -104,7 +106,10 @@ export class ResearchJobService {
       }
     }
     if (gaps.length === 0) {
-      this.logger.log(`encyclopedia research depth ${depth}: no gaps`);
+      this.logger.info(ResearchJobService.name, {
+        msg: 'Encyclopedia research found no gaps',
+        depth,
+      });
       return;
     }
 
@@ -146,9 +151,12 @@ export class ResearchJobService {
       });
     }
 
-    this.logger.log(
-      `encyclopedia research depth ${depth}: ${fetchedUrls.length} fetched, ${followUps.length} follow-ups`,
-    );
+    this.logger.info(ResearchJobService.name, {
+      msg: 'Encyclopedia research completed',
+      depth,
+      fetched: fetchedUrls.length,
+      followUps: followUps.length,
+    });
   }
 
   /** Fetch + persist the approved gaps; a failed fetch/persist skips the gap. */
@@ -178,11 +186,11 @@ export class ResearchJobService {
         visited.add(decision.url);
         fetchedUrls.push(decision.url);
       } catch (error) {
-        this.logger.warn(
-          `encyclopedia research fetch/persist failed for ${decision.url}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
+        this.logger.warn(ResearchJobService.name, {
+          msg: 'Encyclopedia research fetch/persist failed',
+          url: decision.url,
+          err: error instanceof Error ? error : new Error(String(error)),
+        });
       }
     }
     return fetchedUrls;
@@ -259,11 +267,10 @@ export class ResearchJobService {
         ),
       ].slice(0, limit);
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia research friction queries failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(ResearchJobService.name, {
+        msg: 'Encyclopedia research friction queries failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return [];
     }
   }
@@ -318,11 +325,11 @@ export class ResearchJobService {
         const hits = await this.provider.search(query);
         results.push(...hits);
       } catch (error) {
-        this.logger.warn(
-          `encyclopedia research search failed for "${query}": ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        );
+        this.logger.warn(ResearchJobService.name, {
+          msg: 'Encyclopedia research search failed',
+          query,
+          err: error instanceof Error ? error : new Error(String(error)),
+        });
       }
     }
     if (results.length === 0) return [];
@@ -381,11 +388,10 @@ export class ResearchJobService {
       if (!parsed.success) return { decisions: [] };
       return parsed.data;
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia research triage failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(ResearchJobService.name, {
+        msg: 'Encyclopedia research triage failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return { decisions: [] };
     }
   }

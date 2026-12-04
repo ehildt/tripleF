@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { MemoryInsertLedgerRepository } from '../../../../persistence/services/memory-insert-ledger.repository.js';
 import { VECTOR_DATABASE_CONFIG } from '../../../../vector-database/constants/vector-database.constants.js';
@@ -22,9 +23,8 @@ import { mapPointToLog } from './helpers/map-point-to-log.helper.js';
  */
 @Injectable()
 export class StoreStepService implements VectorizeStepHandler {
-  private readonly logger = new Logger(StoreStepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly memoryRepository: MemoryRepository,
     private readonly ledger: MemoryInsertLedgerRepository,
     private readonly memoryEnqueue: MemoryEnqueueService,
@@ -62,15 +62,14 @@ export class StoreStepService implements VectorizeStepHandler {
       files: ctx.files,
       points,
     });
-    this.logger.log(
-      {
-        jobId: ctx.jobId,
-        requestId: ctx.requestId,
-        step: 'store',
-        points: points.map(mapPointToLog),
-      },
-      `stored ${points.length} memory points`,
-    );
+    this.logger.info(StoreStepService.name, {
+      msg: 'Memory points stored',
+      jobId: ctx.jobId,
+      requestId: ctx.requestId,
+      step: 'store',
+      points: points.map(mapPointToLog),
+      count: points.length,
+    });
 
     // Ledger: one row per stored point — the sweep's incremental input.
     // Warn-and-continue: missing ledger rows degrade to no-sweep-coverage,
@@ -94,10 +93,12 @@ export class StoreStepService implements VectorizeStepHandler {
       ) {
         const consolidateModel = this.overrides.getConsolidateModel();
         if (!consolidateModel) {
-          this.logger.warn(
-            { jobId: ctx.jobId, requestId: ctx.requestId, step: 'store' },
-            'consolidation auto-trigger skipped: no model (set MEMORY_CONSOLIDATE_MODEL or a client override)',
-          );
+          this.logger.warn(StoreStepService.name, {
+            msg: 'Consolidation auto-trigger skipped: no model (set MEMORY_CONSOLIDATE_MODEL or a client override)',
+            jobId: ctx.jobId,
+            requestId: ctx.requestId,
+            step: 'store',
+          });
         } else {
           await this.memoryEnqueue.enqueueConsolidateJob({
             memoryPartition: ctx.memoryPartition,
@@ -106,15 +107,13 @@ export class StoreStepService implements VectorizeStepHandler {
         }
       }
     } catch (error) {
-      this.logger.warn(
-        {
-          jobId: ctx.jobId,
-          requestId: ctx.requestId,
-          step: 'store',
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        'ledger write/auto-trigger skipped',
-      );
+      this.logger.warn(StoreStepService.name, {
+        msg: 'Memory ledger write/auto-trigger skipped',
+        jobId: ctx.jobId,
+        requestId: ctx.requestId,
+        step: 'store',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 }

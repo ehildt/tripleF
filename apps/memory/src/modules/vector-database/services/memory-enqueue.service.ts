@@ -1,5 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { Queue } from 'bullmq';
 
 import { VECTORIZE_QUEUE } from '../../queue/constants/queue.constants.js';
@@ -40,9 +41,8 @@ import type { VectorDatabaseConfig } from '../models/vector-database-config.mode
  */
 @Injectable()
 export class MemoryEnqueueService {
-  private readonly logger = new Logger(MemoryEnqueueService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     @InjectQueue(VECTORIZE_QUEUE) private readonly queue: Queue,
     @Inject(VECTOR_DATABASE_CONFIG)
     private readonly config: VectorDatabaseConfig,
@@ -57,11 +57,11 @@ export class MemoryEnqueueService {
     try {
       await this.queue.add(MEMORY_PROFILE_JOB, data);
     } catch (error) {
-      this.logger.warn(
-        `Memory-profile enqueue failed — update skipped for ${data.requestId}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: `Memory-profile enqueue failed — update skipped for ${data.requestId}`,
+        err: error instanceof Error ? error : new Error(String(error)),
+        requestId: data.requestId,
+      });
     }
   }
 
@@ -73,9 +73,9 @@ export class MemoryEnqueueService {
   async enqueueConsolidateJob(data: MemoryConsolidateJobData): Promise<void> {
     if (!this.config.enabled) return;
     if (!data.model) {
-      this.logger.warn(
-        'Consolidate enqueue skipped: no model (set MEMORY_CONSOLIDATE_MODEL or pass one)',
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Consolidate enqueue skipped: no model (set MEMORY_CONSOLIDATE_MODEL or pass one)',
+      });
       return;
     }
     try {
@@ -83,11 +83,11 @@ export class MemoryEnqueueService {
         jobId: `consolidate-${data.memoryPartition}-${data.dryRun ? 'dry' : 'apply'}`,
       });
     } catch (error) {
-      this.logger.warn(
-        `Consolidate enqueue failed for ${data.memoryPartition}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: `Consolidate enqueue failed for ${data.memoryPartition}`,
+        err: error instanceof Error ? error : new Error(String(error)),
+        memoryPartition: data.memoryPartition,
+      });
     }
   }
 
@@ -99,9 +99,9 @@ export class MemoryEnqueueService {
   async enqueueRelinkJob(data: MemoryRelinkJobData): Promise<void> {
     if (!this.config.enabled) return;
     if (!data.model) {
-      this.logger.warn(
-        'Relink enqueue skipped: no model (set MEMORY_CONSOLIDATE_MODEL or pass one)',
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Relink enqueue skipped: no model (set MEMORY_CONSOLIDATE_MODEL or pass one)',
+      });
       return;
     }
     try {
@@ -109,11 +109,11 @@ export class MemoryEnqueueService {
         jobId: `relink-${data.memoryPartition}-${data.dryRun ? 'dry' : 'apply'}`,
       });
     } catch (error) {
-      this.logger.warn(
-        `Relink enqueue failed for ${data.memoryPartition}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: `Relink enqueue failed for ${data.memoryPartition}`,
+        err: error instanceof Error ? error : new Error(String(error)),
+        memoryPartition: data.memoryPartition,
+      });
     }
   }
 
@@ -128,9 +128,9 @@ export class MemoryEnqueueService {
   ): Promise<void> {
     if (!this.config.enabled) return;
     if (!data.model) {
-      this.logger.warn(
-        'Taxonomy-reconcile enqueue skipped: no model (set MEMORY_CONSOLIDATE_MODEL or pass one)',
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Taxonomy-reconcile enqueue skipped: no model (set MEMORY_CONSOLIDATE_MODEL or pass one)',
+      });
       return;
     }
     try {
@@ -138,11 +138,12 @@ export class MemoryEnqueueService {
         jobId: `taxonomy-reconcile-${data.lane}-${data.scopeKey}-${data.dryRun ? 'dry' : 'apply'}`,
       });
     } catch (error) {
-      this.logger.warn(
-        `Taxonomy-reconcile enqueue failed for ${data.lane}/${data.scopeKey}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: `Taxonomy-reconcile enqueue failed for ${data.lane}/${data.scopeKey}`,
+        err: error instanceof Error ? error : new Error(String(error)),
+        lane: data.lane,
+        scopeKey: data.scopeKey,
+      });
     }
   }
 
@@ -159,11 +160,10 @@ export class MemoryEnqueueService {
         jobId: `encyclopedia-consolidate-${data.dryRun ? 'dry' : 'apply'}`,
       });
     } catch (error) {
-      this.logger.warn(
-        `Encyclopedia sweep enqueue failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Encyclopedia sweep enqueue failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -176,9 +176,9 @@ export class MemoryEnqueueService {
   ): Promise<void> {
     if (!this.config.enabled) return;
     if (!data.model) {
-      this.logger.warn(
-        'Encyclopedia classify enqueue skipped: no model (set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL or pass one)',
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Encyclopedia classify enqueue skipped: no model (set MEMORY_ENCYCLOPEDIA_CLASSIFY_MODEL or pass one)',
+      });
       return;
     }
     try {
@@ -186,11 +186,10 @@ export class MemoryEnqueueService {
         jobId: `encyclopedia-classify-${data.dryRun ? 'dry' : 'apply'}`,
       });
     } catch (error) {
-      this.logger.warn(
-        `Encyclopedia classify enqueue failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Encyclopedia classify enqueue failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -202,9 +201,9 @@ export class MemoryEnqueueService {
   async enqueueReflectJob(data: MemoryReflectJobData): Promise<void> {
     if (!this.config.enabled) return;
     if (!data.model) {
-      this.logger.warn(
-        'Reflect enqueue skipped: no model (set MEMORY_REFLECT_MODEL or pass one)',
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Reflect enqueue skipped: no model (set MEMORY_REFLECT_MODEL or pass one)',
+      });
       return;
     }
     try {
@@ -212,11 +211,12 @@ export class MemoryEnqueueService {
         jobId: `reflect-${data.lane}-${data.scopeKey}-${data.dryRun ? 'dry' : 'apply'}`,
       });
     } catch (error) {
-      this.logger.warn(
-        `Reflect enqueue failed for ${data.lane}/${data.scopeKey}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: `Reflect enqueue failed for ${data.lane}/${data.scopeKey}`,
+        err: error instanceof Error ? error : new Error(String(error)),
+        lane: data.lane,
+        scopeKey: data.scopeKey,
+      });
     }
   }
 
@@ -229,9 +229,9 @@ export class MemoryEnqueueService {
   async enqueueConvictionJob(data: MemoryConvictionJobData): Promise<void> {
     if (!this.config.enabled) return;
     if (!data.model) {
-      this.logger.warn(
-        'Conviction enqueue skipped: no model (set MEMORY_CONVICTION_MODEL or pass one)',
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Conviction enqueue skipped: no model (set MEMORY_CONVICTION_MODEL or pass one)',
+      });
       return;
     }
     try {
@@ -239,11 +239,11 @@ export class MemoryEnqueueService {
         jobId: `conviction-${data.memoryPartition}-${data.dryRun ? 'dry' : 'apply'}`,
       });
     } catch (error) {
-      this.logger.warn(
-        `Conviction enqueue failed for ${data.memoryPartition}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: `Conviction enqueue failed for ${data.memoryPartition}`,
+        err: error instanceof Error ? error : new Error(String(error)),
+        memoryPartition: data.memoryPartition,
+      });
     }
   }
 
@@ -256,9 +256,9 @@ export class MemoryEnqueueService {
   async enqueueClusterJob(data: MemoryClusterJobData): Promise<void> {
     if (!this.config.enabled) return;
     if (!data.model) {
-      this.logger.warn(
-        'Cluster enqueue skipped: no model (set MEMORY_CLUSTER_MODEL or pass one)',
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Cluster enqueue skipped: no model (set MEMORY_CLUSTER_MODEL or pass one)',
+      });
       return;
     }
     try {
@@ -266,11 +266,12 @@ export class MemoryEnqueueService {
         jobId: `cluster-${data.lane}-${data.scopeKey}-${data.dryRun ? 'dry' : 'apply'}`,
       });
     } catch (error) {
-      this.logger.warn(
-        `Cluster enqueue failed for ${data.lane}/${data.scopeKey}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: `Cluster enqueue failed for ${data.lane}/${data.scopeKey}`,
+        err: error instanceof Error ? error : new Error(String(error)),
+        lane: data.lane,
+        scopeKey: data.scopeKey,
+      });
     }
   }
 
@@ -282,9 +283,9 @@ export class MemoryEnqueueService {
   async enqueueResearchJob(data: EncyclopediaResearchJobData): Promise<void> {
     if (!this.config.enabled) return;
     if (!data.model) {
-      this.logger.warn(
-        'Research enqueue skipped: no model (set RESEARCH_MODEL or pass one)',
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Research enqueue skipped: no model (set RESEARCH_MODEL or pass one)',
+      });
       return;
     }
     try {
@@ -293,11 +294,12 @@ export class MemoryEnqueueService {
         : `research-root-${data.dryRun ? 'dry' : 'apply'}`;
       await this.queue.add(ENCYCLOPEDIA_RESEARCH_JOB, data, { jobId });
     } catch (error) {
-      this.logger.warn(
-        `Research enqueue failed: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEnqueueService.name, {
+        msg: 'Research enqueue failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        chainId: data.chainId,
+        depth: data.depth,
+      });
     }
   }
 }

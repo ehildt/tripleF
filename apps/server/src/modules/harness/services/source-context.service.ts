@@ -1,9 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type {
   EncyclopediaSearchResult,
   EncyclopediaSourceDocument,
 } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { limitText } from '@triplef/helpers/limit-text';
 
 import { MemoryEncyclopediaService } from '../../memory-client/services/memory-encyclopedia.service.js';
@@ -51,9 +52,8 @@ interface ReferenceSelectionContext {
 /** Applies source policy and builds current-turn citation and language context. */
 @Injectable()
 export class SourceContextService {
-  private readonly logger = new Logger(SourceContextService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly memoryEncyclopedia: MemoryEncyclopediaService,
     private readonly providerOverrides: ProviderOverridesService,
     private readonly sourceBudget: SourceBudgetConfigService,
@@ -85,16 +85,14 @@ export class SourceContextService {
     const reviews = extractReviews(toolResults);
     const places = extractPlaces(toolResults);
 
-    this.logger.log(
-      {
-        requestId: ctx.requestId,
-        step: 'sanitize',
-        shopOfferCount: shopOffers.length,
-        reviewCount: reviews.length,
-        placeCount: places.length,
-      },
-      'shop data extracted',
-    );
+    this.logger.info(SourceContextService.name, {
+      msg: 'Shop data extracted',
+      requestId: ctx.requestId,
+      step: 'sanitize',
+      shopOfferCount: shopOffers.length,
+      reviewCount: reviews.length,
+      placeCount: places.length,
+    });
 
     // Foreign-language results leave the primary pools unless the request
     // explicitly targets their language. Undetermined items remain primary.
@@ -132,17 +130,15 @@ export class SourceContextService {
     );
 
     if (internationalArticles.length || internationalVideos.length) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          userLang: userLanguage,
-          contentLanguages,
-          internationalArticleCount: internationalArticles.length,
-          internationalVideoCount: internationalVideos.length,
-        },
-        'language partition applied',
-      );
+      this.logger.info(SourceContextService.name, {
+        msg: 'Language partition applied',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        userLang: userLanguage,
+        contentLanguages,
+        internationalArticleCount: internationalArticles.length,
+        internationalVideoCount: internationalVideos.length,
+      });
     }
 
     return {
@@ -213,22 +209,21 @@ export class SourceContextService {
       model: ctx.model,
     });
     if (!selection) {
-      this.logger.warn(
-        { requestId: ctx.requestId, step: 'sanitize' },
-        'reference selection unavailable — falling back to full references',
-      );
+      this.logger.warn(SourceContextService.name, {
+        msg: 'Reference selection unavailable — falling back to full references',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+      });
       return { references: normalized };
     }
 
-    this.logger.log(
-      {
-        requestId: ctx.requestId,
-        step: 'sanitize',
-        consideredChunks: selection.consideredChunks,
-        selectedChunks: selection.selectedChunks,
-      },
-      'reference selection applied',
-    );
+    this.logger.info(SourceContextService.name, {
+      msg: 'Reference selection applied',
+      requestId: ctx.requestId,
+      step: 'sanitize',
+      consideredChunks: selection.consideredChunks,
+      selectedChunks: selection.selectedChunks,
+    });
     return {
       references: selection.chunks.map(mapChunkToReference),
       referencesSelection: {

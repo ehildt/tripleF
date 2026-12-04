@@ -31,12 +31,7 @@ export default {
   serverOllamaHostDescription:
     'Wird vom Server für Chat- und Harness-Modellaufrufe verwendet.',
   memoryOllamaHostDescription:
-    'Wird für Gedächtnis-Jobs und die dortige Modellerkennung verwendet; die gemeinsame Nutzung wird unter System gesteuert.',
-  shareOllamaWithMemory: 'Server-Ollama mit Gedächtnis teilen',
-  shareOllamaWithMemoryDescription:
-    'Host, API-Schlüssel und Modellvorwärmung gemeinsam verwenden. Beim Aktivieren wird die Vorwärmung in beiden Apps eingeschaltet; spätere Server-Änderungen und Rücksetzungen werden synchronisiert.',
-  memoryOllamaSharedHint:
-    'Gedächtnis verwendet Host, API-Schlüssel und Vorwärmung des Servers. Deaktiviere die gemeinsame Nutzung unter System, um sie separat zu bearbeiten.',
+    'Wird für Gedächtnis-Jobs und die dortige Modellerkennung verwendet.',
   brightData: 'Bright Data',
   serperApi: 'Serper',
   youtubeApi: 'YouTube',

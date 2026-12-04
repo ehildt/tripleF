@@ -16,6 +16,7 @@ function makeService(enabled = true, origin: 'local' | 'cloud' = 'local') {
     getModelOrigin: vi.fn().mockReturnValue(origin),
   };
   const service = new ModelWarmupService(
+    { debug: vi.fn(), warn: vi.fn() } as never,
     config as never,
     overrides as never,
     ollamaApi as never,

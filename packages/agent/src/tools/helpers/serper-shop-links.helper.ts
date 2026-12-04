@@ -1,5 +1,3 @@
-import type { ToolLogger } from '../types/tool-logger.types.js';
-
 import { applyResolvedMerchantUrl } from './apply-resolved-merchant-url.helper.js';
 import { isGoogleHostUrl } from './is-google-host-url.helper.js';
 import { resolveOfferMerchantUrl } from './resolve-offer-merchant-url.helper.js';
@@ -21,7 +19,7 @@ const MAX_LINK_RESOLUTIONS = 12;
  */
 export async function resolveSerperShopOfferLinks<T extends ResolvableOffer>(
   offers: T[],
-  deps: { apiKey: string; lang?: string; logger: ToolLogger },
+  deps: { apiKey: string; lang?: string },
 ): Promise<T[]> {
   const googleLinked = offers.filter((offer) => offer.link && isGoogleHostUrl(offer.link));
   if (googleLinked.length === 0) return offers;
@@ -34,8 +32,6 @@ export async function resolveSerperShopOfferLinks<T extends ResolvableOffer>(
     if (merchantUrl) merchantUrlByLink.set(offer.link, merchantUrl);
   }
   if (merchantUrlByLink.size === 0) return offers;
-
-  deps.logger.log(`Resolved ${merchantUrlByLink.size}/${googleLinked.length} Google shop link(s) to merchant URLs`);
 
   return offers.map((offer) => applyResolvedMerchantUrl(offer, merchantUrlByLink));
 }

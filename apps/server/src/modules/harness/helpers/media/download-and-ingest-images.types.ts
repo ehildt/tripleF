@@ -1,3 +1,5 @@
+import type { CoreLoggerService } from '@triplef/core-logger';
+
 import type { SharpOptions } from '../../../sharp/dtos/sharp-options.dto.js';
 import type { FastifyMultipartMeta } from '../../dtos/harness-job.dto.js';
 
@@ -30,6 +32,10 @@ export interface IngestedImage {
 }
 
 export interface DownloadAndIngestOptions {
+  /** Structured application logger used for per-image failure reporting. */
+  logger: CoreLoggerService;
+  /** Concrete application owner attached to each failure log. */
+  logContext: string;
   sessionId?: string;
   conversationId?: string;
   requestId: string;

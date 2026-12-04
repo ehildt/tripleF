@@ -18,7 +18,6 @@ const buildDeps = (
   } = {},
 ): ToolDependencies =>
   ({
-    logger: { log: vi.fn(), warn: vi.fn(), debug: vi.fn(), error: vi.fn() },
     defaultLang: overrides.defaultLang,
     getLiveConfig: () => ({
       serper: {
@@ -79,16 +78,6 @@ describe('createSerperWebSearch', () => {
 
     const body = JSON.parse(fetchMock.mock.calls[0][1]!.body as string);
     expect(body.num).toBe(SEARCH_API_RESULTS_CAP);
-    expect(deps.logger.warn).toHaveBeenCalledWith(expect.stringContaining('clamped from 10 to 3'));
-  });
-
-  it('does not warn when the configured count is already within the cap', async () => {
-    const deps = buildDeps({ results: 2 });
-    mockFetch({ body: { organic: [] } });
-
-    await execute(deps, { query: 'cats' });
-
-    expect(deps.logger.warn).not.toHaveBeenCalledWith(expect.stringContaining('clamped'));
   });
 
   it('applies the caller locale and recency to the request body', async () => {
@@ -119,7 +108,6 @@ describe('createSerperWebSearch', () => {
     const result = await execute(deps, { query: 'cats' });
 
     expect(result).toEqual({ results: [] });
-    expect(deps.logger.warn).toHaveBeenCalledWith('Serper.dev returned 503 for "cats"');
   });
 
   it('returns no results when the organic list is empty', async () => {
@@ -129,7 +117,6 @@ describe('createSerperWebSearch', () => {
     const result = await execute(deps, { query: 'cats' });
 
     expect(result).toEqual({ results: [] });
-    expect(deps.logger.warn).toHaveBeenCalledWith('Serper.dev returned 0 results for "cats"');
   });
 
   it('returns no results when the response omits the organic list', async () => {
@@ -155,10 +142,9 @@ describe('createSerperWebSearch', () => {
       { title: 'Cats', snippet: 'about cats', url: 'https://example.com/cats', source: 'serper' },
       { title: 'Dogs', snippet: '', url: 'https://example.com/dogs', source: 'serper' },
     ]);
-    expect(deps.logger.log).toHaveBeenCalledWith('Serper.dev returned 2 results for "pets"');
   });
 
-  it('drops unresolved google.com/goto wrappers and reports the count', async () => {
+  it('drops unresolved google.com/goto wrappers', async () => {
     const deps = buildDeps();
     const wrapper = 'https://www.google.com/goto?url=CAESabc';
     mockFetch({
@@ -174,15 +160,5 @@ describe('createSerperWebSearch', () => {
 
     expect(result.results.map((r: { url: string }) => r.url)).toEqual(['https://example.com/real']);
     expect(result.results.some((r: { url: string }) => isGoogleGotoLink(r.url))).toBe(false);
-    expect(deps.logger.warn).toHaveBeenCalledWith('Serper.dev dropped 1 unresolved google.com/goto link(s) for "pets"');
-  });
-
-  it('logs the search it is about to run', async () => {
-    const deps = buildDeps();
-    mockFetch({ body: { organic: [] } });
-
-    await execute(deps, { query: 'cats' });
-
-    expect(deps.logger.log).toHaveBeenCalledWith('Serper.dev search for "cats"');
   });
 });

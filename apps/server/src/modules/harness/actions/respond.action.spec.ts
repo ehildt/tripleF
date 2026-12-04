@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { type IntentResult } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
@@ -34,6 +35,10 @@ describe('RespondActionService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },
+        },
         RespondActionService,
         ResponseValidatorService,
         {

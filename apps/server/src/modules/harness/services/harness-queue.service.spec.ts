@@ -1,6 +1,7 @@
 import { MultipartFile } from '@fastify/multipart';
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { vi } from 'vitest';
 
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
@@ -21,6 +22,10 @@ describe('HarnessQueueService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+        },
         HarnessQueueService,
         {
           provide: getQueueToken(HARNESS_QUEUE),

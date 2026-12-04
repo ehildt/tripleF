@@ -34,6 +34,7 @@ function makeService() {
     embedDimension: vi.fn().mockResolvedValue(768),
   };
   const service = new QdrantClientService(
+    { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
     config as never,
     embeddingService as never,
   );

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { EodhdClient } from '../../stock-data/providers/eodhd/eodhd-client.js';
 import { EODHD_ENDPOINT_KEYS } from '../constants/provider-overrides.constants.js';
@@ -15,15 +16,20 @@ import type { EodhdCapabilities } from './eodhd-discovery.service.types.js';
  */
 @Injectable()
 export class EodhdDiscoveryService extends CapabilityDiscoveryService<EodhdCapabilities> {
+  constructor(logger: CoreLoggerService) {
+    super(logger);
+  }
+
   protected async fetchCapabilities(key: string): Promise<EodhdCapabilities> {
     const info = await new EodhdClient(key).getUserInfo();
     const capabilities = toEodhdCapabilities(info);
-    this.logger.log(
-      `EODHD capabilities discovered (${capabilities.plan ?? 'unknown plan'}): ` +
-        EODHD_ENDPOINT_KEYS.map(
-          (k) => `${k}:${capabilities.endpoints[k] ? 'on' : 'off'}`,
-        ).join(' '),
-    );
+    this.logger.info(this.constructor.name, {
+      msg: 'EODHD capabilities discovered',
+      plan: capabilities.plan ?? 'unknown plan',
+      endpoints: EODHD_ENDPOINT_KEYS.map(
+        (key) => `${key}:${capabilities.endpoints[key] ? 'on' : 'off'}`,
+      ),
+    });
     return capabilities;
   }
 }

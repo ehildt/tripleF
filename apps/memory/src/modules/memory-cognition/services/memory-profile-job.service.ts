@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   buildMemoryProfilePrompt,
   MEMORY_PROFILE_INSTRUCTIONS,
@@ -9,6 +9,7 @@ import {
   mergeCognitionProfiles,
 } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { MemorySearchService } from '../../memory-partition/services/memory-search.service.js';
 import { mapPointToPriorFact } from '../../memory-partition/services/vectorize/jobs/helpers/map-point-to-prior-fact.helper.js';
@@ -53,8 +54,6 @@ interface StoreMergedProfileResult {
  */
 @Injectable()
 export class MemoryProfileJobService {
-  private readonly logger = new Logger(MemoryProfileJobService.name);
-
   /** Bounded insight read for the job's context — the prompt builder truncates further. */
   private static readonly PROFILE_INSIGHT_CONTEXT_LIMIT = 30;
 
@@ -62,6 +61,7 @@ export class MemoryProfileJobService {
   private static readonly FACT_PROBE_LIMIT = 5;
 
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly ollamaConfigService: OllamaConfigService,
     private readonly memoryCognition: MemoryCognitionService,
@@ -153,9 +153,11 @@ export class MemoryProfileJobService {
       // Log with a raw preview for diagnosability, then skip the turn:
       // cognition learning is best-effort by design. Genuine infrastructure
       // failures (embed/store/Postgres/Qdrant) still throw → retry → DLQ.
-      this.logger.warn(
-        `memory-profile ${data.requestId}: verdict unparseable — turn skipped. Raw preview: ${(text ?? '').slice(0, 200)}`,
-      );
+      this.logger.warn(MemoryProfileJobService.name, {
+        msg: 'Memory-profile verdict unparseable — turn skipped',
+        requestId: data.requestId,
+        rawPreview: (text ?? '').slice(0, 200),
+      });
       return;
     }
 
@@ -179,20 +181,20 @@ export class MemoryProfileJobService {
       : 0;
 
     if (!storedProfile && storedInsights === 0 && storedEpisode === 0) {
-      this.logger.debug(
-        `memory-profile ${data.requestId}: nothing durable learned`,
-      );
+      this.logger.debug(MemoryProfileJobService.name, {
+        msg: 'Memory-profile job learned nothing durable',
+        requestId: data.requestId,
+      });
       return;
     }
-    this.logger.log(
-      `memory-profile ${data.requestId}: profile ${
-        storedProfile
-          ? removals.length > 0
-            ? `merged (removed: ${removals.join(', ')})`
-            : 'merged'
-          : 'unchanged'
-      }, ${storedInsights} insight(s), ${storedEpisode} episode(s) stored`,
-    );
+    this.logger.info(MemoryProfileJobService.name, {
+      msg: 'Memory-profile job stored',
+      requestId: data.requestId,
+      profileStored: storedProfile,
+      removals,
+      insights: storedInsights,
+      episodes: storedEpisode,
+    });
 
     await this.autoTriggerReflect(data.memoryCognition, data.model);
   }
@@ -240,9 +242,10 @@ export class MemoryProfileJobService {
     // single atomic row upsert.
     const fresh = await this.memoryCognition.getProfile(scope.memoryCognition);
     if (isAllFieldsNullWipe(fresh, patch)) {
-      this.logger.warn(
-        `memory-profile ${requestId}: patch nulls every stored field — suspicious full wipe, keeping the stored document`,
-      );
+      this.logger.warn(MemoryProfileJobService.name, {
+        msg: 'Memory-profile patch nulls every stored field — suspicious full wipe, keeping the stored document',
+        requestId,
+      });
       return { stored: false, removals: [] };
     }
     const merged = mergeCognitionProfiles(fresh, patch);
@@ -251,9 +254,11 @@ export class MemoryProfileJobService {
     }
     const serialized = JSON.stringify(merged.profile);
     if (serialized.length > limit) {
-      this.logger.warn(
-        `memory-profile ${requestId}: merged profile exceeds the ${limit}-char cap — keeping the old document`,
-      );
+      this.logger.warn(MemoryProfileJobService.name, {
+        msg: 'Merged memory profile exceeds the character cap — keeping the old document',
+        requestId,
+        limit,
+      });
       return { stored: false, removals: merged.removals };
     }
     await this.memoryCognition.storeProfile(scope, merged.profile, limit);

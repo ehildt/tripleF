@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { GenerateWithToolsResult } from '@triplef/ai-sdk';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { ToolChoiceViolationError } from 'ai';
 
 import { OllamaConfigService } from '../../ollama/configs/ollama-config.service.js';
@@ -11,9 +12,8 @@ import type { ToolModelCallParams } from './tool-model.service.types.js';
 /** Executes bounded tool-model calls with the harness's provider semantics. */
 @Injectable()
 export class ToolModelService {
-  private readonly logger = new Logger(ToolModelService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly ollamaConfigService: OllamaConfigService,
   ) {}
@@ -39,15 +39,13 @@ export class ToolModelService {
       });
     } catch (error) {
       if (ToolChoiceViolationError.isInstance(error)) {
-        this.logger.warn(
-          {
-            requestId: ctx.requestId,
-            step: params.logStep,
-            model: ctx.model,
-            err: error,
-          },
-          'model declined a required tool call — continuing without tool results',
-        );
+        this.logger.warn(ToolModelService.name, {
+          msg: 'Model declined a required tool call — continuing without tool results',
+          requestId: ctx.requestId,
+          step: params.logStep,
+          model: ctx.model,
+          err: error,
+        });
         return { text: '', toolResults: [], usage: undefined };
       }
       throw error;

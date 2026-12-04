@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { ToolChoiceViolationError } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -39,6 +40,10 @@ describe('ToolModelService', () => {
   async function createService() {
     const module = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { info: vi.fn(), warn: vi.fn() },
+        },
         ToolModelService,
         {
           provide: AiSdkService,

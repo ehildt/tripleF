@@ -1,10 +1,11 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { buildEnrichPrompt } from '@triplef/agent/prompts';
 import {
   type ConsolidationVerdict,
   MemoryEnrichmentSchema,
 } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
 import type { TaxonomyLabelEntry } from '../../../../memory-taxonomy/helpers/taxonomy-label-entries.helper.js';
@@ -99,9 +100,8 @@ interface RelinkCounts {
  */
 @Injectable()
 export class MemoryRelinkJobService {
-  private readonly logger = new Logger(MemoryRelinkJobService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly adjudicator: ConsolidationAdjudicatorService,
     private readonly aiSdkService: AiSdkService,
     private readonly ollamaConfigService: OllamaConfigService,
@@ -150,9 +150,12 @@ export class MemoryRelinkJobService {
       await this.stampTouched(data.memoryPartition, touched);
     }
 
-    this.logger.log(
-      `memory-relink ${data.memoryPartition}: collapsed ${counts.collapsed}, deduped ${counts.deduped} (${counts.passes} passes), topical edges ${counts.topicalEdges}, enriched ${counts.enriched}${data.dryRun ? ' (dryRun)' : ''}`,
-    );
+    this.logger.info(MemoryRelinkJobService.name, {
+      msg: 'Memory relink completed',
+      memoryPartition: data.memoryPartition,
+      dryRun: data.dryRun ?? false,
+      ...counts,
+    });
   }
 
   /**
@@ -183,9 +186,12 @@ export class MemoryRelinkJobService {
       for (const variant of variants) {
         if (variant === canonical) continue;
         if (data.dryRun) {
-          this.logger.log(
-            `memory-relink ${data.memoryPartition} [dryRun]: collapse "${variant}" → "${canonical}"`,
-          );
+          this.logger.info(MemoryRelinkJobService.name, {
+            msg: 'Memory relink dry-run category collapse',
+            memoryPartition: data.memoryPartition,
+            variant,
+            canonical,
+          });
           continue;
         }
         await this.memoryRepository.collapseCategory(
@@ -229,11 +235,13 @@ export class MemoryRelinkJobService {
         source: 'normalize',
       });
     } catch (error) {
-      this.logger.warn(
-        `memory-relink ${memoryPartition}: alias for "${variant}" → "${canonical}" skipped — ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryRelinkJobService.name, {
+        msg: 'Memory relink alias skipped',
+        memoryPartition,
+        variant,
+        canonical,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -320,16 +328,23 @@ export class MemoryRelinkJobService {
       candidates.map(mapCandidateToAdjudication),
     );
     if (!verdict) {
-      this.logger.warn(
-        `memory-relink ${data.memoryPartition}: verdict unparseable for "${point.text.slice(0, 80)}" — point left as-is`,
-      );
+      this.logger.warn(MemoryRelinkJobService.name, {
+        msg: 'Relink verdict unparseable — point left as-is',
+        memoryPartition: data.memoryPartition,
+        pointId: point.id,
+        textPreview: point.text.slice(0, 80),
+      });
       return 0;
     }
 
     if (data.dryRun) {
-      this.logger.log(
-        `memory-relink ${data.memoryPartition} [dryRun]: ${verdict.verdict} for "${point.text.slice(0, 80)}"`,
-      );
+      this.logger.info(MemoryRelinkJobService.name, {
+        msg: 'Memory relink dry-run verdict',
+        memoryPartition: data.memoryPartition,
+        pointId: point.id,
+        verdict: verdict.verdict,
+        textPreview: point.text.slice(0, 80),
+      });
       return 0;
     }
     const applied = await this.applyVerdict(
@@ -365,9 +380,11 @@ export class MemoryRelinkJobService {
 
     const mergedText = verdict.mergedText?.trim();
     if (!mergedText) {
-      this.logger.warn(
-        `memory-relink ${data.memoryPartition}: merge verdict without mergedText — point left as-is`,
-      );
+      this.logger.warn(MemoryRelinkJobService.name, {
+        msg: 'Relink merge verdict without mergedText — point left as-is',
+        memoryPartition: data.memoryPartition,
+        pointId: point.id,
+      });
       return 0;
     }
     const role =
@@ -379,9 +396,11 @@ export class MemoryRelinkJobService {
       'document',
     );
     if (!vector) {
-      this.logger.warn(
-        `memory-relink ${data.memoryPartition}: embed returned no vector — point left as-is`,
-      );
+      this.logger.warn(MemoryRelinkJobService.name, {
+        msg: 'Relink merge embed returned no vector — point left as-is',
+        memoryPartition: data.memoryPartition,
+        pointId: point.id,
+      });
       return 0;
     }
     const id = deterministicPointId(
@@ -402,16 +421,14 @@ export class MemoryRelinkJobService {
       point.id,
       ...candidates.map((c) => c.id),
     ]);
-    this.logger.log(
-      {
-        memoryPartition: data.memoryPartition,
-        category,
-        pointId: id,
-        mergedText,
-        removedPointIds: [point.id, ...candidates.map((c) => c.id)],
-      },
-      'memory-relink merged records',
-    );
+    this.logger.info(MemoryRelinkJobService.name, {
+      msg: 'Memory relink merged records',
+      memoryPartition: data.memoryPartition,
+      category,
+      pointId: id,
+      mergedText,
+      removedPointIds: [point.id, ...candidates.map((c) => c.id)],
+    });
     return 1;
   }
 
@@ -440,9 +457,11 @@ export class MemoryRelinkJobService {
     }
 
     if (data.dryRun) {
-      this.logger.log(
-        `memory-relink ${data.memoryPartition} [dryRun]: ${edges.length} topical edges would be written`,
-      );
+      this.logger.info(MemoryRelinkJobService.name, {
+        msg: 'Memory relink dry-run topical edges',
+        memoryPartition: data.memoryPartition,
+        topicalEdges: edges.length,
+      });
       return 0;
     }
     await this.links.deleteByKind(
@@ -530,9 +549,13 @@ export class MemoryRelinkJobService {
         );
         if (!tags) continue;
         if (data.dryRun) {
-          this.logger.log(
-            `memory-relink ${data.memoryPartition} [dryRun]: tags for "${point.text.slice(0, 80)}" → ${tags.join(', ')}`,
-          );
+          this.logger.info(MemoryRelinkJobService.name, {
+            msg: 'Memory relink dry-run tag enrichment',
+            memoryPartition: data.memoryPartition,
+            pointId: point.id,
+            textPreview: point.text.slice(0, 80),
+            tags,
+          });
           continue;
         }
         await this.memoryRepository.setPayloadForPoints([point.id], { tags });
@@ -604,11 +627,11 @@ export class MemoryRelinkJobService {
         new Date(),
       );
     } catch (error) {
-      this.logger.warn(
-        `memory-relink ${memoryPartition}: maintenance stamps skipped — ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryRelinkJobService.name, {
+        msg: 'Relink maintenance stamps skipped',
+        memoryPartition,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 

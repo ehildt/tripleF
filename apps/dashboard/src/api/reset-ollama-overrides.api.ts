@@ -2,7 +2,7 @@ import type { ServerOllamaConnectionConfig } from '@/types/ollama-connection-con
 
 import { getApiUrl } from './api-url';
 
-/** Reset the server connection, synchronizing memory when sharing is active. */
+/** Reset only the server connection to its environment baseline. */
 export async function resetOllamaOverrides(): Promise<ServerOllamaConnectionConfig> {
   const response = await fetch(getApiUrl('/api/v1/ollama-overrides'), {
     method: 'DELETE',

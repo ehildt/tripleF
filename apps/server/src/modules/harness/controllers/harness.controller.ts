@@ -7,12 +7,12 @@ import {
   Headers,
   HttpCode,
   HttpStatus,
-  Logger,
   Post,
   Query,
   Res,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { OllamaApiService } from '@triplef/ollama-api';
 import type { FastifyReply } from 'fastify';
 
@@ -61,9 +61,8 @@ interface ConvertedDocumentsResponse {
 @ApiTags('Harness')
 @Controller('harness')
 export class HarnessController {
-  private readonly logger = new Logger(HarnessController.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly harnessQueueService: HarnessQueueService,
     private readonly documentConversionService: DocumentConversionService,
     private readonly ollamaApiService: OllamaApiService,
@@ -119,31 +118,29 @@ export class HarnessController {
     );
     const results = [...attachmentResults, ...originalResults];
 
-    this.logger.log(
-      {
-        requestId,
-        step: 'receive',
-        sessionId: query.sessionId,
-        memoryPartition: query.memoryPartition ?? query.sessionId,
-        memoryCognition: query.memoryCognition,
-        conversationId: query.conversationId,
-        roomId,
-        hasNewImages: query.hasNewImages,
-        newImageCount: results.length,
-        promptMessages: Array.isArray(prompt)
-          ? prompt.map(mapPromptPreview)
-          : prompt
-            ? [
-                {
-                  role: (prompt as Prompt).role,
-                  content: (prompt as Prompt).content?.slice(0, 200),
-                },
-              ]
-            : undefined,
-        sessionMetadataImages: sessionMetadata?.images?.map(mapSessionImage),
-      },
-      'request received',
-    );
+    this.logger.info(HarnessController.name, {
+      msg: 'Harness request received',
+      requestId,
+      step: 'receive',
+      sessionId: query.sessionId,
+      memoryPartition: query.memoryPartition ?? query.sessionId,
+      memoryCognition: query.memoryCognition,
+      conversationId: query.conversationId,
+      roomId,
+      hasNewImages: query.hasNewImages,
+      newImageCount: results.length,
+      promptMessages: Array.isArray(prompt)
+        ? prompt.map(mapPromptPreview)
+        : prompt
+          ? [
+              {
+                role: (prompt as Prompt).role,
+                content: (prompt as Prompt).content?.slice(0, 200),
+              },
+            ]
+          : undefined,
+      sessionMetadataImages: sessionMetadata?.images?.map(mapSessionImage),
+    });
 
     // Await the object-storage upload before answering: the client promotes pending
     // previews to storage URLs as soon as the 202 lands, so the bytes must be

@@ -19,6 +19,7 @@ function makeService() {
     getConsolidateModel: vi.fn().mockReturnValue(undefined),
   };
   const service = new VectorizeService(
+    { info: vi.fn(), warn: vi.fn() } as never,
     { embed } as never,
     { upsertBatch } as never,
     ledger as never,
@@ -104,6 +105,7 @@ describe('VectorizeService.storeRecord', () => {
   it('throws when the feature is disabled', async () => {
     const { embed, upsertBatch } = makeService();
     const disabled = new VectorizeService(
+      { info: vi.fn(), warn: vi.fn() } as never,
       { embed } as never,
       { upsertBatch } as never,
       { insertMany: vi.fn(), countPending: vi.fn() } as never,
@@ -172,6 +174,7 @@ describe('VectorizeService.storeRecord', () => {
     ]);
     const applyIconHint = vi.fn();
     const service = new VectorizeService(
+      { info: vi.fn(), warn: vi.fn() } as never,
       { embed } as never,
       { upsertBatch } as never,
       {
@@ -224,6 +227,7 @@ describe('VectorizeService.storeRecord', () => {
     const enqueueConsolidateJob = vi.fn().mockResolvedValue(undefined);
     const getConsolidateModel = vi.fn().mockReturnValue('llama3');
     const service = new VectorizeService(
+      { info: vi.fn(), warn: vi.fn() } as never,
       { embed } as never,
       { upsertBatch } as never,
       { insertMany, countPending } as never,
@@ -258,6 +262,7 @@ describe('VectorizeService.storeRecord', () => {
       countPending: vi.fn(),
     };
     const service2 = new VectorizeService(
+      { info: vi.fn(), warn: vi.fn() } as never,
       { embed: vi.fn().mockResolvedValue([[0, 1, 2]]) } as never,
       { upsertBatch } as never,
       ledger as never,
@@ -292,6 +297,7 @@ describe('VectorizeService.deleteRecords', () => {
     ]);
     const deleteByIds = vi.fn().mockResolvedValue(undefined);
     const service = new VectorizeService(
+      { info: vi.fn(), warn: vi.fn() } as never,
       { embed: vi.fn() } as never,
       { listMemory, deleteByIds } as never,
       { insertMany: vi.fn(), countPending: vi.fn() } as never,
@@ -318,6 +324,7 @@ describe('VectorizeService.deleteRecords', () => {
     const listMemory = vi.fn().mockResolvedValue([]);
     const deleteByIds = vi.fn();
     const service = new VectorizeService(
+      { info: vi.fn(), warn: vi.fn() } as never,
       { embed: vi.fn() } as never,
       { listMemory, deleteByIds } as never,
       { insertMany: vi.fn(), countPending: vi.fn() } as never,
@@ -343,6 +350,7 @@ describe('VectorizeService.deleteRecords', () => {
     }));
     const listMemory = vi.fn().mockResolvedValue(matches);
     const service = new VectorizeService(
+      { info: vi.fn(), warn: vi.fn() } as never,
       { embed: vi.fn() } as never,
       { listMemory, deleteByIds: vi.fn() } as never,
       { insertMany: vi.fn(), countPending: vi.fn() } as never,
@@ -359,6 +367,7 @@ describe('VectorizeService.deleteRecords', () => {
 
   it('throws when the feature is disabled', async () => {
     const service = new VectorizeService(
+      { info: vi.fn(), warn: vi.fn() } as never,
       { embed: vi.fn() } as never,
       { listMemory: vi.fn(), deleteByIds: vi.fn() } as never,
       { insertMany: vi.fn(), countPending: vi.fn() } as never,

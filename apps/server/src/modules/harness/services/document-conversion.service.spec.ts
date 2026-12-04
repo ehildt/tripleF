@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import type { PdfPage } from '@triplef/pdf';
 import { PdfService } from '@triplef/pdf';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -64,6 +65,10 @@ describe('DocumentConversionService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },
+        },
         DocumentConversionService,
         { provide: ObjectStorageService, useValue: objectStorage },
         { provide: PdfService, useValue: pdfService },

@@ -1,5 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { Queue } from 'bullmq';
 
 import {
@@ -19,10 +20,10 @@ import { DeadLetterRepository } from './repository.service.js';
  */
 @Injectable()
 export class JobReinstatementService {
-  private readonly logger = new Logger(JobReinstatementService.name);
   private readonly queues: Map<string, Queue>;
 
   constructor(
+    private readonly logger: CoreLoggerService,
     @InjectQueue(HARNESS_QUEUE)
     private readonly harnessQueue: Queue,
     @InjectQueue(VECTORIZE_QUEUE)
@@ -62,9 +63,11 @@ export class JobReinstatementService {
     for (const record of records) {
       const queue = this.queues.get(record.queueName);
       if (!queue) {
-        this.logger.warn(
-          `No queue registered for "${record.queueName}" — skipping ${record.id}`,
-        );
+        this.logger.warn(JobReinstatementService.name, {
+          msg: 'No queue registered for DLQ record; skipping',
+          queueName: record.queueName,
+          recordId: record.id,
+        });
         continue;
       }
       try {
@@ -75,7 +78,11 @@ export class JobReinstatementService {
         });
         restored.push(record.id);
       } catch (err) {
-        this.logger.error(`Failed to reinstate DLQ record ${record.id}:`, err);
+        this.logger.error(JobReinstatementService.name, {
+          msg: 'Failed to reinstate DLQ record',
+          err: err instanceof Error ? err : new Error(String(err)),
+          recordId: record.id,
+        });
       }
     }
 

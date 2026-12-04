@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { Job } from 'bullmq';
 
 import { Prisma } from '../../../generated/prisma/client.js';
@@ -16,9 +17,8 @@ import { DeadLetterRepository } from './repository.service.js';
  */
 @Injectable()
 export class LifecycleService {
-  private readonly logger = new Logger(LifecycleService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly dlqRepository: DeadLetterRepository,
     private readonly queueConfigService: QueueConfigService,
   ) {}
@@ -116,7 +116,12 @@ export class LifecycleService {
     try {
       await job.remove();
     } catch (err) {
-      this.logger.error('Failed to remove dead job from BullMQ:', err);
+      this.logger.error(LifecycleService.name, {
+        msg: 'Failed to remove dead job from BullMQ',
+        err: err instanceof Error ? err : new Error(String(err)),
+        queueName: job.queueName,
+        jobId: job.id,
+      });
     }
   }
 }

@@ -25,15 +25,9 @@ export function createBrightDataPlacesSearch(deps: ToolDependencies): Tool {
           error: 'Bright Data places search is not enabled',
         };
 
-      deps.logger.log(`Bright Data places search for "${query}"`);
       const body: Record<string, unknown> = {};
       applyLocaleParams(body, lang ?? deps.defaultLang);
       const num = Math.min(reqCount ?? cfg.places.results, SEARCH_API_RESULTS_CAP);
-      if (num < (reqCount ?? cfg.places.results)) {
-        deps.logger.warn(
-          `Bright Data places results clamped to ${SEARCH_API_RESULTS_CAP} (top-3 rank cutoff) for "${query}"`,
-        );
-      }
       const url = buildGoogleUrl(query, {
         tbm: 'lcl',
         hl: body.hl,
@@ -45,14 +39,10 @@ export function createBrightDataPlacesSearch(deps: ToolDependencies): Tool {
           timeoutMs: BRIGHT_DATA_TIMEOUT_MS,
         })) as BrightDataPlacesSearchResponse;
         const places = data.local_results ?? data.places ?? [];
-        if (!places.length) {
-          deps.logger.warn(`Bright Data places returned 0 results for "${query}"`);
-          return { results: [] };
-        }
+        if (!places.length) return { results: [] };
         const results = places.map(mapBrightDataPlaceResult);
         return { results };
-      } catch (err) {
-        deps.logger.warn(`Bright Data places search failed for "${query}": ${String(err)}`);
+      } catch {
         return { results: [] };
       }
     },

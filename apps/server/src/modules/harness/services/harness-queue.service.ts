@@ -1,6 +1,7 @@
 import { MultipartFile } from '@fastify/multipart';
 import { InjectQueue } from '@nestjs/bullmq';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { Job, Queue } from 'bullmq';
 
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
@@ -12,9 +13,8 @@ import { HarnessCancellationService } from './harness-cancellation.service.js';
 
 @Injectable()
 export class HarnessQueueService {
-  private readonly logger = new Logger(HarnessQueueService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     @InjectQueue(HARNESS_QUEUE)
     private readonly queue: Queue,
     private readonly objectStorage: ObjectStorageService,
@@ -47,14 +47,12 @@ export class HarnessQueueService {
         req.meta.filter(Boolean),
       );
     } catch (err) {
-      this.logger.error(
-        {
-          requestId,
-          step: 'queue',
-          err: err instanceof Error ? err : new Error(String(err)),
-        },
-        `Failed to upload buffers to object storage for job ${requestId}`,
-      );
+      this.logger.error(HarnessQueueService.name, {
+        msg: 'Failed to upload buffers to object storage',
+        requestId,
+        step: 'queue',
+        err: err instanceof Error ? err : new Error(String(err)),
+      });
       return undefined;
     }
 
@@ -68,28 +66,24 @@ export class HarnessQueueService {
     try {
       job = await this.queue.add(requestId, payload);
     } catch (err) {
-      this.logger.error(
-        {
-          requestId,
-          step: 'queue',
-          err: err instanceof Error ? err : new Error(String(err)),
-        },
-        `Failed to add job ${requestId} to queue`,
-      );
+      this.logger.error(HarnessQueueService.name, {
+        msg: 'Failed to add job to queue',
+        requestId,
+        step: 'queue',
+        err: err instanceof Error ? err : new Error(String(err)),
+      });
       try {
         await this.objectStorage.deleteBuffers(requestId);
       } catch (cleanupErr) {
-        this.logger.error(
-          {
-            requestId,
-            step: 'queue',
-            err:
-              cleanupErr instanceof Error
-                ? cleanupErr
-                : new Error(String(cleanupErr)),
-          },
-          `Failed to clean up object-storage buffers for ${requestId}`,
-        );
+        this.logger.error(HarnessQueueService.name, {
+          msg: 'Failed to clean up object-storage buffers',
+          requestId,
+          step: 'queue',
+          err:
+            cleanupErr instanceof Error
+              ? cleanupErr
+              : new Error(String(cleanupErr)),
+        });
       }
       return undefined;
     }
@@ -109,14 +103,12 @@ export class HarnessQueueService {
         return true;
       }
     } catch (err) {
-      this.logger.error(
-        {
-          requestId,
-          step: 'queue',
-          err: err instanceof Error ? err : new Error(String(err)),
-        },
-        `Failed to cancel job ${requestId}`,
-      );
+      this.logger.error(HarnessQueueService.name, {
+        msg: 'Failed to cancel job',
+        requestId,
+        step: 'queue',
+        err: err instanceof Error ? err : new Error(String(err)),
+      });
     }
 
     return aborted;

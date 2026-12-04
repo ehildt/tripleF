@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import sharp, { Sharp } from 'sharp';
 
 import type { FastifyMultipartMeta } from '../../harness/dtos/harness-job.dto.js';
@@ -9,7 +10,7 @@ import type { Variant, VariantPipeline } from '../types/image-variant.types.js';
 
 @Injectable()
 export class ImageVariantProcessor {
-  private readonly logger = new Logger(ImageVariantProcessor.name);
+  constructor(private readonly logger: CoreLoggerService) {}
 
   /**
    * Execute a variant pipeline and package the result with metadata.
@@ -62,7 +63,11 @@ export class ImageVariantProcessor {
         description: 'original',
       };
     } catch (error) {
-      this.logger.error(`Failed to process original image:`, error);
+      this.logger.error(ImageVariantProcessor.name, {
+        msg: 'Failed to process original image',
+        err: error instanceof Error ? error : new Error(String(error)),
+        imageName: meta.name,
+      });
 
       return {
         buffer,

@@ -144,7 +144,12 @@ export class HarnessProcessor extends WorkerHost implements OnModuleInit {
     try {
       await this.bullMQLogger.log(job, status);
     } catch (err) {
-      this.logger.error(`bullMQLogger.log failed in on${status}:`, err);
+      this.logger.error(HarnessProcessor.name, {
+        msg: 'BullMQ lifecycle logging failed',
+        err: err instanceof Error ? err : new Error(String(err)),
+        event: status,
+        jobId: job.id,
+      });
     }
   }
 
@@ -155,7 +160,11 @@ export class HarnessProcessor extends WorkerHost implements OnModuleInit {
         await this.bullMQLogger.log(job, 'canceled');
       else await this.bullMQLogger.error(job, 'failed');
     } catch (err) {
-      this.logger.error('bullMQLogger failed in onFailed:', err);
+      this.logger.error(HarnessProcessor.name, {
+        msg: 'BullMQ failure logging failed',
+        err: err instanceof Error ? err : new Error(String(err)),
+        jobId: job.id,
+      });
     }
   }
 

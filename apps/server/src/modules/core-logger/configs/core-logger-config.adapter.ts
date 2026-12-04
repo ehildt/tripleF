@@ -27,8 +27,8 @@ export function CoreLoggerConfigAdapter(env = process.env): LoggerOptions {
   const prettyEnabled = getBooleanEnv(env.LOGGER_PRETTY, !isProduction)!;
 
   return {
-    level: env.LOGGER_LEVEL || 'info',
-    base: undefined,
+    level: env.LOG_LEVEL ?? env.LOGGER_LEVEL ?? 'info',
+    base: { service: 'server' },
     redact: { paths: REDACT_PATHS, censor: REDACT_CENSOR },
     hooks: {
       logMethod(args, method) {

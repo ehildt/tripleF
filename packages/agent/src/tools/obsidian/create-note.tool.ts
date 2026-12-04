@@ -14,7 +14,6 @@ export function createObsidianCreateNoteTool(deps: ToolDependencies): Tool {
     inputSchema: obsidianCreateNoteSchema,
     execute: async (input: ObsidianCreateNoteInput, options) => {
       try {
-        deps.logger.log(`Obsidian create ${input.title}`);
         const { conversationRoot, ...note } = input;
         const result = await createObsidianClient(deps).create(note, options.abortSignal);
         const conversationFolder = resolveObsidianRootConversationFolder(result.path, conversationRoot);

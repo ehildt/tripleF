@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { getNumberEnv } from '@triplef/helpers/get-number-env';
 
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
@@ -28,6 +29,7 @@ const IMAGE_DOWNLOAD_TIMEOUT_MS = getNumberEnv(
 @Injectable()
 export class CloudImageIngestionService {
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly objectStorage: ObjectStorageService,
     private readonly sharpService: SharpService,
   ) {}
@@ -59,6 +61,8 @@ export class CloudImageIngestionService {
         ),
       buildObjectStorageUrl,
       {
+        logger: this.logger,
+        logContext: CloudImageIngestionService.name,
         sessionId,
         conversationId,
         requestId,

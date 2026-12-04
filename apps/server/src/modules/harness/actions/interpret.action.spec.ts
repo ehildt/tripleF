@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MEMORY_CLIENT_CONFIG } from '../../memory-client/constants/memory-client.constants.js';
@@ -11,6 +12,10 @@ import { InterpretActionService } from './interpret.action.js';
 const eodhdDiscoveryProvider = {
   provide: EodhdDiscoveryService,
   useValue: { getCached: vi.fn(() => undefined), refresh: vi.fn() },
+};
+const coreLoggerProvider = {
+  provide: CoreLoggerService,
+  useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },
 };
 
 /**
@@ -41,6 +46,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
           provide: MEMORY_CLIENT_CONFIG,
@@ -262,6 +268,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
           provide: MEMORY_CLIENT_CONFIG,
@@ -343,6 +350,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
           provide: MEMORY_CLIENT_CONFIG,
@@ -448,6 +456,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
           provide: MEMORY_CLIENT_CONFIG,
@@ -526,6 +535,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
           provide: MEMORY_CLIENT_CONFIG,
@@ -608,6 +618,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
           provide: MEMORY_CLIENT_CONFIG,

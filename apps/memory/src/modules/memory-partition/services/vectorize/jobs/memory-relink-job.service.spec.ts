@@ -35,6 +35,7 @@ function makeService() {
   };
   const taxonomyProbe = { rankVocabulary: vi.fn().mockResolvedValue({}) };
   const service = new MemoryRelinkJobService(
+    { info: vi.fn(), warn: vi.fn() } as never,
     adjudicator as never,
     aiSdkService as never,
     ollamaConfigService as never,

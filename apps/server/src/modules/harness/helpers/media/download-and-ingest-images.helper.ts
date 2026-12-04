@@ -1,4 +1,3 @@
-import { Logger } from '@nestjs/common';
 import { hashPayload } from '@triplef/helpers/hash-payload';
 import type { Metadata } from 'sharp';
 import sharp from 'sharp';
@@ -14,8 +13,6 @@ import type {
 import { fetchImageBuffer } from './fetch-image-buffer.helper.js';
 
 const INGEST_CONCURRENCY = 3;
-
-const ingestDebugLogger = new Logger('DownloadAndIngestImages');
 
 /**
  * Resize a downloaded image with the effective preprocessing (pproc) resize
@@ -148,12 +145,12 @@ async function ingestImage(
       ...(options.keepBuffers ? { buffer: resizedBuffer } : {}),
     };
   } catch (error) {
-    // TEMP DEBUG: surface the real ingest failure for the current
-    // investigation — remove once the drop cause is identified.
-    ingestDebugLogger.error(
-      `[ingest-debug] failed to ingest ${item.imageUrl}:`,
-      error instanceof Error ? error.message : String(error),
-    );
+    options.logger.error(options.logContext, {
+      msg: 'Failed to ingest external image',
+      err: error instanceof Error ? error : new Error(String(error)),
+      imageUrl: item.imageUrl,
+      requestId: options.requestId,
+    });
     return undefined;
   }
 }

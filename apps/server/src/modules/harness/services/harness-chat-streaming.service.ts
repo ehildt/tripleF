@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { isImageTaskTemplate } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
@@ -19,9 +20,8 @@ import { HarnessContext } from './harness-context.type.js';
 
 @Injectable()
 export class HarnessChatStreamingService {
-  private readonly logger = new Logger(HarnessChatStreamingService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly io: SocketIOService,
     private readonly objectStorage: ObjectStorageService,
   ) {}
@@ -42,14 +42,12 @@ export class HarnessChatStreamingService {
     );
 
     if (existing.length !== items.length) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'stream',
-          removedCount: items.length - existing.length,
-        },
-        'dropped missing storage objects',
-      );
+      this.logger.info(HarnessChatStreamingService.name, {
+        msg: 'Dropped missing storage objects',
+        requestId: ctx.requestId,
+        step: 'stream',
+        removedCount: items.length - existing.length,
+      });
     }
 
     return existing;
@@ -129,30 +127,28 @@ export class HarnessChatStreamingService {
 
     const metaForStream = images.map(mapStreamMeta);
 
-    this.logger.log(
-      {
-        requestId: ctx.requestId,
-        step: 'stream',
-        sessionId: ctx.sessionId,
-        hasNewImages: ctx.hasNewImages,
-        template,
-        imageCount: ctx.processedMeta.length,
-        originalImageCount: originalMeta.length,
-        galleryItemCount: images.length,
-        // Curated pools (what the respond model and the client fallback
-        // actually saw) — not the raw tool results, whose count would mask
-        // exactly the pool shrinkage this log is meant to debug.
-        availableImageCount: ctx.outputs.availableImages?.length ?? 0,
-        availableVideoCount: ctx.outputs.availableVideos?.length ?? 0,
-        toolResultImageCount: extractImageCountFromToolResults(
-          ctx.outputs.toolResults,
-        ),
-        toolResultVideoCount: extractVideoCountFromToolResults(
-          ctx.outputs.toolResults,
-        ),
-      },
-      'result',
-    );
+    this.logger.info(HarnessChatStreamingService.name, {
+      msg: 'Stream harness result',
+      requestId: ctx.requestId,
+      step: 'stream',
+      sessionId: ctx.sessionId,
+      hasNewImages: ctx.hasNewImages,
+      template,
+      imageCount: ctx.processedMeta.length,
+      originalImageCount: originalMeta.length,
+      galleryItemCount: images.length,
+      // Curated pools (what the respond model and the client fallback
+      // actually saw) — not the raw tool results, whose count would mask
+      // exactly the pool shrinkage this log is meant to debug.
+      availableImageCount: ctx.outputs.availableImages?.length ?? 0,
+      availableVideoCount: ctx.outputs.availableVideos?.length ?? 0,
+      toolResultImageCount: extractImageCountFromToolResults(
+        ctx.outputs.toolResults,
+      ),
+      toolResultVideoCount: extractVideoCountFromToolResults(
+        ctx.outputs.toolResults,
+      ),
+    });
 
     // The guarded response data (media membership enforced, shop offers
     // merged, local images injected) is authoritative for every mode —
@@ -174,17 +170,15 @@ export class HarnessChatStreamingService {
       },
     };
 
-    this.logger.log(
-      {
-        requestId: ctx.requestId,
-        step: 'stream',
-        hasPromptEvalCount: streamPayload.usage.promptEvalCount != null,
-        hasEvalCount: streamPayload.usage.evalCount != null,
-        hasData: streamPayload.data != null,
-        resultLength: streamPayload.result?.length ?? 0,
-      },
-      'emitting final payload',
-    );
+    this.logger.info(HarnessChatStreamingService.name, {
+      msg: 'Emitting final payload',
+      requestId: ctx.requestId,
+      step: 'stream',
+      hasPromptEvalCount: streamPayload.usage.promptEvalCount != null,
+      hasEvalCount: streamPayload.usage.evalCount != null,
+      hasData: streamPayload.data != null,
+      resultLength: streamPayload.result?.length ?? 0,
+    });
 
     await emitHarnessEvent(
       this.io,

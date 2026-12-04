@@ -1,4 +1,5 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { isMaskedApiKey, maskApiKey } from '@triplef/helpers/mask-api-key';
 import { retryWithBackoff } from '@triplef/helpers/retry-with-backoff';
 
@@ -27,7 +28,6 @@ import type {
  */
 @Injectable()
 export class OllamaOverridesService implements OnModuleInit {
-  private readonly logger = new Logger(OllamaOverridesService.name);
   private overrides: OllamaOverridesPatch = {};
   /** True once the database row has been read (or live overrides written). */
   private restored = false;
@@ -35,6 +35,7 @@ export class OllamaOverridesService implements OnModuleInit {
   private restoreInFlight?: Promise<void>;
 
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly ollamaCfg: OllamaConfigService,
     private readonly repository: ProviderOverridesRepository,
     private readonly cipher: SecretsCipherService,
@@ -52,9 +53,10 @@ export class OllamaOverridesService implements OnModuleInit {
         attempts: BOOT_RESTORE_ATTEMPTS,
       });
     } catch (error) {
-      this.logger.warn(
-        `Memory Ollama overrides could not be loaded (staying in-memory, retrying lazily on use): ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(OllamaOverridesService.name, {
+        msg: 'Memory Ollama overrides could not be loaded; staying in-memory and retrying lazily on use',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -83,9 +85,9 @@ export class OllamaOverridesService implements OnModuleInit {
       if (decrypted) this.overrides.apiKey = decrypted;
       if (decrypted && this.cipher.needsReEncryption(apiKey)) {
         this.persistOverrides();
-        this.logger.log(
-          'Re-encrypted the persisted memory Ollama API key with the active secrets key',
-        );
+        this.logger.info(OllamaOverridesService.name, {
+          msg: 'Re-encrypted the persisted memory Ollama API key with the active secrets key',
+        });
       }
     }
   }
@@ -107,13 +109,14 @@ export class OllamaOverridesService implements OnModuleInit {
   private async runLazyRestore(): Promise<void> {
     try {
       await this.attemptRestore();
-      this.logger.log(
-        'Memory Ollama overrides restored from the database after a failed boot restore',
-      );
+      this.logger.info(OllamaOverridesService.name, {
+        msg: 'Memory Ollama overrides restored from the database after a failed boot restore',
+      });
     } catch (error) {
-      this.logger.debug(
-        `Lazy restore of memory Ollama overrides failed: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.debug(OllamaOverridesService.name, {
+        msg: 'Lazy restore of memory Ollama overrides failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     } finally {
       this.restoreInFlight = undefined;
     }
@@ -202,9 +205,10 @@ export class OllamaOverridesService implements OnModuleInit {
     try {
       await this.repository.upsert(OLLAMA_PROVIDER_KEY, values);
     } catch (error) {
-      this.logger.warn(
-        `Failed to persist memory Ollama overrides: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(OllamaOverridesService.name, {
+        msg: 'Failed to persist memory Ollama overrides',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 

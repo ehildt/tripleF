@@ -18,7 +18,6 @@ beforeEach(() => {
 
 function stubDeps() {
   return {
-    logger: { log: vi.fn(), warn: vi.fn() },
     defaultLang: 'en',
     getLiveConfig: () => ({
       brightData: {

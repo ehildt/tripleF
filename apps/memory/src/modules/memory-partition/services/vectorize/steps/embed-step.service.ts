@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { EmbeddingService } from '../../../../vector-database/services/embedding.service.js';
 import type { VectorizeContext } from '../vectorize-context.types.js';
@@ -11,18 +12,21 @@ import type { VectorizeStepHandler } from '../vectorize-step.types.js';
  */
 @Injectable()
 export class EmbedStepService implements VectorizeStepHandler {
-  private readonly logger = new Logger(EmbedStepService.name);
-
-  constructor(private readonly embeddingService: EmbeddingService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly embeddingService: EmbeddingService,
+  ) {}
 
   async execute(ctx: VectorizeContext): Promise<void> {
     const facts = ctx.outputs.extraction?.facts ?? [];
     if (facts.length === 0) {
       ctx.outputs.vectors = [];
-      this.logger.log(
-        { jobId: ctx.jobId, requestId: ctx.requestId, step: 'embed' },
-        'no facts to embed',
-      );
+      this.logger.info(EmbedStepService.name, {
+        msg: 'No facts to embed',
+        jobId: ctx.jobId,
+        requestId: ctx.requestId,
+        step: 'embed',
+      });
       return;
     }
 
@@ -38,15 +42,13 @@ export class EmbedStepService implements VectorizeStepHandler {
       );
     }
     ctx.outputs.vectors = vectors;
-    this.logger.log(
-      {
-        jobId: ctx.jobId,
-        requestId: ctx.requestId,
-        step: 'embed',
-        facts,
-        count: facts.length,
-      },
-      `embedded ${vectors.length} facts`,
-    );
+    this.logger.info(EmbedStepService.name, {
+      msg: 'Facts embedded',
+      jobId: ctx.jobId,
+      requestId: ctx.requestId,
+      step: 'embed',
+      facts,
+      count: facts.length,
+    });
   }
 }

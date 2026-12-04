@@ -2,6 +2,7 @@ import {
   GetObjectCommand,
   type GetObjectCommandOutput,
 } from '@aws-sdk/client-s3';
+import type { CoreLoggerService } from '@triplef/core-logger';
 
 import type { HarnessJobPayload } from '../../../harness/dtos/harness-job.dto.js';
 
@@ -15,7 +16,8 @@ type DownloadEntryBufferDependencies = {
     send: (command: GetObjectCommand) => Promise<GetObjectCommandOutput>;
   };
   bucket: string;
-  logger: { warn: (message: string) => void };
+  logger: Pick<CoreLoggerService, 'warn'>;
+  context: string;
 };
 
 /**
@@ -38,9 +40,10 @@ export async function downloadEntryBuffer(
     return { buffer: Buffer.from(bytes), entry };
   } catch (error) {
     if (isObjectNotFoundError(error)) {
-      deps.logger.warn(
-        `Missing referenced image ${deps.objectName}; skipping.`,
-      );
+      deps.logger.warn(deps.context, {
+        msg: 'Missing referenced image; skipping.',
+        objectName: deps.objectName,
+      });
       return null;
     }
     throw error;

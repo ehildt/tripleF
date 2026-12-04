@@ -1,9 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  OnApplicationBootstrap,
-} from '@nestjs/common';
+import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { clampCognitionLimit } from '@triplef/agent/schemas';
 import {
   clampEpisodeProbeLimit,
@@ -12,6 +7,7 @@ import {
   clampEpisodeRecencyWeight,
   clampEpisodeScoreThreshold,
 } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { retryWithBackoff } from '@triplef/helpers/retry-with-backoff';
 
 import { ENCYCLOPEDIA_CONFIG } from '../../encyclopedia/constants/encyclopedia.constants.js';
@@ -61,7 +57,6 @@ const LAZY_RESTORE_THROTTLE_MS = 10_000;
  */
 @Injectable()
 export class MemoryOverridesService implements OnApplicationBootstrap {
-  private readonly logger = new Logger(MemoryOverridesService.name);
   private overrides: MemoryOverridesPatch = {};
   /** True once the persistent row has been read (or live overrides written). */
   private restored = false;
@@ -93,6 +88,7 @@ export class MemoryOverridesService implements OnApplicationBootstrap {
   };
 
   constructor(
+    private readonly logger: CoreLoggerService,
     @Inject(VECTOR_DATABASE_CONFIG)
     private readonly config: VectorDatabaseConfig,
     @Inject(ENCYCLOPEDIA_CONFIG)
@@ -108,9 +104,10 @@ export class MemoryOverridesService implements OnApplicationBootstrap {
         attempts: BOOT_RESTORE_ATTEMPTS,
       });
     } catch (error) {
-      this.logger.warn(
-        `Memory overrides could not be loaded (staying in-memory, retrying lazily on use): ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(MemoryOverridesService.name, {
+        msg: 'Memory overrides could not be loaded (staying in-memory, retrying lazily on use)',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -146,9 +143,10 @@ export class MemoryOverridesService implements OnApplicationBootstrap {
     try {
       await this.attemptRestore();
     } catch (error) {
-      this.logger.debug(
-        `Lazy restore of memory overrides failed: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.debug(MemoryOverridesService.name, {
+        msg: 'Lazy restore of memory overrides failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     } finally {
       this.restoreInFlight = undefined;
     }
@@ -533,9 +531,10 @@ export class MemoryOverridesService implements OnApplicationBootstrap {
     try {
       await this.repository.upsert(MEMORY_PROVIDER_KEY, values);
     } catch (error) {
-      this.logger.warn(
-        `Failed to persist memory overrides: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(MemoryOverridesService.name, {
+        msg: 'Failed to persist memory overrides',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 }

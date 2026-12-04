@@ -6,7 +6,7 @@ import {
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import { SwaggerModule } from '@nestjs/swagger';
-import { CoreLoggerService } from '@triplef/core-logger';
+import { NestLoggerService } from '@triplef/core-logger';
 import {
   API_DOCS,
   getBodyLimit,
@@ -34,7 +34,7 @@ void (async () => {
     { bufferLogs: true },
   );
 
-  APP.useLogger(APP.get(CoreLoggerService));
+  APP.useLogger(APP.get(NestLoggerService));
 
   const appConfigService = APP.get(AppConfigService);
   await APP.register(compress as any, {

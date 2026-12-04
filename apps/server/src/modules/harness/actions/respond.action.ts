@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { buildCorrectionPrompt } from '@triplef/agent/prompts';
 import type { InputMessage } from '@triplef/ai-sdk';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
@@ -14,9 +15,8 @@ const MAX_JSON_RETRIES = 3;
 
 @Injectable()
 export class RespondActionService {
-  private readonly logger = new Logger(RespondActionService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly responseValidator: ResponseValidatorService,
     private readonly providerOverrides: ProviderOverridesService,
@@ -37,10 +37,12 @@ export class RespondActionService {
       });
 
     if (historySelection) {
-      this.logger.log(
-        { requestId: params.requestId, step: 'respond', ...historySelection },
-        'history selected',
-      );
+      this.logger.info(RespondActionService.name, {
+        msg: 'Response history selected',
+        requestId: params.requestId,
+        step: 'respond',
+        ...historySelection,
+      });
     }
 
     const totalImageCount = executionMessages.reduce(
@@ -48,17 +50,15 @@ export class RespondActionService {
       0,
     );
 
-    this.logger.log(
-      {
-        requestId: params.requestId,
-        step: 'respond',
-        model: params.model,
-        template: params.intent.template,
-        messageCount: executionMessages.length,
-        totalImageCount,
-      },
-      'messages prepared',
-    );
+    this.logger.info(RespondActionService.name, {
+      msg: 'Response messages prepared',
+      requestId: params.requestId,
+      step: 'respond',
+      model: params.model,
+      template: params.intent.template,
+      messageCount: executionMessages.length,
+      totalImageCount,
+    });
 
     if (params.stream) return this.streamResponse(params, executionMessages);
     if (params.intent.template === 'text') {
@@ -106,15 +106,13 @@ export class RespondActionService {
         const content = await this.responseValidator.verifyOutputImageUrls(
           validation.content,
         );
-        this.logger.log(
-          {
-            requestId: params.requestId,
-            step: 'respond',
-            attempt,
-            template: params.intent.template,
-          },
-          'JSON response validated',
-        );
+        this.logger.info(RespondActionService.name, {
+          msg: 'JSON response validated',
+          requestId: params.requestId,
+          step: 'respond',
+          attempt,
+          template: params.intent.template,
+        });
         return {
           content,
           data: this.parseValidatedData(content),
@@ -123,18 +121,16 @@ export class RespondActionService {
         };
       }
 
-      this.logger.warn(
-        {
-          requestId: params.requestId,
-          step: 'respond',
-          attempt,
-          template: params.intent.template,
-          error: validation.error,
-          preview: result.text.slice(0, 500),
-          rawOutput: result.text,
-        },
-        'json validation failed',
-      );
+      this.logger.warn(RespondActionService.name, {
+        msg: 'JSON validation failed',
+        requestId: params.requestId,
+        step: 'respond',
+        attempt,
+        template: params.intent.template,
+        validationError: validation.error,
+        preview: result.text.slice(0, 500),
+        rawOutput: result.text,
+      });
 
       if (attempt < MAX_JSON_RETRIES) {
         messages.push({
@@ -183,10 +179,11 @@ export class RespondActionService {
     );
 
     if (!content) {
-      this.logger.warn(
-        { requestId: params.requestId, step: 'respond' },
-        'stream returned empty content; retrying non-stream',
-      );
+      this.logger.warn(RespondActionService.name, {
+        msg: 'Stream returned empty content; retrying non-stream',
+        requestId: params.requestId,
+        step: 'respond',
+      });
       return params.intent.template === 'text'
         ? this.generateResponse(params, messages)
         : this.validateWithRetries(params, messages);
@@ -199,17 +196,15 @@ export class RespondActionService {
       );
 
       if (!validation.valid) {
-        this.logger.warn(
-          {
-            requestId: params.requestId,
-            step: 'respond',
-            template: params.intent.template,
-            error: validation.error,
-            preview: content.slice(0, 500),
-            rawOutput: content,
-          },
-          'stream json validation failed',
-        );
+        this.logger.warn(RespondActionService.name, {
+          msg: 'Stream JSON validation failed',
+          requestId: params.requestId,
+          step: 'respond',
+          template: params.intent.template,
+          validationError: validation.error,
+          preview: content.slice(0, 500),
+          rawOutput: content,
+        });
         params.onJsonRetry?.(1);
         return this.validateWithRetries(params, messages);
       }

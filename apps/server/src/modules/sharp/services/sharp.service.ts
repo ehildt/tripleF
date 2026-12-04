@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { FastifyMultipartMeta } from '../../harness/dtos/harness-job.dto.js';
 import { SharpConfigService } from '../configs/sharp-config.service.js';
@@ -17,9 +18,8 @@ import { SharpOverridesService } from './sharp-overrides.service.js';
 
 @Injectable()
 export class SharpService {
-  private readonly logger = new Logger(SharpService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly configService: SharpConfigService,
     private readonly sharpOverrides: SharpOverridesService,
     private readonly pipelineFactory: ImagePipelineFactory,
@@ -118,10 +118,11 @@ export class SharpService {
 
         results.push(...imageVariants);
       } catch (error) {
-        this.logger.error(
-          `Failed to generate variants for image ${meta[i].name}:`,
-          error,
-        );
+        this.logger.error(SharpService.name, {
+          msg: 'Failed to generate image variants',
+          err: error instanceof Error ? error : new Error(String(error)),
+          imageName: meta[i].name,
+        });
       }
     }
 
@@ -164,10 +165,11 @@ export class SharpService {
         );
         results.push(...variants);
       } catch (error) {
-        this.logger.error(
-          `Failed to preprocess image ${originalMeta.name}:`,
-          error,
-        );
+        this.logger.error(SharpService.name, {
+          msg: 'Failed to preprocess image',
+          err: error instanceof Error ? error : new Error(String(error)),
+          imageName: originalMeta.name,
+        });
         // Fall back to original if processing fails
         results.push(
           await this.variantProcessor.createOriginal(

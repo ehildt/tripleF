@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { PdfService } from '@triplef/pdf';
 
 import { MemoryEncyclopediaService } from '../../memory-client/services/memory-encyclopedia.service.js';
@@ -54,9 +55,8 @@ const MANIFEST_CONTENT_TYPE = 'application/json';
  */
 @Injectable()
 export class DocumentConversionService {
-  private readonly logger = new Logger(DocumentConversionService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly objectStorage: ObjectStorageService,
     private readonly pdfService: PdfService,
     private readonly describeService: PdfPageDescribeService,
@@ -164,16 +164,14 @@ export class DocumentConversionService {
           );
         }
       } catch (error) {
-        this.logger.warn(
-          {
-            requestId,
-            step: 'documents',
-            hash: entry.hash,
-            name: entry.name,
-            error: error instanceof Error ? error.message : String(error),
-          },
-          'document conversion failed; skipping original',
-        );
+        this.logger.warn(DocumentConversionService.name, {
+          msg: 'Document conversion failed; skipping original',
+          requestId,
+          step: 'documents',
+          hash: entry.hash,
+          name: entry.name,
+          err: error instanceof Error ? error : new Error(String(error)),
+        });
       }
     }
 
@@ -215,15 +213,13 @@ export class DocumentConversionService {
         partitionScope: sessionId,
       });
     } catch (error) {
-      this.logger.warn(
-        {
-          step: 'documents',
-          hash: entry.hash,
-          name: entry.name,
-          error: error instanceof Error ? error.message : String(error),
-        },
-        'encyclopedia delegation failed',
-      );
+      this.logger.warn(DocumentConversionService.name, {
+        msg: 'Encyclopedia delegation failed',
+        step: 'documents',
+        hash: entry.hash,
+        name: entry.name,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -291,15 +287,13 @@ export class DocumentConversionService {
       );
       if (buffer) pages.push({ buffer, pageNumber: index + 1 });
       else
-        this.logger.warn(
-          {
-            requestId,
-            step: 'documents',
-            name: manifest.name,
-            page: index + 1,
-          },
-          'page image missing; skipping description',
-        );
+        this.logger.warn(DocumentConversionService.name, {
+          msg: 'Page image missing; skipping description',
+          requestId,
+          step: 'documents',
+          name: manifest.name,
+          page: index + 1,
+        });
     }
     if (!pages.length) return manifest;
 
@@ -312,15 +306,13 @@ export class DocumentConversionService {
         pages,
       });
     } catch (error) {
-      this.logger.warn(
-        {
-          requestId,
-          step: 'documents',
-          name: manifest.name,
-          error: error instanceof Error ? error.message : String(error),
-        },
-        'pdf page description failed; retrying next turn',
-      );
+      this.logger.warn(DocumentConversionService.name, {
+        msg: 'PDF page description failed; retrying next turn',
+        requestId,
+        step: 'documents',
+        name: manifest.name,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return manifest;
     }
     if (!descriptions.size) return manifest;
@@ -532,15 +524,13 @@ export class DocumentConversionService {
     try {
       return await this.pdfService.extractText(buffer);
     } catch (error) {
-      this.logger.warn(
-        {
-          requestId,
-          step: 'documents',
-          name,
-          error: error instanceof Error ? error.message : String(error),
-        },
-        'pdf text-layer extraction failed; pages only',
-      );
+      this.logger.warn(DocumentConversionService.name, {
+        msg: 'PDF text-layer extraction failed; pages only',
+        requestId,
+        step: 'documents',
+        name,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return null;
     }
   }

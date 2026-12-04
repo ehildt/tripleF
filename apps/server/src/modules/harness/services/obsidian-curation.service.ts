@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { ObsidianStatusService } from '../../provider-overrides/services/obsidian-status.service.js';
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
@@ -25,9 +26,8 @@ import { ToolSelectionService } from './tool-selection.service.js';
 /** Runs optional post-research vault curation without failing the normal answer. */
 @Injectable()
 export class ObsidianCurationService {
-  private readonly logger = new Logger(ObsidianCurationService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly providerOverrides: ProviderOverridesService,
     private readonly obsidianStatus: ObsidianStatusService,
     private readonly toolSelectionService: ToolSelectionService,
@@ -62,10 +62,12 @@ export class ObsidianCurationService {
       if (autoSave && !hasExplicitWrite) {
         const status = await this.obsidianStatus.check();
         if (status.state !== 'ready') {
-          this.logger.warn(
-            { requestId: ctx.requestId, step: 'obsidian', state: status.state },
-            'autonomous curation skipped',
-          );
+          this.logger.warn(ObsidianCurationService.name, {
+            msg: 'Autonomous Obsidian curation skipped',
+            requestId: ctx.requestId,
+            step: 'obsidian',
+            state: status.state,
+          });
           return empty;
         }
       }
@@ -128,14 +130,13 @@ export class ObsidianCurationService {
         }),
       };
     } catch (error) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'obsidian',
-          errorType: error instanceof Error ? error.name : 'UnknownError',
-        },
-        'curation failed; continuing with the normal response',
-      );
+      this.logger.warn(ObsidianCurationService.name, {
+        msg: 'Obsidian curation failed; continuing with the normal response',
+        requestId: ctx.requestId,
+        step: 'obsidian',
+        err: error instanceof Error ? error : new Error(String(error)),
+        errorType: error instanceof Error ? error.name : 'UnknownError',
+      });
       return empty;
     }
   }

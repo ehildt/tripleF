@@ -13,7 +13,6 @@ export function createObsidianSearchNotesTool(deps: ToolDependencies): Tool {
     inputSchema: obsidianSearchNotesSchema,
     execute: async (input: ObsidianSearchNotesInput, options) => {
       try {
-        deps.logger.log(`Obsidian search for "${input.query}"`);
         return await createObsidianClient(deps).search(input, options.abortSignal);
       } catch (error) {
         return toObsidianErrorResult(error);
