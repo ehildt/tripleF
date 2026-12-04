@@ -93,6 +93,25 @@ export interface ConversationSnapshot {
 }
 
 /**
+ * HTTP input for transactionally pruning a pair from every conversation
+ * snapshot. Exchange IDs also cover legacy exchanges without request IDs.
+ */
+export interface ConversationPairPruneRequest {
+  /** Harness session that owns the conversation. */
+  sessionId: string;
+  /** Server-owned persistent conversation identifier. */
+  conversationId: string;
+  /** Request ID shared by the pair, when the legacy records have one. */
+  requestId?: string;
+  /** Request ID under which the pruned current snapshot is upserted. */
+  latestRequestId: string;
+  /** Exact exchange IDs removed by the user-facing paired deletion. */
+  exchangeIds: string[];
+  /** Current conversation content with the pair already removed. */
+  content: ConversationContent;
+}
+
+/**
  * Serialized HTTP mirror of MergedConversation in the server's persistence
  * service types, combining sidebar metadata with the full stored content.
  */

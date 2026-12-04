@@ -9,8 +9,9 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { RenamePlaylistDto, UpsertPlaylistDto } from '../dtos/playlist.dto.js';
 import { PlaylistParamsDto } from '../dtos/playlist-params.dto.js';
+import { RenamePlaylistDto } from '../dtos/rename-playlist.dto.js';
+import { UpsertPlaylistDto } from '../dtos/upsert-playlist.dto.js';
 import { PlaylistService } from '../services/playlist.service.js';
 
 @ApiTags('Playlists')

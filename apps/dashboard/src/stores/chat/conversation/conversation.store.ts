@@ -79,6 +79,18 @@ export const useConversationStore = defineStore('conversation', () => {
     if (conversation) conversation.type = type;
   }
 
+  function setTemporaryRetention(
+    id: string,
+    expiresAt: number | undefined,
+    graceExpiresAt: number | undefined,
+  ): boolean {
+    const conversation = getConversation(id);
+    if (!conversation) return false;
+    conversation.expiresAt = expiresAt;
+    conversation.graceExpiresAt = graceExpiresAt;
+    return true;
+  }
+
   function patchConversation(
     id: string,
     patch: Partial<
@@ -196,10 +208,19 @@ export const useConversationStore = defineStore('conversation', () => {
     if (conversation) conversation.updatedAt = Date.now();
   }
 
-  function replaceExchanges(id: string, exchanges: Exchange[]): boolean {
+  function replaceExchanges(
+    id: string,
+    exchanges: Exchange[],
+    updatedAt?: number,
+  ): boolean {
     const conversation = getLoadedConversation(id);
     if (!conversation) return false;
     conversation.exchanges = exchanges;
+    if (updatedAt !== undefined) conversation.updatedAt = updatedAt;
+    conversation.contextUsagePercent = calcTotalContextPercentage(
+      exchanges,
+      conversation.numCtx,
+    );
     return true;
   }
 
@@ -257,6 +278,7 @@ export const useConversationStore = defineStore('conversation', () => {
     insertConversation,
     renameConversation,
     setConversationType,
+    setTemporaryRetention,
     patchConversation,
     patchConversationMedia,
     clearImageSelectionSnapshot,

@@ -1,5 +1,6 @@
 import { useConversationCatalog } from '@/components/chat/composables/use-conversation-catalog';
 import { useConversationPersistence } from '@/components/chat/composables/use-conversation-persistence';
+import { useToast } from '@/composables/use-toast/use-toast';
 import { i18n } from '@/i18n/i18n';
 import type {
   Conversation,
@@ -18,7 +19,7 @@ interface ConversationExchanges {
   deleteExchangeAndPrune: (
     conversationStoreId: string,
     exchangeId: string,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
   toggleExchangeIncluded: (
     conversationStoreId: string,
     exchangeId: string,
@@ -31,6 +32,7 @@ export function useConversationExchanges(): ConversationExchanges {
   const mergeSelectionStore = useMergeSelectionStore();
   const catalog = useConversationCatalog();
   const persistence = useConversationPersistence();
+  const toast = useToast();
 
   async function write(
     conversationStoreId: string,
@@ -67,31 +69,55 @@ export function useConversationExchanges(): ConversationExchanges {
     return apply();
   }
 
-  function deleteExchangeAndPrune(
+  async function deleteExchangeAndPrune(
     conversationStoreId: string,
     exchangeId: string,
-  ): Promise<void> {
-    return write(conversationStoreId, (conversation) => {
-      const previous = conversation.exchanges;
-      const next = prunePairedExchange(previous, exchangeId);
-      if (next === previous) return false;
+  ): Promise<boolean> {
+    const current = conversationStore.getConversation(conversationStoreId);
+    const conversation = current?.loaded
+      ? current
+      : await catalog.loadConversationForWrite(conversationStoreId);
+    if (!conversation) return false;
 
-      const remainingIds = new Set(next.map((exchange) => exchange.id));
-      const removedIds = previous
-        .filter((exchange) => !remainingIds.has(exchange.id))
-        .map((exchange) => exchange.id);
-      const replaced = conversationStore.replaceExchanges(
-        conversationStoreId,
-        next,
-      );
-      if (replaced) {
-        mergeSelectionStore.pruneMergeSelection(
-          conversationStoreId,
+    const previous = conversation.exchanges;
+    const target = previous.find((exchange) => exchange.id === exchangeId);
+    const next = prunePairedExchange(previous, exchangeId);
+    if (!target || next === previous) return false;
+
+    const remainingIds = new Set(next.map((exchange) => exchange.id));
+    const removedIds = previous
+      .filter((exchange) => !remainingIds.has(exchange.id))
+      .map((exchange) => exchange.id);
+    const preview: Conversation = {
+      ...conversation,
+      exchanges: next,
+      updatedAt: Date.now(),
+    };
+
+    try {
+      if (conversation.type === 'persistent') {
+        await persistence.prunePersistentConversationPair(
+          preview,
+          target.requestId,
           removedIds,
         );
+      } else {
+        await persistence.persistConversation(preview, true);
       }
-      return replaced;
-    });
+    } catch {
+      toast.error(i18n.global.t('toast.conversationPairDeleteFailed'));
+      return false;
+    }
+
+    const replaced = conversationStore.replaceExchanges(
+      conversationStoreId,
+      next,
+      preview.updatedAt,
+    );
+    if (replaced) {
+      mergeSelectionStore.pruneMergeSelection(conversationStoreId, removedIds);
+    }
+    return replaced;
   }
 
   function toggleExchangeIncluded(

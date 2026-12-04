@@ -1,6 +1,7 @@
 import {
   deleteConversation,
   fetchConversations,
+  pruneConversationPair,
   saveConversation,
 } from '@/api/conversations.api';
 import type {
@@ -10,15 +11,14 @@ import type {
 import { fromConversationSnapshot } from '@/stores/chat/conversation/factories/from-conversation-snapshot.factory';
 import { fromPersistedConversation } from '@/stores/chat/conversation/helpers/from-persisted-conversation.helper';
 import { getLatestRequestId } from '@/stores/chat/conversation/helpers/get-latest-request-id.helper';
-import { isTemporaryConversationExpired } from '@/stores/chat/conversation/helpers/is-temporary-conversation-expired.helper';
+import { getTemporaryRetentionState } from '@/stores/chat/conversation/helpers/get-temporary-retention-state.helper';
 import { toPersistedConversation } from '@/stores/chat/conversation/helpers/to-persisted-conversation.helper';
+import { TEMPORARY_GRACE_PERIOD_MS } from '@/stores/chat/conversation/temporary-conversation-retention.constant';
+import type { ConversationPairPruneRequest } from '@/types/conversation.model';
 import { getPersistentSocketSessionId } from '@/utils/get-persistent-socket-session-id/get-persistent-socket-session-id.helper';
 
 import { temporaryConversationsDb } from './persistence/temporary-conversations.db';
 import type { ConversationPersistenceSurface } from './use-conversation-persistence.types';
-
-/** Shared socket identity for server-owned persistence calls. */
-const SESSION_ID = getPersistentSocketSessionId();
 
 /** One queued persistence operation and its coalescing/error policy. */
 interface PersistenceOperation {
@@ -65,6 +65,15 @@ const channels = new Map<string, PersistenceChannel>();
 
 function reportPersistenceFailure(action: string, error: unknown): void {
   console.warn(`Failed to ${action}:`, error);
+}
+
+function toServerConversation(
+  content: PersistedConversation,
+): PersistedConversation {
+  const serverContent = { ...content };
+  delete serverContent.expiresAt;
+  delete serverContent.graceExpiresAt;
+  return serverContent;
 }
 
 async function drainConversationWrites(
@@ -151,6 +160,29 @@ async function loadTemporaryConversations(): Promise<PersistedConversation[]> {
   }
 }
 
+async function restoreTemporaryConversation(
+  persisted: PersistedConversation,
+  retentionMinutes: number,
+  now: number,
+): Promise<Conversation | undefined> {
+  const retentionState = getTemporaryRetentionState(
+    persisted,
+    retentionMinutes,
+    now,
+  );
+  if (retentionState === 'prunable') return undefined;
+
+  if (retentionState === 'locked' && persisted.graceExpiresAt === undefined) {
+    persisted.graceExpiresAt = now + TEMPORARY_GRACE_PERIOD_MS;
+    try {
+      await temporaryConversationsDb.temporaryConversations.put(persisted);
+    } catch (error) {
+      reportPersistenceFailure('initialize temporary grace period', error);
+    }
+  }
+  return fromPersistedConversation(persisted);
+}
+
 /** Own conversation storage I/O, write ordering, and local retention policy. */
 export function useConversationPersistence(): ConversationPersistenceSurface {
   async function pruneTemporaryConversations(ids: string[]): Promise<void> {
@@ -168,11 +200,11 @@ export function useConversationPersistence(): ConversationPersistenceSurface {
     retentionMinutes: number,
   ): Promise<Conversation[]> {
     const now = Date.now();
-    const retentionMs = retentionMinutes * 60 * 1000;
+    const sessionId = getPersistentSocketSessionId();
     const persistent: Conversation[] = [];
     const persistentConversationIds = new Set<string>();
     try {
-      const snapshots = await fetchConversations(SESSION_ID);
+      const snapshots = await fetchConversations(sessionId);
       for (const snapshot of snapshots) {
         if (snapshot.type !== 'persistent') continue;
         persistent.push(fromConversationSnapshot(snapshot));
@@ -191,21 +223,19 @@ export function useConversationPersistence(): ConversationPersistenceSurface {
         prunableLocalIds.push(persisted.conversationId);
         continue;
       }
-      if (
-        isTemporaryConversationExpired(
-          persisted.type,
-          persisted.updatedAt,
-          now,
-          retentionMs,
-        )
-      ) {
-        prunableLocalIds.push(persisted.conversationId);
+      const restored = await restoreTemporaryConversation(
+        persisted,
+        retentionMinutes,
+        now,
+      );
+      if (restored) {
+        temporary.push(restored);
       } else {
-        temporary.push(fromPersistedConversation(persisted));
+        prunableLocalIds.push(persisted.conversationId);
       }
     }
     if (prunableLocalIds.length) {
-      void pruneTemporaryConversations(prunableLocalIds);
+      await pruneTemporaryConversations(prunableLocalIds);
     }
 
     return [...temporary, ...persistent];
@@ -233,17 +263,19 @@ export function useConversationPersistence(): ConversationPersistenceSurface {
     conversation.contextUsagePercent = content.contextUsagePercent;
     const requestId = getLatestRequestId(conversation);
     const type = conversation.type;
+    const sessionId =
+      type === 'persistent' ? getPersistentSocketSessionId() : undefined;
     return enqueueConversationWrite(conversation.conversationId, {
       coalesceSave: true,
-      coalesceKey: `save:${type}`,
+      coalesceKey: `save:${type}:${sessionId ?? 'browser'}`,
       requireSuccess,
       run: async () => {
         if (type === 'persistent') {
           await saveConversation(
-            SESSION_ID,
+            sessionId!,
             content.conversationId,
             requestId,
-            content,
+            toServerConversation(content),
           );
           return;
         }
@@ -251,6 +283,32 @@ export function useConversationPersistence(): ConversationPersistenceSurface {
       },
       onError: (error) =>
         reportPersistenceFailure(`persist ${type} conversation`, error),
+    });
+  }
+
+  function prunePersistentConversationPair(
+    conversation: Conversation,
+    requestId: string | undefined,
+    exchangeIds: string[],
+  ): Promise<void> {
+    const content = toPersistedConversation(conversation);
+    const sessionId = getPersistentSocketSessionId();
+    const request: ConversationPairPruneRequest = {
+      sessionId,
+      conversationId: content.conversationId,
+      requestId,
+      latestRequestId: getLatestRequestId(conversation),
+      exchangeIds,
+      content: toServerConversation(content),
+    };
+    conversation.contextUsagePercent = content.contextUsagePercent;
+    return enqueueConversationWrite(conversation.conversationId, {
+      coalesceSave: false,
+      coalesceKey: `prune:${sessionId}:${requestId ?? 'legacy'}`,
+      requireSuccess: true,
+      run: () => pruneConversationPair(request),
+      onError: (error) =>
+        reportPersistenceFailure('prune persistent conversation pair', error),
     });
   }
 
@@ -276,11 +334,12 @@ export function useConversationPersistence(): ConversationPersistenceSurface {
     conversationId: string,
     requireSuccess = false,
   ): Promise<void> {
+    const sessionId = getPersistentSocketSessionId();
     return enqueueConversationWrite(conversationId, {
       coalesceSave: false,
       coalesceKey: 'delete-server',
       requireSuccess,
-      run: () => deleteConversation(SESSION_ID, conversationId),
+      run: () => deleteConversation(sessionId, conversationId),
       onError: (error) =>
         reportPersistenceFailure('delete persistent conversation', error),
     });
@@ -296,6 +355,7 @@ export function useConversationPersistence(): ConversationPersistenceSurface {
     loadConversations,
     loadTemporaryConversation,
     persistConversation,
+    prunePersistentConversationPair,
     removeConversationLocally,
     deletePersistentConversation,
     whenConversationPersistenceSettled,

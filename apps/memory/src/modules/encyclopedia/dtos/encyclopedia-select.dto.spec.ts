@@ -2,10 +2,8 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 
-import {
-  EncyclopediaSearchResultDto,
-  EncyclopediaSelectDto,
-} from './encyclopedia-select.dto.js';
+import { EncyclopediaSearchResultDto } from './encyclopedia-search-result.dto.js';
+import { EncyclopediaSelectDto } from './encyclopedia-select.dto.js';
 
 describe('EncyclopediaSearchResultDto', () => {
   it('accepts a valid search result', async () => {

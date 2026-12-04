@@ -12,6 +12,24 @@ export interface ConversationTurn {
   content: Record<string, unknown>;
 }
 
+/** Input for removing one logical pair from every persisted snapshot. */
+export interface ConversationPairPrune {
+  /** Harness session that owns the conversation. */
+  sessionId: string;
+  /** Server-owned conversation identifier. */
+  conversationId: string;
+  /** Request shared by the pair; omitted for legacy exchanges without one. */
+  requestId?: string;
+  /** Request key under which the pruned current snapshot is upserted. */
+  latestRequestId: string;
+  /** Exact exchange IDs removed from current and historical snapshots. */
+  exchangeIds: string[];
+  /** Display title captured with the current snapshot, when available. */
+  title?: string;
+  /** Current serialized conversation content. */
+  content: Record<string, unknown>;
+}
+
 /** Socket subscription persisted with a conversation snapshot. */
 interface ConversationSubscription {
   /** Socket event to which the conversation is subscribed. */

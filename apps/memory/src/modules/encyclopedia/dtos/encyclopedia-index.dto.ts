@@ -8,7 +8,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 
-import { EncyclopediaSourceDocumentDto } from './encyclopedia-select.dto.js';
+import { EncyclopediaSourceDocumentDto } from './encyclopedia-source-document.dto.js';
 
 export class EncyclopediaIndexDto {
   @ApiProperty({

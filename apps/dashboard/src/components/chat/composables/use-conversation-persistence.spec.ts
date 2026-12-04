@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { fetchConversations, saveConversation } from '@/api/conversations.api';
+import {
+  fetchConversations,
+  pruneConversationPair,
+  saveConversation,
+} from '@/api/conversations.api';
 import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
 import { toPersistedConversation } from '@/stores/chat/conversation/helpers/to-persisted-conversation.helper';
 
@@ -9,6 +13,7 @@ import { useConversationPersistence } from './use-conversation-persistence';
 vi.mock('@/api/conversations.api', () => ({
   fetchConversations: vi.fn(),
   saveConversation: vi.fn(),
+  pruneConversationPair: vi.fn(),
   deleteConversation: vi.fn(),
 }));
 
@@ -59,14 +64,21 @@ vi.mock(
 
 const mockedFetchConversations = vi.mocked(fetchConversations);
 const mockedSaveConversation = vi.mocked(saveConversation);
+const mockedPruneConversationPair = vi.mocked(pruneConversationPair);
 
 describe('useConversationPersistence', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     temporaryConversationsMock.table.clear();
+    localStorage.removeItem('socket-conversation-id');
     temporaryConversationsMock.reset();
     mockedFetchConversations.mockResolvedValue([]);
     mockedSaveConversation.mockResolvedValue(undefined);
+    mockedPruneConversationPair.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('coalesces adjacent queued local saves and persists the latest plain snapshot', async () => {
@@ -96,6 +108,8 @@ describe('useConversationPersistence', () => {
     const conversation = createConversation('New chat', {
       conversationId: 'server-ordered',
       type: 'persistent',
+      expiresAt: 123,
+      graceExpiresAt: 456,
     });
     let finishFirst!: () => void;
     mockedSaveConversation
@@ -120,6 +134,12 @@ describe('useConversationPersistence', () => {
     expect(mockedSaveConversation).toHaveBeenCalledTimes(2);
     expect(mockedSaveConversation.mock.calls[1][3].title).toBe(
       'Latest server title',
+    );
+    expect(mockedSaveConversation.mock.calls[1][3]).not.toHaveProperty(
+      'expiresAt',
+    );
+    expect(mockedSaveConversation.mock.calls[1][3]).not.toHaveProperty(
+      'graceExpiresAt',
     );
   });
 
@@ -187,10 +207,11 @@ describe('useConversationPersistence', () => {
     ).toBe('Surviving local snapshot');
   });
 
-  it('loads persistent stubs and only unexpired temporary conversations', async () => {
+  it('loads expired temporary conversations and initializes their grace period', async () => {
     const persistence = useConversationPersistence();
     const now = 10_000_000;
-    vi.spyOn(Date, 'now').mockReturnValue(now);
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
     mockedFetchConversations.mockResolvedValue([
       {
         id: 'persistent-stub',
@@ -236,12 +257,117 @@ describe('useConversationPersistence', () => {
 
     expect(loaded.map((conversation) => conversation.conversationId)).toEqual([
       'temporary-fresh',
+      'temporary-expired',
       'persistent-stub',
     ]);
-    expect(loaded[1].loaded).toBe(false);
+    expect(loaded[2].loaded).toBe(false);
+    expect(loaded[1].graceExpiresAt).toBe(now + 24 * 60 * 60 * 1000);
+    expect(
+      temporaryConversationsMock.table.snapshot()['temporary-expired']
+        .graceExpiresAt,
+    ).toBe(now + 24 * 60 * 60 * 1000);
+    expect(temporaryConversationsMock.table.bulkDelete).not.toHaveBeenCalled();
+  });
+
+  it('prunes a temporary row only after its stored grace deadline', async () => {
+    const persistence = useConversationPersistence();
+    const now = 20_000_000;
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const expired = toPersistedConversation(
+      createConversation('Expired', {
+        conversationId: 'temporary-grace',
+        expiresAt: now - 2_000,
+        graceExpiresAt: now + 1_000,
+      }),
+    );
+    await temporaryConversationsMock.table.put(expired);
+
+    const duringGrace = await persistence.loadConversations(60);
+    expect(
+      duringGrace.map((conversation) => conversation.conversationId),
+    ).toEqual(['temporary-grace']);
+    expect(temporaryConversationsMock.table.bulkDelete).not.toHaveBeenCalled();
+
+    vi.setSystemTime(now + 1_000);
+    const afterGrace = await persistence.loadConversations(60);
+    expect(afterGrace).toEqual([]);
     expect(temporaryConversationsMock.table.bulkDelete).toHaveBeenCalledWith([
-      'temporary-expired',
+      'temporary-grace',
     ]);
+  });
+
+  it('captures the session for each queued persistent write', async () => {
+    const persistence = useConversationPersistence();
+    const conversation = createConversation('Session scoped', {
+      conversationId: 'session-write-capture',
+      type: 'persistent',
+    });
+    localStorage.setItem('socket-conversation-id', 'session-a');
+    let finishFirst!: () => void;
+    mockedSaveConversation.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishFirst = resolve;
+        }),
+    );
+
+    void persistence.persistConversation(conversation);
+    localStorage.setItem('socket-conversation-id', 'session-b');
+    conversation.title = 'Second session';
+    void persistence.persistConversation(conversation);
+    finishFirst();
+    await persistence.whenConversationPersistenceSettled(
+      conversation.conversationId,
+    );
+
+    expect(mockedSaveConversation).toHaveBeenCalledTimes(2);
+    expect(mockedSaveConversation.mock.calls[0][0]).toBe('session-a');
+    expect(mockedSaveConversation.mock.calls[1][0]).toBe('session-b');
+  });
+
+  it('sends a strict pruned snapshot to the persistent pair endpoint', async () => {
+    const persistence = useConversationPersistence();
+    const conversation = createConversation('Pruned', {
+      conversationId: 'persistent-prune',
+      type: 'persistent',
+      exchanges: [
+        {
+          id: 'remaining',
+          role: 'user',
+          content: 'Keep',
+          requestId: 'request-1',
+          status: 'done',
+          timestamp: 1,
+        },
+      ],
+    });
+    conversation.updatedAt = 100;
+
+    await persistence.prunePersistentConversationPair(
+      conversation,
+      'request-2',
+      ['removed-user', 'removed-assistant'],
+    );
+
+    expect(mockedPruneConversationPair).toHaveBeenCalledWith({
+      sessionId: expect.any(String),
+      conversationId: 'persistent-prune',
+      requestId: 'request-2',
+      latestRequestId: 'request-1',
+      exchangeIds: ['removed-user', 'removed-assistant'],
+      content: expect.objectContaining({
+        exchanges: [expect.objectContaining({ id: 'remaining' })],
+      }),
+    });
+
+    mockedPruneConversationPair.mockRejectedValueOnce(new Error('offline'));
+    await expect(
+      persistence.prunePersistentConversationPair(conversation, 'request-2', [
+        'removed-user',
+        'removed-assistant',
+      ]),
+    ).rejects.toThrow('offline');
   });
 
   it('prefers a persistent server copy over its stale local copy', async () => {
