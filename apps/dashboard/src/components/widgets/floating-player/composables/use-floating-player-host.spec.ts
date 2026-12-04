@@ -5,8 +5,10 @@ import { defineComponent, h, nextTick } from 'vue';
 
 import { usePlaylistTransport } from '@/components/chat/chat-right-toolbar/composables/use-playlist-transport';
 import { useConversationSession } from '@/components/chat/shared/composables/use-conversation-session';
+import { createPlaybackSession } from '@/composables/create-playback-session/create-playback-session';
 import { usePlaybackAnchorRegistry } from '@/composables/use-playback-anchor-registry/use-playback-anchor-registry';
 import { usePlaybackSession } from '@/composables/use-playback-session/use-playback-session';
+import { usePopoutSettingsStore } from '@/stores/widgets/popout-settings/popout-settings.store';
 
 import { useFloatingPlayerHost } from './use-floating-player-host';
 
@@ -117,6 +119,83 @@ describe('useFloatingPlayerHost', () => {
     transport.toggleHideOnPlaylist();
     expect(host.windowHidden.value).toBe(true);
     expect(transport.popoutHidden.value).toBe(true);
+  });
+
+  it('keeps a manually docked video from popping out until maximize', async () => {
+    const playback = createPlaybackSession();
+    const registry = usePlaybackAnchorRegistry();
+    const popout = usePopoutSettingsStore();
+    popout.popoutEnabled = true;
+    popout.popoutAutoDock = false;
+    const { scrollRoot, anchor } = createWheelFixture();
+    const candidate = registry.registerAnchorCandidate(
+      PLAYLIST_VIDEO.videoUrl,
+      anchor,
+      scrollRoot,
+    );
+    playback.launchVideo(PLAYLIST_VIDEO);
+    const host = mountHost(playback);
+
+    playback.dockPlayback();
+    expect(registry.playbackDockMode.value).toBe('dock-latched');
+    expect(host.dockedInline.value).toBe(true);
+    expect(host.windowHidden.value).toBe(false);
+
+    registry.setAnchorCandidateInView(
+      PLAYLIST_VIDEO.videoUrl,
+      candidate,
+      false,
+    );
+    await nextTick();
+    expect(registry.playbackDockMode.value).toBe('dock-latched');
+    expect(host.dockedInline.value).toBe(false);
+    expect(host.windowHidden.value).toBe(true);
+
+    registry.setAnchorCandidateInView(PLAYLIST_VIDEO.videoUrl, candidate, true);
+    await nextTick();
+    expect(host.dockedInline.value).toBe(true);
+    expect(host.windowHidden.value).toBe(false);
+
+    registry.setAnchorCandidateInView(
+      PLAYLIST_VIDEO.videoUrl,
+      candidate,
+      false,
+    );
+    await nextTick();
+    registry.engagePlayback();
+    await nextTick();
+
+    expect(registry.playbackDockMode.value).toBe('float-latched');
+    expect(host.windowHidden.value).toBe(false);
+  });
+
+  it('restores a manually docked popout from playlist maximize', () => {
+    const playback = usePlaybackSession();
+    const registry = usePlaybackAnchorRegistry();
+    playback.launchVideo(PLAYLIST_VIDEO);
+    registry.playbackDockMode.value = 'dock-latched';
+    const transport = usePlaylistTransport();
+    expect(transport.popoutHidden.value).toBe(true);
+
+    transport.toggleHideOnPlaylist();
+
+    expect(registry.playbackDockMode.value).toBe('auto');
+    expect(transport.popoutHidden.value).toBe(false);
+  });
+
+  it('keeps dismissed playback hidden when playback resumes', async () => {
+    const playback = usePlaybackSession();
+    const registry = usePlaybackAnchorRegistry();
+    playback.launchVideo(PLAYLIST_VIDEO);
+    const host = mountHost(playback);
+    registry.dismissPlaybackWindow();
+    playback.reportPlaying(false);
+
+    playback.reportPlaying(true);
+    await nextTick();
+
+    expect(registry.playbackDockMode.value).toBe('dock-dismissed');
+    expect(host.windowHidden.value).toBe(true);
   });
 
   it('scrolls the same inner Chat section as the underlying anchor', () => {

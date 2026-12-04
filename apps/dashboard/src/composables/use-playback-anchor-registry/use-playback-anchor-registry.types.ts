@@ -9,4 +9,5 @@ export interface AnchorCandidate {
   dockCondition?: () => boolean;
 }
 
-export type PlaybackDockMode = 'auto' | 'float-latched' | 'dock-dismissed';
+export type PlaybackDockMode =
+  'auto' | 'float-latched' | 'dock-latched' | 'dock-dismissed';

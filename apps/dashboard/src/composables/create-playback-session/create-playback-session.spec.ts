@@ -222,7 +222,7 @@ describe('createPlaybackSession', () => {
     expect(nonInViewSession.dockedAnchorElement.value).toBe(el);
   });
 
-  it('never docks outside auto dock mode', () => {
+  it('does not dock in float-latched mode', () => {
     const registry = usePlaybackAnchorRegistry();
     usePopoutSettingsStore().popoutEnabled = true;
     registry.registerAnchorCandidate(
@@ -236,6 +236,63 @@ describe('createPlaybackSession', () => {
     registry.playbackDockMode.value = 'float-latched';
 
     expect(session.dockedAnchorCandidate.value).toBeNull();
+  });
+
+  it('latches an explicit dock with autodock disabled', () => {
+    const registry = usePlaybackAnchorRegistry();
+    const popout = usePopoutSettingsStore();
+    popout.popoutEnabled = true;
+    popout.popoutAutoDock = false;
+    const el = document.createElement('div');
+    const candidate = registry.registerAnchorCandidate(
+      VIDEO_ONE.videoUrl,
+      el,
+      null,
+    );
+    const session = createPlaybackSession();
+    session.launchVideo(VIDEO_ONE);
+
+    session.dockPlayback();
+
+    expect(registry.playbackDockMode.value).toBe('dock-latched');
+    expect(session.dockedAnchorElement.value).toBe(el);
+
+    registry.setAnchorCandidateInView(VIDEO_ONE.videoUrl, candidate, false);
+    expect(session.dockedAnchorCandidate.value).toBeNull();
+
+    registry.setAnchorCandidateInView(VIDEO_ONE.videoUrl, candidate, true);
+    expect(session.dockedAnchorElement.value).toBe(el);
+  });
+
+  it.each(['dock-latched', 'dock-dismissed'] as const)(
+    'preserves %s for the same video and resets it for another video',
+    (dockMode) => {
+      const registry = usePlaybackAnchorRegistry();
+      const session = createPlaybackSession();
+      session.launchVideo(VIDEO_ONE);
+      registry.playbackDockMode.value = dockMode;
+
+      session.launchVideo(VIDEO_ONE);
+      expect(registry.playbackDockMode.value).toBe(dockMode);
+
+      session.launchVideo(VIDEO_TWO);
+      expect(registry.playbackDockMode.value).toBe('auto');
+    },
+  );
+
+  it('resets manual window state when playlist advances to another video', () => {
+    const registry = usePlaybackAnchorRegistry();
+    const playlistStore = usePlaylistStore();
+    playlistStore.playlists = [
+      { name: 'main', videos: [VIDEO_ONE, VIDEO_TWO] },
+    ];
+    playlistStore.activePlaylistName = 'main';
+    const session = createPlaybackSession();
+    session.launchVideo(VIDEO_ONE, { videos: [VIDEO_ONE, VIDEO_TWO] });
+    registry.playbackDockMode.value = 'dock-latched';
+
+    expect(session.playNextPlaylistVideo()).toBe(true);
+    expect(registry.playbackDockMode.value).toBe('auto');
   });
 
   it('delegates dock intent to the registry with the visibility result', () => {

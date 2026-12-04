@@ -79,15 +79,13 @@ export function usePlaybackAnchor(
   );
 
   /**
-   * Launch this figure's video into the app-level floating player. Same-URL
-   * re-engagement keeps the mounted player (keyed by URL) and just resets
-   * the dock mode — a click after a dismissal re-follows the anchor. The
-   * candidate is optimistically in-view: a poster click implies the figure
-   * is visible right now; the observer corrects the flag on its next
+   * Launch this figure's video into the app-level floating player. The
+   * session owns same-video and different-video dock restoration policy.
+   * The candidate is optimistically in-view: a poster click implies the
+   * figure is visible right now; the observer corrects the flag on its next
    * callback if it is not.
    */
   function engage() {
-    playbackAnchorStore.engagePlayback();
     if (candidate) {
       playbackAnchorStore.setAnchorCandidateInView(
         videoUrl.value,
