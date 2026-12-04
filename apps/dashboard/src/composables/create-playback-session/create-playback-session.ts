@@ -86,15 +86,25 @@ export function createPlaybackSession() {
     nowPlayingTitle.value = '';
   }
 
+  function prepareDockForVideoLaunch(videoUrl: string): void {
+    const dockMode = playbackAnchorStore.playbackDockMode.value;
+    const shouldPreserveManualWindow =
+      launchedVideo.value?.videoUrl === videoUrl &&
+      (dockMode === 'dock-latched' || dockMode === 'dock-dismissed');
+    if (!shouldPreserveManualWindow) {
+      playbackAnchorStore.resetDockForLaunch();
+    }
+  }
+
   function launchVideo(
     item: VideoGalleryItem,
     playlist?: { videos: VideoGalleryItem[] },
   ) {
+    prepareDockForVideoLaunch(item.videoUrl);
     launchedVideo.value = item;
     launchedFromPlaylist.value = Boolean(playlist);
     launchedPlaylistQueue.value = playlist?.videos ?? [];
     setActivePlayback(item.videoUrl, item.title);
-    playbackAnchorStore.resetDockForLaunch();
   }
 
   function setFloatingPopupRect(rect: FloatingPopupRect | null): void {
@@ -162,8 +172,7 @@ export function createPlaybackSession() {
       .find((item) => playlistStore.isVideoInActivePlaylist(item.videoUrl));
     if (!next) return false;
 
-    launchedVideo.value = next;
-    setActivePlayback(next.videoUrl, next.title);
+    launchVideo(next, { videos: queue });
     return true;
   }
 
@@ -217,7 +226,12 @@ export function createPlaybackSession() {
   );
 
   const dockedAnchorCandidate = computed(() => {
-    if (playbackAnchorStore.playbackDockMode.value !== 'auto') return null;
+    if (
+      playbackAnchorStore.playbackDockMode.value === 'float-latched' ||
+      playbackAnchorStore.playbackDockMode.value === 'dock-dismissed'
+    ) {
+      return null;
+    }
     if (!launchedVideo.value) return null;
     if (
       popoutSettingsStore.popoutHideOnPlaylist &&
@@ -241,7 +255,10 @@ export function createPlaybackSession() {
 
   /** Dock intent: snap inline when a figure is visible, else hide-but-play. */
   function dockPlayback() {
-    playbackAnchorStore.dockPlayback(visibleAnchorCandidate.value !== null);
+    playbackAnchorStore.dockPlayback(
+      visibleAnchorCandidate.value !== null,
+      popoutSettingsStore.popoutAutoDock,
+    );
   }
 
   return {

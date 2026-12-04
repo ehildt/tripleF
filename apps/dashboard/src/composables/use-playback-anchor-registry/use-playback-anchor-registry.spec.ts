@@ -95,10 +95,13 @@ describe('usePlaybackAnchorRegistry', () => {
     registry.dismissPlaybackWindow();
     expect(registry.playbackDockMode.value).toBe('dock-dismissed');
 
-    registry.dockPlayback(true);
+    registry.dockPlayback(true, true);
     expect(registry.playbackDockMode.value).toBe('auto');
 
-    registry.dockPlayback(false);
+    registry.dockPlayback(true, false);
+    expect(registry.playbackDockMode.value).toBe('dock-latched');
+
+    registry.dockPlayback(false, true);
     expect(registry.playbackDockMode.value).toBe('dock-dismissed');
   });
 });
