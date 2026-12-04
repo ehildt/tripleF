@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsArray, IsNotEmpty, IsString } from 'class-validator';
+import { IsArray } from 'class-validator';
 
 export class UpsertPlaylistDto {
   @ApiProperty({
@@ -9,11 +9,4 @@ export class UpsertPlaylistDto {
   })
   @IsArray()
   videos!: Array<Record<string, unknown>>;
-}
-
-export class RenamePlaylistDto {
-  @ApiProperty({ example: 'Focus' })
-  @IsString()
-  @IsNotEmpty()
-  newName!: string;
 }

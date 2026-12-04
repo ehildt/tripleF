@@ -72,6 +72,8 @@ export const commonChatSchema = z.object({
   conversationDeleted: z.string().optional(),
   newConversation: z.string().optional(),
   expiresIn: z.string().optional(),
+  extendTemporaryConversation: z.string().optional(),
+  conversationLocked: z.string().optional(),
   context: z.string().optional(),
   thinkLevel: z.string().optional(),
   streamingPerWord: z.string().optional(),

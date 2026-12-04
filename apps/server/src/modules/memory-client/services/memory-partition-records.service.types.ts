@@ -8,7 +8,7 @@ import type { MemoryPoint } from '@triplef/agent/tools';
  * (cognition-flagged deletes) lives here.
  */
 
-/** Raw `DELETE /memory/text` response — mirror of `MemoryDeleteResponseDto` (memory-partition/dtos/memory-delete-response.dto.ts); shared with the cognition lane's deletes. */
+/** Raw `DELETE /memory/text` response — mirror of `MemoryDeleteResponseDto` (memory-cognition/dtos/memory-delete-response.dto.ts); shared with the cognition lane's deletes. */
 export interface DeleteTextReceipt {
   /** Number of memory points deleted (0 when nothing matched). */
   deleted: number;

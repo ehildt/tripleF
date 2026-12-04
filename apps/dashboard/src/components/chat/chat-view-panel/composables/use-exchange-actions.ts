@@ -18,7 +18,7 @@ export function useExchangeActions(): ExchangeActions {
   const exchanges = useConversationExchanges();
   const { submit: retryHandler } = useSubmit();
 
-  function retryExchange(exchangeId: string) {
+  async function retryExchange(exchangeId: string): Promise<void> {
     const id = conversationSession.activeConversationId.value;
     if (!id) return;
     const conversation = conversationStore.getConversation(id);
@@ -27,8 +27,8 @@ export function useExchangeActions(): ExchangeActions {
     if (idx < 1) return;
     const prev = conversation.exchanges[idx - 1];
     if (prev.role !== 'user') return;
-    void exchanges.deleteExchangeAndPrune(id, prev.id);
-    void retryHandler(prev.content);
+    const deleted = await exchanges.deleteExchangeAndPrune(id, prev.id);
+    if (deleted) await retryHandler(prev.content);
   }
 
   return {

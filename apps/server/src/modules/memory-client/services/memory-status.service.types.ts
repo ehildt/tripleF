@@ -1,7 +1,7 @@
 /**
  * Wire contract of the memory-app status lane (`/api/v1/memory/status`).
  * The memory app owns the wire — mirror of `MemoryStatusResponseDto`
- * (apps/memory: qdrant/dtos/memory-status.dto.ts).
+ * (apps/memory: vector-database/dtos/memory-status.dto.ts).
  */
 
 /** Qdrant collection status for the server's readiness probe. */

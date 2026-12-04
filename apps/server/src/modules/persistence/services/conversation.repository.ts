@@ -6,9 +6,16 @@ import {
 } from '@nestjs/common';
 import { PrismaPg } from '@prisma/adapter-pg';
 
-import { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
+import {
+  type HarnessConversation,
+  Prisma,
+  PrismaClient,
+} from '../../../generated/prisma/client.js';
 import type { DatabaseConfig } from '../../database/configs/database-config.adapter.js';
 import { DATABASE_CONFIG } from '../../database/constants/database.constants.js';
+
+import { pruneConversationRequest } from './helpers/prune-conversation-request.helper.js';
+import type { ConversationPairPrune } from './conversation.service.types.js';
 
 /** One row of `findLatestBySession`: the latest turn per conversation. The
  * `content` JSONB column arrives as a parsed object through the pg driver. */
@@ -56,10 +63,17 @@ export class ConversationRepository implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async findManyByConversation(sessionId: string, conversationId: string) {
+  async findManyByConversation(
+    sessionId: string,
+    conversationId: string,
+  ): Promise<HarnessConversation[]> {
     return this.prisma.harnessConversation.findMany({
       where: { sessionId, conversationId },
-      orderBy: { createdAt: 'asc' },
+      orderBy: [
+        { updatedAt: 'asc' },
+        { createdAt: 'asc' },
+        { requestId: 'asc' },
+      ],
     });
   }
 
@@ -78,7 +92,7 @@ export class ConversationRepository implements OnModuleInit, OnModuleDestroy {
       SELECT DISTINCT ON ("conversationId") "conversationId", "title", "content", "updatedAt"
       FROM "harness_conversation"
       WHERE "sessionId" = ${sessionId}
-      ORDER BY "conversationId" ASC, "updatedAt" DESC
+      ORDER BY "conversationId" ASC, "updatedAt" DESC, "createdAt" DESC, "requestId" DESC
     `;
   }
 
@@ -141,7 +155,7 @@ export class ConversationRepository implements OnModuleInit, OnModuleDestroy {
     sessionId: string,
     conversationId: string,
     requestId: string,
-  ) {
+  ): Promise<HarnessConversation> {
     return this.prisma.harnessConversation.delete({
       where: {
         sessionId_conversationId_requestId: {
@@ -150,6 +164,77 @@ export class ConversationRepository implements OnModuleInit, OnModuleDestroy {
           requestId,
         },
       },
+    });
+  }
+
+  async prunePair(prune: ConversationPairPrune): Promise<HarnessConversation> {
+    const {
+      sessionId,
+      conversationId,
+      requestId,
+      latestRequestId,
+      exchangeIds,
+      title,
+      content,
+    } = prune;
+    return this.prisma.$transaction(async (transaction) => {
+      const turns = await transaction.harnessConversation.findMany({
+        where: { sessionId, conversationId },
+      });
+
+      for (const turn of turns) {
+        if (requestId !== undefined && turn.requestId === requestId) continue;
+        await transaction.harnessConversation.update({
+          where: {
+            sessionId_conversationId_requestId: {
+              sessionId,
+              conversationId,
+              requestId: turn.requestId,
+            },
+          },
+          data: {
+            content: pruneConversationRequest(
+              turn.content as Record<string, unknown>,
+              requestId,
+              exchangeIds,
+            ) as Prisma.InputJsonValue,
+            // Historical snapshots retain their recency. Only the upserted
+            // current snapshot becomes the latest restorable state.
+            updatedAt: turn.updatedAt,
+          },
+        });
+      }
+
+      if (requestId !== undefined) {
+        await transaction.harnessConversation.deleteMany({
+          where: { sessionId, conversationId, requestId },
+        });
+      }
+      const currentContent = pruneConversationRequest(
+        content,
+        requestId,
+        exchangeIds,
+      );
+      return transaction.harnessConversation.upsert({
+        where: {
+          sessionId_conversationId_requestId: {
+            sessionId,
+            conversationId,
+            requestId: latestRequestId,
+          },
+        },
+        create: {
+          sessionId,
+          conversationId,
+          requestId: latestRequestId,
+          title,
+          content: currentContent as Prisma.InputJsonValue,
+        },
+        update: {
+          title,
+          content: currentContent as Prisma.InputJsonValue,
+        },
+      });
     });
   }
 

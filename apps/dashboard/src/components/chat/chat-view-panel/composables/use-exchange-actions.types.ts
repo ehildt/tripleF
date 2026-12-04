@@ -1,3 +1,3 @@
 export interface ExchangeActions {
-  retryExchange: (exchangeId: string) => void;
+  retryExchange: (exchangeId: string) => Promise<void>;
 }

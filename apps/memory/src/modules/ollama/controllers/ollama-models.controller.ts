@@ -5,7 +5,8 @@ import {
   type OllamaModelsCatalog,
 } from '@triplef/ollama-api';
 
-import { WarmModelDto, WarmModelResponseDto } from '../dtos/warm-model.dto.js';
+import { WarmModelDto } from '../dtos/warm-model.dto.js';
+import { WarmModelResponseDto } from '../dtos/warm-model-response.dto.js';
 import { ModelWarmupService } from '../services/model-warmup.service.js';
 
 @ApiTags('Memory Ollama')

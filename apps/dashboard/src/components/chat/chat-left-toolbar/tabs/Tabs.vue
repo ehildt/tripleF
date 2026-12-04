@@ -4,7 +4,7 @@ import { MessagesSquare, Radio } from '@lucide/vue';
 import Tab from '@/components/chat/shared/ui/tab/Tab.vue';
 
 import { useLeftToolbarView } from './composables/use-left-toolbar-view';
-import Conversations from './conversations/Conversations.vue';
+import ConversationList from './conversations/conversation-list/ConversationList.vue';
 import Sockets from './sockets/Sockets.vue';
 import type { TabsProps } from './Tabs.types';
 
@@ -14,6 +14,7 @@ const emit = defineEmits<{
   selectConversation: [id: string];
   deleteConversation: [id: string];
   toggleConversationType: [id: string];
+  extendConversationRetention: [id: string];
   toggleSubscriptionActive: [index: number];
   toggleSubscriptionStream: [index: number];
   removeSubscription: [index: number];
@@ -47,17 +48,18 @@ const { leftToolbarView, selectLeftToolbarView, areSocketsVisible } =
       </div>
     </div>
 
-    <Conversations
+    <ConversationList
       v-if="leftToolbarView === 'conversations' && conversations.length"
       :conversations="conversations"
       :active-conversation-id="activeConversationId"
       :temporary-retention-minutes="temporaryRetentionMinutes"
       @select-conversation="emit('selectConversation', $event)"
       @delete-conversation="emit('deleteConversation', $event)"
-      @toggle-conversation-type="emit('toggleConversationType', $event)"
+      @toggle-type="emit('toggleConversationType', $event)"
+      @extend-retention="emit('extendConversationRetention', $event)"
     />
     <Sockets
-      v-else-if="leftToolbarView === 'sockets' && subscriptions.length"
+      v-if="leftToolbarView === 'sockets' && subscriptions.length"
       :subscriptions="subscriptions"
       :conversation-names-by-event="conversationNamesByEvent"
       @toggle-active="emit('toggleSubscriptionActive', $event)"

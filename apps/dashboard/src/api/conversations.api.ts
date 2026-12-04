@@ -1,5 +1,6 @@
 import type {
   ConversationContent,
+  ConversationPairPruneRequest,
   ConversationSnapshot,
   MergedConversation,
 } from '../types/conversation.model';
@@ -44,7 +45,31 @@ export async function saveConversation(
       body: JSON.stringify({ content }),
     },
   );
+
   if (!res.ok) throw new Error(`Failed to save conversation: ${res.status}`);
+}
+
+export async function pruneConversationPair(
+  request: ConversationPairPruneRequest,
+): Promise<void> {
+  const res = await fetch(
+    getApiUrl(
+      `/api/v1/conversations/${request.sessionId}/${request.conversationId}/prune`,
+    ),
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requestId: request.requestId,
+        latestRequestId: request.latestRequestId,
+        exchangeIds: request.exchangeIds,
+        content: request.content,
+      }),
+    },
+  );
+
+  if (!res.ok)
+    throw new Error(`Failed to prune conversation pair: ${res.status}`);
 }
 
 export async function deleteConversation(
@@ -55,5 +80,6 @@ export async function deleteConversation(
     getApiUrl(`/api/v1/conversations/${sessionId}/${conversationId}`),
     { method: 'DELETE' },
   );
+
   if (!res.ok) throw new Error(`Failed to delete conversation: ${res.status}`);
 }

@@ -73,6 +73,9 @@ export default {
   conversationDeleted: 'Chat gelöscht',
   newConversation: 'Neuer Chat',
   expiresIn: 'Läuft ab {time}',
+  extendTemporaryConversation: 'Ablauf um 3 Tage verlängern',
+  conversationLocked:
+    'Dieser Chat ist abgelaufen. Verlängere ihn oder mache ihn dauerhaft.',
   context: 'Kontext',
   thinkLevel: 'Thinking-Level',
   streamingPerWord: 'Streaming pro Wort',

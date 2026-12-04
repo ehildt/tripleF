@@ -10,8 +10,6 @@ import {
   Query,
 } from '@nestjs/common';
 
-import { MemoryDeleteQueryDto } from '../../memory-partition/dtos/memory-delete-query.dto.js';
-import { MemoryDeleteResponseDto } from '../../memory-partition/dtos/memory-delete-response.dto.js';
 import { MemorySearchService } from '../../memory-partition/services/memory-search.service.js';
 import { VectorizeService } from '../../memory-partition/services/vectorize.service.js';
 import {
@@ -25,6 +23,8 @@ import type { MemoryPoint } from '../../vector-database/models/memory.model.js';
 import { MemoryOverridesService } from '../../vector-database/services/memory-overrides.service.js';
 import { MemoryCognitionQueryDto } from '../dtos/memory-cognition-query.dto.js';
 import { MemoryCognitionSnapshotDto } from '../dtos/memory-cognition-snapshot.dto.js';
+import { MemoryDeleteQueryDto } from '../dtos/memory-delete-query.dto.js';
+import { MemoryDeleteResponseDto } from '../dtos/memory-delete-response.dto.js';
 import { MemorySearchConvictionsDto } from '../dtos/memory-search-convictions.dto.js';
 import { MemoryStoreInsightDto } from '../dtos/memory-store-insight.dto.js';
 import { MemoryCognitionService } from '../services/memory-cognition.service.js';
