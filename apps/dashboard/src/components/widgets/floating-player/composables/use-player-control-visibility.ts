@@ -1,10 +1,16 @@
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import {
+  computed,
+  type MaybeRefOrGetter,
+  onMounted,
+  onUnmounted,
+  ref,
+  toValue,
+  watch,
+} from 'vue';
 
 import type { PlaybackSession } from '@/composables/create-playback-session/create-playback-session';
 
 import type { PlayerControlVisibility } from './use-player-control-visibility.types';
-
-const PROVIDER_CONTROLS_DELAY_MS = 500;
 
 /**
  * Coordinate the app overlay and native/provider controls for the single
@@ -14,6 +20,7 @@ const PROVIDER_CONTROLS_DELAY_MS = 500;
  */
 export function usePlayerControlVisibility(
   session: PlaybackSession,
+  overlayRevealDelayMs: MaybeRefOrGetter<number>,
 ): PlayerControlVisibility {
   const isPointerInside = ref(false);
   const isPointerOnVideo = ref(false);
@@ -43,17 +50,30 @@ export function usePlayerControlVisibility(
     isFocusInside.value = false;
   }
 
+  function scheduleProviderInteractionDisable(): void {
+    clearProviderInteractionDisableTimer();
+    if (!areProviderControlsEnabled.value) return;
+
+    providerInteractionDisableTimer = window.setTimeout(() => {
+      providerInteractionDisableTimer = undefined;
+      if (!isPointerOnVideo.value) {
+        areProviderControlsEnabled.value = false;
+      }
+    }, toValue(overlayRevealDelayMs));
+  }
+
   function onPlayerMove(): void {
     if (isPointerInside.value) return;
     isPointerInside.value = true;
-    // Deliberate pointer presence can reveal our overlay; never combine that
-    // overlay with active provider interaction.
-    areProviderControlsEnabled.value = false;
+    // Re-entry during the grace period preserves provider interaction. The
+    // computed overlay remains suppressed while that interaction is active.
     clearProviderInteractionDisableTimer();
   }
 
   function onPlayerLeave(): void {
-    resetPointerInteraction();
+    isPointerInside.value = false;
+    isPointerOnVideo.value = false;
+    scheduleProviderInteractionDisable();
   }
 
   function onPlayerFocusIn(): void {
@@ -96,15 +116,7 @@ export function usePlayerControlVisibility(
 
   function onVideoLeave(): void {
     isPointerOnVideo.value = false;
-    clearProviderInteractionDisableTimer();
-    if (!areProviderControlsEnabled.value) return;
-
-    providerInteractionDisableTimer = window.setTimeout(() => {
-      providerInteractionDisableTimer = undefined;
-      if (!isPointerOnVideo.value) {
-        areProviderControlsEnabled.value = false;
-      }
-    }, PROVIDER_CONTROLS_DELAY_MS);
+    scheduleProviderInteractionDisable();
   }
 
   const isOverlayVisible = computed(

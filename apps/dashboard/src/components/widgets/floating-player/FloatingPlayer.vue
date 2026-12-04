@@ -21,7 +21,9 @@ import { useFloatingPlayerHost } from './composables/use-floating-player-host';
 import { usePlayerControlVisibility } from './composables/use-player-control-visibility';
 import type { FloatingPlayerProps } from './FloatingPlayer.types';
 
-const props = defineProps<FloatingPlayerProps>();
+const props = withDefaults(defineProps<FloatingPlayerProps>(), {
+  overlayRevealDelayMs: 500,
+});
 
 const {
   launchedVideo,
@@ -45,7 +47,7 @@ const {
   onControlsEnter,
   onVideoActivate,
   onVideoLeave,
-} = usePlayerControlVisibility(props.session);
+} = usePlayerControlVisibility(props.session, () => props.overlayRevealDelayMs);
 
 // The delegation objects carry the popup geometry and player wiring; the
 // consumer picks members off the source instances without renaming them.
@@ -58,6 +60,7 @@ const canDragFromMedia = computed(
     !areProviderControlsEnabled.value &&
     !isUnembeddable.value,
 );
+
 let didDragMedia = false;
 const isMediaDragging = ref(false);
 
