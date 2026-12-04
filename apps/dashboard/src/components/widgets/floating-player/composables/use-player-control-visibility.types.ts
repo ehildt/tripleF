@@ -8,7 +8,7 @@ export interface PlayerControlVisibility {
   areProviderControlsEnabled: Ref<boolean>;
   /** Reveal app controls on deliberate pointer movement over the player. */
   onPlayerMove: () => void;
-  /** Reset pointer interaction when the player is left, retaining focus. */
+  /** Hide pointer controls and start the provider-interaction grace period. */
   onPlayerLeave: () => void;
   /** Reveal app controls when keyboard focus enters the player. */
   onPlayerFocusIn: () => void;
@@ -18,6 +18,6 @@ export interface PlayerControlVisibility {
   onControlsEnter: () => void;
   /** Enable provider interaction on an explicit media click or tap. */
   onVideoActivate: () => void;
-  /** Cut off active provider interaction 500ms after leaving the media. */
+  /** Cut off active provider interaction after the configured reveal delay. */
   onVideoLeave: () => void;
 }

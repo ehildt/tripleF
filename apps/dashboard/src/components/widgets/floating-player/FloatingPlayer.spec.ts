@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   startDrag: vi.fn(),
   forwardDockedWheel: vi.fn(),
   onVideoActivate: vi.fn(),
+  usePlayerControlVisibility: vi.fn(),
 }));
 
 vi.mock('./composables/use-floating-player-host', async () => {
@@ -57,17 +58,18 @@ vi.mock('./composables/use-player-control-visibility', async () => {
   refs.isOverlayVisible = ref(false);
 
   return {
-    usePlayerControlVisibility: () => ({
-      isOverlayVisible: refs.isOverlayVisible,
-      areProviderControlsEnabled: refs.areProviderControlsEnabled,
-      onPlayerMove: vi.fn(),
-      onPlayerLeave: vi.fn(),
-      onPlayerFocusIn: vi.fn(),
-      onPlayerFocusOut: vi.fn(),
-      onControlsEnter: vi.fn(),
-      onVideoActivate: mocks.onVideoActivate,
-      onVideoLeave: vi.fn(),
-    }),
+    usePlayerControlVisibility:
+      mocks.usePlayerControlVisibility.mockReturnValue({
+        isOverlayVisible: refs.isOverlayVisible,
+        areProviderControlsEnabled: refs.areProviderControlsEnabled,
+        onPlayerMove: vi.fn(),
+        onPlayerLeave: vi.fn(),
+        onPlayerFocusIn: vi.fn(),
+        onPlayerFocusOut: vi.fn(),
+        onControlsEnter: vi.fn(),
+        onVideoActivate: mocks.onVideoActivate,
+        onVideoLeave: vi.fn(),
+      }),
   };
 });
 
@@ -102,6 +104,18 @@ describe('FloatingPlayer', () => {
       props: { session: {} as PlaybackSession },
     });
   }
+
+  it('provides default and configured overlay reveal delays', async () => {
+    wrapper = mountPlayer();
+    const getOverlayRevealDelayMs = mocks.usePlayerControlVisibility.mock
+      .calls[0]?.[1] as (() => number) | undefined;
+
+    expect(getOverlayRevealDelayMs).toBeTypeOf('function');
+    expect(getOverlayRevealDelayMs?.()).toBe(500);
+
+    await wrapper.setProps({ overlayRevealDelayMs: 2000 });
+    expect(getOverlayRevealDelayMs?.()).toBe(2000);
+  });
 
   it('activates provider interaction on a plain media click', async () => {
     wrapper = mountPlayer();
