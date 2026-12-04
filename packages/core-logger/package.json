@@ -1,6 +1,6 @@
 {
   "name": "@triplef/core-logger",
-  "description": "A lightweight NestJS LoggerService backed by pino — structured logging with inline context rendering and error-stack preservation.",
+  "description": "A context-first structured logging library for NestJS backed by Pino, with a separate Nest framework adapter.",
   "version": "1.0.3",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
