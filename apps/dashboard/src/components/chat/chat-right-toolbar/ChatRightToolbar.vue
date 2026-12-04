@@ -3,6 +3,7 @@ import { FileImage, History as HistoryIcon, ListVideo } from '@lucide/vue';
 import { computed } from 'vue';
 
 import Tab from '@/components/chat/shared/ui/tab/Tab.vue';
+import TabStrip from '@/components/chat/shared/ui/tab-strip/TabStrip.vue';
 
 import { useAttachmentList } from './composables/use-attachment-list';
 import { useRightToolbarView } from './composables/use-right-toolbar-view';
@@ -67,7 +68,7 @@ const activePanelListeners = computed(() => {
 <template>
   <div class="chat-right-toolbar">
     <div class="chat-right-toolbar__body">
-      <div class="chat-right-toolbar__tabs">
+      <TabStrip>
         <Tab
           v-if="hasAttachments"
           :is-active="activeView === 'files'"
@@ -92,7 +93,7 @@ const activePanelListeners = computed(() => {
         >
           <HistoryIcon />
         </Tab>
-      </div>
+      </TabStrip>
 
       <!-- Each panel is cached so switching tabs preserves its DOM instead of
            remounting it: History would otherwise rebuild its whole message
@@ -124,12 +125,5 @@ const activePanelListeners = computed(() => {
   min-height: 0;
   gap: var(--spacing-0-5);
   width: 100%;
-}
-
-.chat-right-toolbar__tabs {
-  display: flex;
-  gap: var(--spacing-1);
-  width: 100%;
-  flex-shrink: 0;
 }
 </style>

@@ -24,6 +24,9 @@ const emit = defineEmits<{
   position: relative;
   flex: 1 1 0%;
   display: flex;
+  align-items: center;
+  min-width: 0;
+  background-color: var(--color-bg-secondary);
   font-size: 0.75rem;
   font-family: var(--font-mono);
   color: var(--color-fg-muted);
