@@ -2,7 +2,7 @@
 
 # @triplef/core-logger
 
-A lightweight NestJS `LoggerService` backed by pino — structured logging with inline context rendering and error-stack preservation.
+A context-first structured logging library for NestJS backed by Pino, with a separate adapter for Nest framework logging.
 
 `This library is **ESM-only** and does not support CommonJS.`  
 `Your project must use ES modules.`
@@ -13,8 +13,6 @@ A lightweight NestJS `LoggerService` backed by pino — structured logging with 
 
 <!-- DEPBADGE:START -->
 <div align="center">
-
-
 
 # StatusBadges
 
@@ -27,8 +25,6 @@ A lightweight NestJS `LoggerService` backed by pino — structured logging with 
 <br>
 
 <div align="center">
-
-
 
 # DevDependencies
 
@@ -63,8 +59,6 @@ A lightweight NestJS `LoggerService` backed by pino — structured logging with 
 
 <div align="center">
 
-
-
 # PeerDependencies
 
 [![@nestjs/common](https://img.shields.io/badge/_nestjs_common-v12.6.3-88de2b.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=88de2b&logoWidth=40&style=flat)](https://github.com/nestjs/nest)
@@ -78,23 +72,25 @@ A lightweight NestJS `LoggerService` backed by pino — structured logging with 
 
 ## Features
 
-- **NestJS-native** — implements `LoggerService` (`log`, `error`, `warn`, `debug`, `verbose`, `fatal`, `setLogLevels`); the service owns the pino client and delegates to it.
-- **Inline context** — the trailing context string NestJS's static `Logger` appends renders as `[Context] message` in pretty mode and stays a structured `context` field in JSON mode.
-- **Error preservation** — Error instances flow through pino's `err` serializer (type, message, stack); a bare `error(message, stack, context)` stack string is kept verbatim under `stack`.
-- **pino object-first form** — `log({ requestId }, 'request received')` merges bindings with the NestJS context.
+- **Context-first application API** — `trace`, `debug`, `info`, `warn`, `error`, and `fatal` accept a context followed by one typed structured-data object.
+- **One shared Pino instance** — `CoreLoggerService` and `NestLoggerService` use the same configuration, transport, redaction, and level threshold.
+- **Separate Nest adapter** — `NestLoggerService` implements Nest's `LoggerService` callback contract without overloading the application API with ambiguous message/stack/context arguments.
+- **Structured context and errors** — context renders as `[Context] message` in pretty mode and remains a `context` field in JSON; errors use Pino's `err` serializer.
+- **Levels and silence** — all Pino thresholds are supported, including `silent` to disable output.
+- **Reserved-field protection** — callers cannot replace the explicit context, service identity, Pino level, or timestamp through metadata.
 
-## Call shapes
+## Application call shapes
 
-| Call                               | Pino call                                     |
-| ---------------------------------- | --------------------------------------------- |
-| `log('hello')`                     | `info('hello')`                               |
-| `log('hello', 'Ctx')`              | `info({ context: 'Ctx' }, 'hello')`           |
-| `log({ requestId }, 'msg', 'Ctx')` | `info({ requestId, context: 'Ctx' }, 'msg')`  |
-| `log('msg', { requestId }, 'Ctx')` | `info({ requestId, context: 'Ctx' }, 'msg')`  |
-| `error(err, 'Ctx')`                | `error({ err, context: 'Ctx' }, err.message)` |
-| `error('msg', err, 'Ctx')`         | `error({ err, context: 'Ctx' }, 'msg')`       |
-| `error('msg', stack, 'Ctx')`       | `error({ stack, context: 'Ctx' }, 'msg')`     |
-| `verbose(msg)`                     | `trace(msg)`                                  |
+Every application level method has the same two-argument contract. `msg` is required, `err` is optional, and all other fields become structured metadata.
+
+| Call                                              | Pino call                                             |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| `info('Ctx', { msg: 'hello' })`                   | `info({ context: 'Ctx' }, 'hello')`                   |
+| `info('Ctx', { msg: 'hello', requestId: 'r-1' })` | `info({ context: 'Ctx', requestId: 'r-1' }, 'hello')` |
+| `error('Ctx', { msg: 'failed', err })`            | `error({ context: 'Ctx', err }, 'failed')`            |
+| `trace('Ctx', { msg: 'deep', step: 1 })`          | `trace({ context: 'Ctx', step: 1 }, 'deep')`          |
+
+The separate `NestLoggerService` retains Nest's `log`, `error`, `warn`, `debug`, `verbose`, `fatal`, and `setLogLevels` methods for framework bootstrap and internal logging.
 
 ## Installation
 
@@ -127,11 +123,46 @@ export class AppModule {}
 
 ### Bootstrap
 
+Install the Nest adapter for framework messages:
+
+```ts
+import { NestLoggerService } from '@triplef/core-logger';
+
+const app = await NestFactory.create(AppModule, { bufferLogs: true });
+app.useLogger(app.get(NestLoggerService));
+```
+
+### Application logging
+
+Inject `CoreLoggerService`; do not construct a logger or create a child logger for each consumer. Supply the application-wide service identity through Pino's `base` option, for example `base: { service: 'server' }`.
+
 ```ts
 import { CoreLoggerService } from '@triplef/core-logger';
 
-const app = await NestFactory.create(AppModule, { bufferLogs: true });
-app.useLogger(app.get(CoreLoggerService));
+@Injectable()
+export class HarnessContextService {
+  constructor(private readonly logger: CoreLoggerService) {}
+
+  build(requestId: string): void {
+    this.logger.info(HarnessContextService.name, {
+      msg: 'Building harness context',
+      requestId,
+    });
+  }
+}
+```
+
+JSON output contains the same fields used by the call:
+
+```json
+{
+  "level": 30,
+  "time": 1764840000000,
+  "service": "server",
+  "context": "HarnessContextService",
+  "msg": "Building harness context",
+  "requestId": "request-123"
+}
 ```
 
 <br>
