@@ -39,6 +39,10 @@ export default {
   payloadUpdateFailed: 'Der Payload konnte nicht gespeichert werden',
   conversationTypeChangeFailed:
     'Der Speicherort des Chats konnte nicht geändert werden',
+  conversationExtensionFailed:
+    'Der Ablauf des Chats konnte nicht verlängert werden',
+  conversationPairDeleteFailed:
+    'Die Eingabe und Antwort konnten nicht gelöscht werden',
   conversationDeleteFailed: 'Der Chat konnte nicht gelöscht werden',
   failedRemoveFile: 'Die hochgeladene Datei konnte nicht entfernt werden',
   unsupportedFileType:

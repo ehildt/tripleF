@@ -1,5 +1,5 @@
 import { createPinia, setActivePinia } from 'pinia';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope } from 'vue';
 
 import { fetchConversation } from '@/api/conversations.api';
@@ -74,6 +74,10 @@ describe('useConversationCatalog', () => {
     persistence.persistConversation.mockResolvedValue(undefined);
     persistence.removeConversationLocally.mockResolvedValue(undefined);
     persistence.deletePersistentConversation.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('creates a fully initialized conversation with one initial persist', () => {
@@ -248,6 +252,78 @@ describe('useConversationCatalog', () => {
 
     expect(mockedFetchConversation).toHaveBeenCalledTimes(1);
     expect(conversation.loaded).toBe(true);
+  });
+
+  it('clears a locally restored bookmark only after its grace deadline', async () => {
+    const now = 50_000_000;
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const saved = toPersistedConversation(
+      createConversation('Prunable local', {
+        conversationId: 'prunable-local',
+        expiresAt: now - 2_000,
+        graceExpiresAt: now - 1_000,
+      }),
+    );
+    persistence.loadTemporaryConversation.mockResolvedValue(saved);
+    persistence.loadConversations.mockResolvedValue([]);
+    localStorage.setItem('last-active-conversation-id', saved.conversationId);
+
+    await useConversationCatalog().bootstrapConversations();
+
+    expect(mockedFetchConversation).not.toHaveBeenCalled();
+    expect(localStorage.getItem('last-active-conversation-id')).toBeNull();
+  });
+
+  it('extends temporary expiry without changing activity and clears grace', async () => {
+    const now = 60_000_000;
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const catalog = useConversationCatalog();
+    const conversation = catalog.createNewConversation('temporary');
+    conversation.updatedAt = now - 10_000;
+    conversation.expiresAt = now - 1_000;
+    conversation.graceExpiresAt = now + 5_000;
+    const updatedAt = conversation.updatedAt;
+
+    await catalog.extendTemporaryConversation(conversation.id);
+
+    expect(conversation.expiresAt).toBe(now + 3 * 24 * 60 * 60 * 1000);
+    expect(conversation.graceExpiresAt).toBeUndefined();
+    expect(conversation.updatedAt).toBe(updatedAt);
+    expect(persistence.persistConversation).toHaveBeenLastCalledWith(
+      conversation,
+      true,
+    );
+  });
+
+  it('adds three days to a current expiry and rolls back failed extensions', async () => {
+    const now = 70_000_000;
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    const catalog = useConversationCatalog();
+    const conversation = catalog.createNewConversation('temporary');
+    conversation.updatedAt = now;
+    const currentExpiry = now + 60_000;
+    conversation.expiresAt = currentExpiry;
+
+    await catalog.extendTemporaryConversation(conversation.id);
+    expect(conversation.expiresAt).toBe(
+      currentExpiry + 3 * 24 * 60 * 60 * 1000,
+    );
+
+    conversation.expiresAt = now - 1_000;
+    conversation.graceExpiresAt = now + 2_000;
+    persistence.persistConversation.mockRejectedValueOnce(
+      new Error('storage failed'),
+    );
+    await catalog.extendTemporaryConversation(conversation.id);
+
+    expect(conversation.expiresAt).toBe(now - 1_000);
+    expect(conversation.graceExpiresAt).toBe(now + 2_000);
+    expect(toast.error).toHaveBeenCalledWith(
+      "Couldn't extend the conversation expiry",
+    );
   });
 
   it('moves pin destinations through explicit persistence barriers', async () => {

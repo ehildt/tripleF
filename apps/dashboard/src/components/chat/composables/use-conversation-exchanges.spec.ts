@@ -11,13 +11,18 @@ import { useConversationExchanges } from './use-conversation-exchanges';
 const catalog = vi.hoisted(() => ({ loadConversationForWrite: vi.fn() }));
 const persistence = vi.hoisted(() => ({
   persistConversation: vi.fn(async () => {}),
+  prunePersistentConversationPair: vi.fn(async () => {}),
 }));
+const toast = vi.hoisted(() => ({ error: vi.fn() }));
 
 vi.mock('./use-conversation-catalog', () => ({
   useConversationCatalog: () => catalog,
 }));
 vi.mock('./use-conversation-persistence', () => ({
   useConversationPersistence: () => persistence,
+}));
+vi.mock('@/composables/use-toast/use-toast', () => ({
+  useToast: () => toast,
 }));
 
 function seed(loaded = true): Conversation {
@@ -51,6 +56,7 @@ describe('useConversationExchanges', () => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
     persistence.persistConversation.mockResolvedValue(undefined);
+    persistence.prunePersistentConversationPair.mockResolvedValue(undefined);
     catalog.loadConversationForWrite.mockImplementation(async (id: string) =>
       useConversationStore().getConversation(id),
     );
@@ -104,6 +110,10 @@ describe('useConversationExchanges', () => {
     await exchanges.deleteExchangeAndPrune(conversation.id, user.id);
     expect(conversation.exchanges).toHaveLength(0);
     expect(persistence.persistConversation).toHaveBeenCalledTimes(2);
+    expect(persistence.persistConversation).toHaveBeenLastCalledWith(
+      expect.objectContaining({ exchanges: [] }),
+      true,
+    );
   });
 
   it('prunes only the deleted pair from merge selection', async () => {
@@ -129,5 +139,100 @@ describe('useConversationExchanges', () => {
       secondUser.id,
       secondAssistant.id,
     ]);
+  });
+
+  it('commits persistent pair deletion only after durable pruning succeeds', async () => {
+    const conversation = seed();
+    conversation.type = 'persistent';
+    const firstUser = add(conversation, 'user', 'request-1');
+    const firstAssistant = add(conversation, 'assistant', 'request-1');
+    add(conversation, 'user', 'request-2');
+    add(conversation, 'assistant', 'request-2');
+    let finishPrune!: () => void;
+    persistence.prunePersistentConversationPair.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishPrune = resolve;
+        }),
+    );
+
+    const deletion = useConversationExchanges().deleteExchangeAndPrune(
+      conversation.id,
+      firstUser.id,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(conversation.exchanges).toHaveLength(4);
+
+    finishPrune();
+    await expect(deletion).resolves.toBe(true);
+    expect(conversation.exchanges).toHaveLength(2);
+    expect(persistence.prunePersistentConversationPair).toHaveBeenCalledWith(
+      expect.objectContaining({
+        exchanges: [
+          expect.objectContaining({ requestId: 'request-2', role: 'user' }),
+          expect.objectContaining({
+            requestId: 'request-2',
+            role: 'assistant',
+          }),
+        ],
+      }),
+      'request-1',
+      [firstUser.id, firstAssistant.id],
+    );
+    expect(conversation.updatedAt).toBe(
+      persistence.prunePersistentConversationPair.mock.calls[0][0].updatedAt,
+    );
+    expect(persistence.persistConversation).not.toHaveBeenCalled();
+  });
+
+  it('durably prunes legacy persistent pairs by exchange ID', async () => {
+    const conversation = seed();
+    conversation.type = 'persistent';
+    const user = add(conversation, 'user');
+    const assistant = add(conversation, 'assistant');
+    delete user.requestId;
+    delete assistant.requestId;
+
+    await expect(
+      useConversationExchanges().deleteExchangeAndPrune(
+        conversation.id,
+        user.id,
+      ),
+    ).resolves.toBe(true);
+
+    expect(persistence.prunePersistentConversationPair).toHaveBeenCalledWith(
+      expect.objectContaining({ exchanges: [] }),
+      undefined,
+      [user.id, assistant.id],
+    );
+    expect(persistence.persistConversation).not.toHaveBeenCalled();
+    expect(conversation.exchanges).toEqual([]);
+  });
+
+  it('retains visible exchanges and merge selection when deletion fails', async () => {
+    const conversation = seed();
+    conversation.type = 'persistent';
+    const user = add(conversation, 'user', 'request-1');
+    const assistant = add(conversation, 'assistant', 'request-1');
+    useMergeSelectionStore().setMergeSelectedIds(conversation.id, [
+      user.id,
+      assistant.id,
+    ]);
+    persistence.prunePersistentConversationPair.mockRejectedValueOnce(
+      new Error('offline'),
+    );
+
+    await expect(
+      useConversationExchanges().deleteExchangeAndPrune(
+        conversation.id,
+        user.id,
+      ),
+    ).resolves.toBe(false);
+
+    expect(conversation.exchanges).toHaveLength(2);
+    expect(
+      useMergeSelectionStore().getMergeSelectedIds(conversation.id),
+    ).toEqual([user.id, assistant.id]);
+    expect(toast.error).toHaveBeenCalledTimes(1);
   });
 });

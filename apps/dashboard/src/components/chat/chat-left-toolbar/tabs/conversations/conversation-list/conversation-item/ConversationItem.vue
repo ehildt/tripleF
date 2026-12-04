@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { Clock, Pin, Radio, Tag, Trash2 } from '@lucide/vue';
+import {
+  Lock,
+  Radio,
+  Tag,
+  Timer,
+  TimerOff,
+  TimerReset,
+  Trash2,
+} from '@lucide/vue';
 import { ref } from 'vue';
 
 import ToolbarListItem from '@/components/chat/shared/ui/toolbar-list-item/ToolbarListItem.vue';
@@ -10,15 +18,16 @@ import type { ConversationItemProps } from './ConversationItem.types';
 defineProps<ConversationItemProps>();
 
 const emit = defineEmits<{
-  select: [];
-  delete: [];
-  toggleType: [];
+  selectConversation: [];
+  deleteConversation: [];
+  toggleConversationType: [];
+  extendConversationRetention: [];
 }>();
 
-/** Which action button is mid "pop" animation ('pin' | 'delete' | null). */
-const pressedAction = ref<'pin' | 'delete' | null>(null);
+/** Which action button is mid "pop" animation. */
+const pressedAction = ref<'storage' | 'extend' | 'delete' | null>(null);
 
-function press(action: 'pin' | 'delete') {
+function press(action: 'storage' | 'extend' | 'delete'): void {
   pressedAction.value = action;
   window.setTimeout(() => {
     if (pressedAction.value === action) pressedAction.value = null;
@@ -29,12 +38,16 @@ function press(action: 'pin' | 'delete') {
 <template>
   <ToolbarListItem
     class="conversation-item"
+    :class="{
+      'conversation-item--warning': isWarning,
+      'conversation-item--locked': isLocked,
+    }"
     :is-inactive="!isActive"
     is-interactive
-    @select="$emit('select')"
+    @select="$emit('selectConversation')"
   >
     <div class="conversation-item__title">
-      {{ conversation.title || '(untitled)' }}
+      {{ title || '(untitled)' }}
     </div>
     <div class="conversation-item__top">
       <span
@@ -43,41 +56,60 @@ function press(action: 'pin' | 'delete') {
         >{{ contextUsagePercent }}</span
       >
       <div class="conversation-item__icons">
-        <Tooltip
-          v-if="conversation.event"
-          :text="conversation.event"
-          :positions="['bottom', 'top']"
-        >
+        <Tooltip v-if="event" :text="event" :positions="['bottom', 'top']">
           <Radio class="conversation-item__icon" />
         </Tooltip>
-        <Tooltip
-          v-if="conversation.roomId"
-          :text="conversation.roomId"
-          :positions="['bottom', 'top']"
-        >
+        <Tooltip v-if="roomId" :text="roomId" :positions="['bottom', 'top']">
           <Tag class="conversation-item__icon" />
         </Tooltip>
 
         <Tooltip
+          v-if="canExtendRetention"
+          :text="$t('common.extendTemporaryConversation')"
+          :positions="['bottom', 'top']"
+        >
+          <button
+            type="button"
+            class="conversation-item__action"
+            :class="{
+              'conversation-item__action--pressed': pressedAction === 'extend',
+            }"
+            :aria-label="$t('common.extendTemporaryConversation')"
+            @click.stop="
+              press('extend');
+              emit('extendConversationRetention');
+            "
+          >
+            <TimerReset class="conversation-item__action-icon" />
+          </button>
+        </Tooltip>
+
+        <Tooltip
           :text="
-            conversation.type === 'temporary'
+            type === 'temporary'
               ? $t('common.pinToPersistent')
               : $t('common.unpinToTemporary')
           "
           :positions="['bottom', 'top']"
         >
           <template #content>
-            <div class="conversation-item__pin-tooltip">
+            <div class="conversation-item__storage-tooltip">
               <span>
                 {{
-                  conversation.type === 'temporary'
+                  type === 'temporary'
                     ? $t('common.pinToPersistent')
                     : $t('common.unpinToTemporary')
                 }}
               </span>
               <span
-                v-if="conversation.type === 'temporary' && expiresLabel"
-                class="conversation-item__pin-tooltip-expiry"
+                v-if="type === 'temporary' && isLocked"
+                class="conversation-item__storage-tooltip-expiry"
+              >
+                {{ $t('common.conversationLocked') }}
+              </span>
+              <span
+                v-if="type === 'temporary' && !isLocked && expiresLabel"
+                class="conversation-item__storage-tooltip-expiry"
               >
                 {{ $t('common.expiresIn', { time: expiresLabel }) }}
               </span>
@@ -87,25 +119,31 @@ function press(action: 'pin' | 'delete') {
             type="button"
             class="conversation-item__action"
             :class="{
-              'conversation-item__action--pinned':
-                conversation.type === 'persistent',
-              'conversation-item__action--pressed': pressedAction === 'pin',
+              'conversation-item__action--persistent': type === 'persistent',
+              'conversation-item__action--pressed': pressedAction === 'storage',
             }"
             :aria-label="
-              conversation.type === 'temporary'
+              type === 'temporary'
                 ? $t('common.pinToPersistent')
                 : $t('common.unpinToTemporary')
             "
             @click.stop="
-              press('pin');
-              emit('toggleType');
+              press('storage');
+              emit('toggleConversationType');
             "
           >
-            <Clock
-              v-if="conversation.type === 'temporary'"
+            <Lock
+              v-if="type === 'temporary' && isLocked"
               class="conversation-item__action-icon"
             />
-            <Pin v-else class="conversation-item__action-icon" />
+            <Timer
+              v-if="type === 'temporary' && !isLocked"
+              class="conversation-item__action-icon"
+            />
+            <TimerOff
+              v-if="type === 'persistent'"
+              class="conversation-item__action-icon"
+            />
           </button>
         </Tooltip>
 
@@ -119,7 +157,7 @@ function press(action: 'pin' | 'delete') {
             :aria-label="$t('common.delete')"
             @click.stop="
               press('delete');
-              emit('delete');
+              emit('deleteConversation');
             "
           >
             <Trash2 class="conversation-item__action-icon" />
@@ -131,6 +169,15 @@ function press(action: 'pin' | 'delete') {
 </template>
 
 <style scoped>
+.conversation-item.conversation-item--warning {
+  border-color: var(--color-status-warning);
+  animation: conversation-item-warning 2.4s ease-in-out infinite;
+}
+
+.conversation-item.conversation-item--locked {
+  border-color: var(--color-status-warning);
+}
+
 .conversation-item__title {
   flex: 1;
   min-width: 0;
@@ -147,7 +194,7 @@ function press(action: 'pin' | 'delete') {
 }
 
 .conversation-item__context {
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--color-fg-muted);
   flex-shrink: 0;
 }
@@ -166,8 +213,7 @@ function press(action: 'pin' | 'delete') {
   color: var(--color-fg-muted);
 }
 
-/* Pin + delete buttons — match the history-item action styling (accent hover,
-   danger for delete, and a click "pop"). */
+/* Storage, extension, and delete actions — match the history-item styling. */
 .conversation-item__action {
   display: inline-flex;
   align-items: center;
@@ -185,7 +231,7 @@ function press(action: 'pin' | 'delete') {
   color: var(--color-accent-primary);
 }
 
-.conversation-item__action--pinned {
+.conversation-item__action--persistent {
   color: var(--color-accent-primary);
 }
 
@@ -202,14 +248,34 @@ function press(action: 'pin' | 'delete') {
   height: 0.75rem;
 }
 
-.conversation-item__pin-tooltip {
+.conversation-item__storage-tooltip {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
 }
 
-.conversation-item__pin-tooltip-expiry {
+.conversation-item__storage-tooltip-expiry {
   color: var(--color-fg-muted);
+}
+
+@keyframes conversation-item-warning {
+  0%,
+  100% {
+    border-color: color-mix(
+      in srgb,
+      var(--color-status-warning) 45%,
+      transparent
+    );
+  }
+  50% {
+    border-color: var(--color-status-warning);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-item.conversation-item--warning {
+    animation: none;
+  }
 }
 
 @keyframes conversation-item-pop {

@@ -5,7 +5,7 @@ import type {
 
 /** Conversation storage, retention, and ordered-write workflows. */
 export interface ConversationPersistenceSurface {
-  /** Load persistent stubs and unexpired temporary conversations. */
+  /** Load persistent stubs and retained temporary conversations, including grace. */
   loadConversations: (retentionMinutes: number) => Promise<Conversation[]>;
   /** Load one temporary snapshot without treating absence as an error. */
   loadTemporaryConversation: (
@@ -15,6 +15,12 @@ export interface ConversationPersistenceSurface {
   persistConversation: (
     conversation: Conversation,
     requireSuccess?: boolean,
+  ) => Promise<void>;
+  /** Durably prune one request pair before committing its UI deletion. */
+  prunePersistentConversationPair: (
+    conversation: Conversation,
+    requestId: string | undefined,
+    exchangeIds: string[],
   ) => Promise<void>;
   /** Remove a temporary snapshot through the conversation's ordered channel. */
   removeConversationLocally: (

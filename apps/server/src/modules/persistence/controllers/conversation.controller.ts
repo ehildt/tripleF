@@ -5,11 +5,16 @@ import {
   Get,
   NotFoundException,
   Param,
+  Post,
   Put,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { UpsertConversationDto } from '../dtos/conversation.dto.js';
+import type { HarnessConversation } from '../../../generated/prisma/client.js';
+import {
+  PruneConversationDto,
+  UpsertConversationDto,
+} from '../dtos/conversation.dto.js';
 import { ConversationParamsDto } from '../dtos/conversation-params.dto.js';
 import { ConversationService } from '../services/conversation.service.js';
 
@@ -52,6 +57,23 @@ export class ConversationController {
     });
   }
 
+  @Post(':sessionId/:conversationId/prune')
+  @ApiOperation({ summary: 'Prune one pair from every conversation snapshot' })
+  async prunePair(
+    @Param() params: ConversationParamsDto,
+    @Body() body: PruneConversationDto,
+  ): Promise<HarnessConversation> {
+    return this.conversationService.prunePair({
+      sessionId: params.sessionId,
+      conversationId: params.conversationId!,
+      requestId: body.requestId,
+      latestRequestId: body.latestRequestId,
+      exchangeIds: body.exchangeIds,
+      title: body.content.title,
+      content: body.content as unknown as Record<string, unknown>,
+    });
+  }
+
   @Delete(':sessionId/:conversationId')
   @ApiOperation({ summary: 'Delete a conversation and all its turns' })
   async delete(@Param() params: ConversationParamsDto) {
@@ -63,7 +85,9 @@ export class ConversationController {
 
   @Delete(':sessionId/:conversationId/:requestId')
   @ApiOperation({ summary: 'Delete one conversation turn' })
-  async deleteTurn(@Param() params: ConversationParamsDto) {
+  async deleteTurn(
+    @Param() params: ConversationParamsDto,
+  ): Promise<HarnessConversation> {
     return this.conversationService.deleteTurn(
       params.sessionId,
       params.conversationId!,

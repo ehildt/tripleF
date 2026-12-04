@@ -7,7 +7,8 @@ import type {
 import { toPersistedExchange } from './to-persisted-exchange.helper';
 
 /**
- * Project an in-memory conversation into the shape stored on the server.
+ * Project an in-memory conversation into its serialized storage shape.
+ * Browser-only retention fields are removed before persistent HTTP writes.
  * Pending browser file handles live in the attachment store; only their
  * metadata survives here via `savedFileInfos`.
  *
@@ -45,6 +46,8 @@ export function toPersistedConversation(
     task: conversation.task,
     createdAt: conversation.createdAt,
     updatedAt: conversation.updatedAt,
+    expiresAt: conversation.expiresAt,
+    graceExpiresAt: conversation.graceExpiresAt,
     // Stored so the sidebar can show context usage without loading the full
     // conversation. Recalculated on every save (prompt add/delete/numCtx …).
     contextUsagePercent: calcTotalContextPercentage(

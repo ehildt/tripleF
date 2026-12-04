@@ -1,10 +1,14 @@
 import { Injectable } from '@nestjs/common';
 
-import { Prisma } from '../../../generated/prisma/client.js';
+import {
+  type HarnessConversation,
+  Prisma,
+} from '../../../generated/prisma/client.js';
 
 import { mapConversationSnapshot } from './helpers/map-conversation-snapshot.helper.js';
 import { ConversationRepository } from './conversation.repository.js';
 import type {
+  ConversationPairPrune,
   ConversationSnapshot,
   ConversationTurn,
   MergedConversation,
@@ -72,7 +76,11 @@ export class ConversationService {
     sessionId: string,
     conversationId: string,
     requestId: string,
-  ) {
+  ): Promise<HarnessConversation> {
     return this.repository.deleteById(sessionId, conversationId, requestId);
+  }
+
+  async prunePair(prune: ConversationPairPrune): Promise<HarnessConversation> {
+    return this.repository.prunePair(prune);
   }
 }

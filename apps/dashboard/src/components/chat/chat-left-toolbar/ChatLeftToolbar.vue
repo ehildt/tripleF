@@ -32,8 +32,11 @@ const conversationSession = useConversationSession();
 const conversationSettingsStore = useConversationSettingsStore();
 const { conversations } = storeToRefs(conversationStore);
 const { activeConversationId } = conversationSession;
-const { setActiveConversation, toggleConversationType } =
-  useConversationCatalog();
+const {
+  setActiveConversation,
+  toggleConversationType,
+  extendTemporaryConversation,
+} = useConversationCatalog();
 const { temporaryRetentionMinutes } = storeToRefs(conversationSettingsStore);
 
 // KeepAlive deactivates the chat tree on a tab switch — close any open menus
@@ -63,6 +66,7 @@ onDeactivated(closeAllMenus);
       @select-conversation="setActiveConversation"
       @delete-conversation="deleteConversation"
       @toggle-conversation-type="toggleConversationType"
+      @extend-conversation-retention="extendTemporaryConversation"
       @toggle-subscription-active="toggleSubscriptionActive"
       @toggle-subscription-stream="toggleSubscriptionStream"
       @remove-subscription="removeSubscription"

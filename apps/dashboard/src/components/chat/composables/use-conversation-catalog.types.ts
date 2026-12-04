@@ -33,6 +33,8 @@ export interface ConversationCatalogSurface {
     conversationStoreId: string,
     title: string,
   ) => Promise<void>;
+  /** Extend a temporary conversation by three days without touching activity. */
+  extendTemporaryConversation: (conversationStoreId: string) => Promise<void>;
   /** Switch temporary/persistent ownership and persist the result. */
   toggleConversationType: (conversationStoreId: string) => Promise<void>;
 }
