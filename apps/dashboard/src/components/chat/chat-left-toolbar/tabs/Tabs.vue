@@ -2,6 +2,7 @@
 import { MessagesSquare, Radio } from '@lucide/vue';
 
 import Tab from '@/components/chat/shared/ui/tab/Tab.vue';
+import TabStrip from '@/components/chat/shared/ui/tab-strip/TabStrip.vue';
 
 import { useLeftToolbarView } from './composables/use-left-toolbar-view';
 import ConversationList from './conversations/conversation-list/ConversationList.vue';
@@ -26,27 +27,24 @@ const { leftToolbarView, selectLeftToolbarView, areSocketsVisible } =
 
 <template>
   <div class="tabs">
-    <div class="tabs__strip">
-      <div class="tabs__group">
-        <Tab
-          :is-active="leftToolbarView === 'conversations'"
-          :label="$t('common.conversations')"
-          @select="selectLeftToolbarView('conversations')"
-        >
-          <MessagesSquare />
-        </Tab>
-      </div>
+    <TabStrip>
+      <Tab
+        :is-active="leftToolbarView === 'conversations'"
+        :label="$t('common.conversations')"
+        @select="selectLeftToolbarView('conversations')"
+      >
+        <MessagesSquare />
+      </Tab>
 
-      <div v-if="areSocketsVisible" class="tabs__group">
-        <Tab
-          :is-active="leftToolbarView === 'sockets'"
-          :label="$t('common.sockets')"
-          @select="selectLeftToolbarView('sockets')"
-        >
-          <Radio />
-        </Tab>
-      </div>
-    </div>
+      <Tab
+        v-if="areSocketsVisible"
+        :is-active="leftToolbarView === 'sockets'"
+        :label="$t('common.sockets')"
+        @select="selectLeftToolbarView('sockets')"
+      >
+        <Radio />
+      </Tab>
+    </TabStrip>
 
     <ConversationList
       v-if="leftToolbarView === 'conversations' && conversations.length"
@@ -75,19 +73,5 @@ const { leftToolbarView, selectLeftToolbarView, areSocketsVisible } =
   flex-direction: column;
   gap: var(--spacing-0-5);
   width: 100%;
-}
-
-.tabs__strip {
-  display: flex;
-  gap: var(--spacing-0-5);
-  width: 100%;
-}
-
-.tabs__group {
-  background-color: var(--color-bg-secondary);
-  flex: 1 1 0%;
-  display: flex;
-  align-items: center;
-  min-width: 0;
 }
 </style>
