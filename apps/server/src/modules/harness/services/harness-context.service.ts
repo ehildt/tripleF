@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { OllamaApiService } from '@triplef/ollama-api';
 import { Job } from 'bullmq';
 
@@ -23,9 +24,8 @@ import { StepRegistryService } from './step-registry.service.js';
 
 @Injectable()
 export class HarnessContextService {
-  private readonly logger = new Logger(HarnessContextService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly documentConversionService: DocumentConversionService,
     private readonly objectStorage: ObjectStorageService,
     private readonly ollamaConfigService: OllamaConfigService,
@@ -49,18 +49,16 @@ export class HarnessContextService {
 
     this.validateInput(meta);
 
-    this.logger.log(
-      {
-        requestId,
-        step: 'context',
-        sessionId,
-        hasNewImages,
-        newImageCount: meta.length,
-        referencedImageCount: referencedMeta.length,
-        referencedHashes: referencedMeta.map((entry) => entry.hash),
-      },
-      'resolve images',
-    );
+    this.logger.info(HarnessContextService.name, {
+      msg: 'Resolve images',
+      requestId,
+      step: 'context',
+      sessionId,
+      hasNewImages,
+      newImageCount: meta.length,
+      referencedImageCount: referencedMeta.length,
+      referencedHashes: referencedMeta.map((entry) => entry.hash),
+    });
 
     const allMeta = this.mergeMeta(referencedMeta, meta);
     // Uploaded images and document originals both travel as meta entries;
@@ -168,17 +166,15 @@ export class HarnessContextService {
       } else {
         visionExcluded = true;
         effectiveMeta = [];
-        this.logger.log(
-          {
-            requestId,
-            step: 'context',
-            sessionId,
-            model: filters.model,
-            excludedImageCount: imageMeta.length,
-            excludedHashes: imageMeta.map((entry) => entry.hash),
-          },
-          'model does not support vision; excluding images',
-        );
+        this.logger.info(HarnessContextService.name, {
+          msg: 'Model does not support vision; excluding images',
+          requestId,
+          step: 'context',
+          sessionId,
+          model: filters.model,
+          excludedImageCount: imageMeta.length,
+          excludedHashes: imageMeta.map((entry) => entry.hash),
+        });
       }
     }
 
@@ -186,19 +182,17 @@ export class HarnessContextService {
       ? buildVisionExclusionNotice(filters.model!, imageMeta)
       : undefined;
 
-    this.logger.log(
-      {
-        requestId,
-        step: 'context',
-        sessionId,
-        totalImageCount: allMeta.length,
-        providedImageCount: effectiveMeta.length,
-        providedHashes: effectiveMeta.map((entry) => entry.hash),
-        bufferCount: buffers.length,
-        visionExcluded,
-      },
-      'provide to llm',
-    );
+    this.logger.info(HarnessContextService.name, {
+      msg: 'Provide images to LLM',
+      requestId,
+      step: 'context',
+      sessionId,
+      totalImageCount: allMeta.length,
+      providedImageCount: effectiveMeta.length,
+      providedHashes: effectiveMeta.map((entry) => entry.hash),
+      bufferCount: buffers.length,
+      visionExcluded,
+    });
 
     const request = buildChatRequest(
       buffers,

@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   createBrightDataWebSearch,
   createSerperWebSearch,
@@ -22,8 +22,6 @@ import type { ResearchSearchResult } from './research-provider.service.types.js'
  */
 @Injectable()
 export class ResearchProviderService {
-  private readonly logger = new Logger(ResearchProviderService.name);
-
   constructor(
     @Inject(RESEARCH_CONFIG) private readonly config: ResearchConfig,
   ) {}
@@ -80,7 +78,7 @@ export class ResearchProviderService {
   }
 
   private deps(): ToolDependencies {
-    return { getLiveConfig: () => this.snapshot, logger: this.logger };
+    return { getLiveConfig: () => this.snapshot };
   }
 
   /**

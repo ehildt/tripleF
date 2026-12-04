@@ -1,11 +1,9 @@
 export interface MemoryConnectionPanelProps {
-  /** Whether connection loading or persistence disables the controls. */
+  /** Whether connection loading disables the controls. */
   isLoading: boolean;
-  /** Whether System currently manages the shared server/Memory configuration. */
-  isShared: boolean;
   /** Whether selecting a local Memory model preloads its weights. */
   warmModelOnSelect: boolean;
-  /** Whether warm-up editing is loading, saving, or managed by System. */
+  /** Whether warm-up editing is loading or saving. */
   isWarmUpDisabled: boolean;
 }
 

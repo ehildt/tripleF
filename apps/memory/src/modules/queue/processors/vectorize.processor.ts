@@ -254,7 +254,12 @@ export class VectorizeProcessor extends WorkerHost implements OnModuleInit {
     try {
       await this.bullMQLogger.log(job, status, describeVectorizeJob(job));
     } catch (err) {
-      this.logger.error(`bullMQLogger.log failed in on${status}:`, err);
+      this.logger.error(VectorizeProcessor.name, {
+        msg: 'BullMQ lifecycle logging failed',
+        err: err instanceof Error ? err : new Error(String(err)),
+        event: status,
+        jobId: job.id,
+      });
     }
   }
 
@@ -262,7 +267,11 @@ export class VectorizeProcessor extends WorkerHost implements OnModuleInit {
     try {
       await this.bullMQLogger.error(job, 'failed', describeVectorizeJob(job));
     } catch (err) {
-      this.logger.error('bullMQLogger failed in onFailed:', err);
+      this.logger.error(VectorizeProcessor.name, {
+        msg: 'BullMQ failure logging failed',
+        err: err instanceof Error ? err : new Error(String(err)),
+        jobId: job.id,
+      });
     }
   }
 }

@@ -31,12 +31,7 @@ export default {
   serverOllamaHostDescription:
     'Used by the server for chat and harness model calls.',
   memoryOllamaHostDescription:
-    'Used by memory jobs and memory model discovery; sharing is controlled in System.',
-  shareOllamaWithMemory: 'Share server Ollama with Memory',
-  shareOllamaWithMemoryDescription:
-    'Share host, API key, and model warm-up. Enabling turns warm-up on in both apps and synchronizes later server edits and resets.',
-  memoryOllamaSharedHint:
-    'Memory uses the server Ollama host, API key, and warm-up setting. Turn off sharing in System to edit them independently.',
+    'Used by memory jobs and memory model discovery.',
   brightData: 'Bright Data',
   serperApi: 'Serper',
   youtubeApi: 'YouTube',

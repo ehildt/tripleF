@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { VectorizeContext } from './vectorize-context.types.js';
 import { VectorizeStepEngineService } from './vectorize-step-engine.service.js';
@@ -20,7 +20,10 @@ function makeCtx(): VectorizeContext {
 
 function makeEngine() {
   const registry = new VectorizeStepRegistryService();
-  const engine = new VectorizeStepEngineService(registry);
+  const engine = new VectorizeStepEngineService(
+    { warn: vi.fn(), error: vi.fn() } as never,
+    registry,
+  );
   return { engine, registry };
 }
 

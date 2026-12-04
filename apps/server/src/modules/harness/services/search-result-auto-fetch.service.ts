@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { ToolResult } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import type { ToolSet } from 'ai';
 
 import { collectAutoFetchUrls } from '../helpers/execute/collect-auto-fetch-urls.helper.js';
@@ -27,9 +28,10 @@ interface FetchUrlOutcome {
 /** Fetches a bounded set of search-result pages when no fetch tool was selected. */
 @Injectable()
 export class SearchResultAutoFetchService {
-  private readonly logger = new Logger(SearchResultAutoFetchService.name);
-
-  constructor(private readonly toolSelectionService: ToolSelectionService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly toolSelectionService: ToolSelectionService,
+  ) {}
 
   /** Fetch eligible pages in bounded parallel batches with warn-and-continue errors. */
   async fetchSearchResultPages(
@@ -43,10 +45,12 @@ export class SearchResultAutoFetchService {
     if (urls.length === 0) return [];
 
     const fetched = await this.fetchPages(params.ctx, urls, params.onToolEvent);
-    this.logger.log(
-      { requestId: params.ctx.requestId, step: 'execute', urls },
-      'auto-fetched search result pages',
-    );
+    this.logger.info(SearchResultAutoFetchService.name, {
+      msg: 'Auto-fetched search result pages',
+      requestId: params.ctx.requestId,
+      step: 'execute',
+      urls,
+    });
     return fetched;
   }
 
@@ -69,15 +73,13 @@ export class SearchResultAutoFetchService {
       );
       for (const outcome of outcomes) {
         if (outcome.error) {
-          this.logger.warn(
-            {
-              requestId: ctx.requestId,
-              step: 'execute',
-              url: outcome.url,
-              err: outcome.error,
-            },
-            'auto-fetch failed',
-          );
+          this.logger.warn(SearchResultAutoFetchService.name, {
+            msg: 'Auto-fetch failed',
+            requestId: ctx.requestId,
+            step: 'execute',
+            url: outcome.url,
+            err: outcome.error,
+          });
         } else {
           results.push({ toolName: 'webFetch', result: outcome.result });
         }

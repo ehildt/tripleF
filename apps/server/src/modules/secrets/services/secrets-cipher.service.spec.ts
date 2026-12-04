@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { SecretsConfigService } from '../configs/secrets-config.service.js';
 
@@ -10,9 +10,12 @@ const ACTIVE_KEY = crypto.randomBytes(32).toString('hex');
 const PREVIOUS_KEY = crypto.randomBytes(32).toString('hex');
 
 const buildCipher = (activeKey?: string, previousKey?: string) =>
-  new SecretsCipherService({
-    config: { activeKey, previousKey },
-  } as unknown as SecretsConfigService);
+  new SecretsCipherService(
+    { warn: vi.fn() } as never,
+    {
+      config: { activeKey, previousKey },
+    } as unknown as SecretsConfigService,
+  );
 
 describe('SecretsCipherService', () => {
   describe('without an active key', () => {

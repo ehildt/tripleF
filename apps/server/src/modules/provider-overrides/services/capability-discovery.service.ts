@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 /** How long a capability snapshot stays fresh before re-checking. */
 const CAPABILITIES_TTL_MS = 6 * 60 * 60 * 1000;
@@ -11,8 +11,7 @@ const CAPABILITIES_TTL_MS = 6 * 60 * 60 * 1000;
  * any stale snapshot so the UI still has something to show.
  */
 export abstract class CapabilityDiscoveryService<T> {
-  /** Logger context is the concrete subclass name. */
-  protected readonly logger = new Logger(this.constructor.name);
+  constructor(protected readonly logger: CoreLoggerService) {}
 
   private cached?: T;
   private cachedKey?: string;
@@ -49,9 +48,10 @@ export abstract class CapabilityDiscoveryService<T> {
       this.cachedKey = key;
       this.lastRefreshAt = Date.now();
     } catch (error) {
-      this.logger.warn(
-        `Capability check failed: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(this.constructor.name, {
+        msg: 'Capability check failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     } finally {
       this.refreshInFlight = undefined;
     }

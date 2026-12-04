@@ -1,10 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 @Injectable()
 export class HarnessCancellationService {
-  private readonly logger = new Logger(HarnessCancellationService.name);
   private readonly controllers = new Map<string, AbortController>();
   private readonly listeners = new Map<string, () => void>();
+
+  constructor(private readonly logger: CoreLoggerService) {}
 
   register(requestId: string): AbortController {
     this.deregister(requestId, { quiet: true });
@@ -15,10 +17,12 @@ export class HarnessCancellationService {
     const listener = () => {
       if (controller.signal.reason === 'deregister-quiet') return;
 
-      this.logger.log(
-        { requestId, step: 'cancellation', reason: controller.signal.reason },
-        `request ${requestId} aborted`,
-      );
+      this.logger.info(HarnessCancellationService.name, {
+        msg: 'Request aborted',
+        requestId,
+        step: 'cancellation',
+        reason: controller.signal.reason,
+      });
     };
     this.listeners.set(requestId, listener);
     controller.signal.addEventListener('abort', listener);

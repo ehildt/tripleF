@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { fetchWithTimeout } from '@triplef/agent/tools';
 import { SEARCH_TIMEOUT_MS } from '@triplef/agent/tools';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { CapabilityDiscoveryService } from './capability-discovery.service.js';
 import type { SerperCapabilities } from './serper-discovery.service.types.js';
@@ -12,6 +13,10 @@ import type { SerperCapabilities } from './serper-discovery.service.types.js';
  */
 @Injectable()
 export class SerperDiscoveryService extends CapabilityDiscoveryService<SerperCapabilities> {
+  constructor(logger: CoreLoggerService) {
+    super(logger);
+  }
+
   protected async fetchCapabilities(key: string): Promise<SerperCapabilities> {
     const res = await fetchWithTimeout(
       'https://google.serper.dev/account',
@@ -34,9 +39,11 @@ export class SerperDiscoveryService extends CapabilityDiscoveryService<SerperCap
       rateLimit: data.rateLimit,
       checkedAt: new Date().toISOString(),
     };
-    this.logger.log(
-      `Serper account discovered (${capabilities.remainingCredits} credits remaining, ${capabilities.rateLimit}/min)`,
-    );
+    this.logger.info(this.constructor.name, {
+      msg: 'Serper account discovered',
+      remainingCredits: capabilities.remainingCredits,
+      rateLimit: capabilities.rateLimit,
+    });
     return capabilities;
   }
 }

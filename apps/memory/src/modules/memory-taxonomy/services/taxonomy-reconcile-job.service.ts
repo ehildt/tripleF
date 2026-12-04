@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import {
   type MemoryTaxonomyKind,
@@ -80,9 +81,8 @@ interface ReconcileCounts {
  */
 @Injectable()
 export class TaxonomyReconcileJobService {
-  private readonly logger = new Logger(TaxonomyReconcileJobService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly taxonomy: MemoryTaxonomyRepository,
     private readonly taxonomyMerge: TaxonomyMergeService,
     private readonly taxonomyVectors: TaxonomyVectorRepository,
@@ -128,9 +128,14 @@ export class TaxonomyReconcileJobService {
       }
     }
 
-    this.logger.log(
-      `taxonomy-reconcile ${data.lane}/${data.scopeKey}: ${counts.candidates} candidate pairs — auto-merged ${counts.autoMerged}, llm-merged ${counts.llmMerged}, distinct ${counts.distinct}, deferred ${counts.deferred}; hierarchy minted ${hierarchyMinted}${data.dryRun ? ' (dryRun)' : ''}`,
-    );
+    this.logger.info(TaxonomyReconcileJobService.name, {
+      msg: 'Taxonomy reconciliation completed',
+      lane: data.lane,
+      scopeKey: data.scopeKey,
+      hierarchyMinted,
+      dryRun: data.dryRun ?? false,
+      ...counts,
+    });
   }
 
   /**
@@ -268,9 +273,17 @@ export class TaxonomyReconcileJobService {
     const how = auto ? pair.signal : 'llm';
 
     if (data.dryRun) {
-      this.logger.log(
-        `taxonomy-reconcile [dryRun]: ${pair.kind} "${loser.name}" → "${winner.name}" (${how}, ${pair.score.toFixed(3)}, leaves ${countA}/${countB})`,
-      );
+      this.logger.info(TaxonomyReconcileJobService.name, {
+        msg: 'Taxonomy reconciliation dry-run merge',
+        lane: data.lane,
+        scopeKey: data.scopeKey,
+        kind: pair.kind,
+        merged: loser.name,
+        into: winner.name,
+        how,
+        score: pair.score,
+        leaves: [countA, countB],
+      });
       return auto ? 'autoMerged' : 'llmMerged';
     }
 
@@ -283,18 +296,16 @@ export class TaxonomyReconcileJobService {
       score: pair.score,
     });
     mergedIds.add(loser.id);
-    this.logger.log(
-      {
-        lane: data.lane,
-        scopeKey: data.scopeKey,
-        kind: pair.kind,
-        merged: loser.name,
-        into: winner.name,
-        how,
-        score: pair.score,
-      },
-      'taxonomy-reconcile merged labels',
-    );
+    this.logger.info(TaxonomyReconcileJobService.name, {
+      msg: 'Taxonomy reconciliation merged labels',
+      lane: data.lane,
+      scopeKey: data.scopeKey,
+      kind: pair.kind,
+      merged: loser.name,
+      into: winner.name,
+      how,
+      score: pair.score,
+    });
     return auto ? 'autoMerged' : 'llmMerged';
   }
 

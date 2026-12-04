@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 
 import { MemoryEncyclopediaService } from '../../../memory-client/services/memory-encyclopedia.service.js';
@@ -35,9 +36,8 @@ const LINK_VERIFICATION_TOOL_CATEGORIES = new Set([
 
 @Injectable()
 export class SanitizeStepService implements StepHandler {
-  private readonly logger = new Logger(SanitizeStepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly sanitizeAction: SanitizeActionService,
     private readonly io: SocketIOService,
     private readonly memoryEncyclopedia: MemoryEncyclopediaService,
@@ -70,26 +70,24 @@ export class SanitizeStepService implements StepHandler {
     ctx.request.messages = result.messages;
     this.appendIngestedMeta(ctx, result.ingestedImages);
 
-    this.logger.log(
-      {
-        requestId: ctx.requestId,
-        step: 'sanitize',
-        model: ctx.model,
-        toolCount: result.toolResults.length,
-        availableImageCount: result.availableImageCount,
-        ingestedImageCount: result.ingestedImages?.length ?? 0,
-        availableVideoCount: result.availableVideoCount,
-        sampleImageUrls: result.toolResults
-          .flatMap((tr) => extractImageSearchItems([tr]))
-          .slice(0, 3)
-          .map((i) => i.imageUrl),
-        sampleVideoUrls: result.toolResults
-          .flatMap((tr) => extractVideoSearchItems([tr]))
-          .slice(0, 3)
-          .map((v) => v.videoUrl),
-      },
-      'results sanitized',
-    );
+    this.logger.info(SanitizeStepService.name, {
+      msg: 'Results sanitized',
+      requestId: ctx.requestId,
+      step: 'sanitize',
+      model: ctx.model,
+      toolCount: result.toolResults.length,
+      availableImageCount: result.availableImageCount,
+      ingestedImageCount: result.ingestedImages?.length ?? 0,
+      availableVideoCount: result.availableVideoCount,
+      sampleImageUrls: result.toolResults
+        .flatMap((toolResult) => extractImageSearchItems([toolResult]))
+        .slice(0, 3)
+        .map((image) => image.imageUrl),
+      sampleVideoUrls: result.toolResults
+        .flatMap((toolResult) => extractVideoSearchItems([toolResult]))
+        .slice(0, 3)
+        .map((video) => video.videoUrl),
+    });
   }
 
   private async indexDocuments(ctx: HarnessContext): Promise<void> {
@@ -100,24 +98,20 @@ export class SanitizeStepService implements StepHandler {
     });
     if (!outcome) return;
     if (outcome.rejectedDocs?.length) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          rejectedDocs: outcome.rejectedDocs,
-        },
-        'encyclopedia index dropped oversized/empty uploads',
-      );
-    }
-    this.logger.log(
-      {
+      this.logger.warn(SanitizeStepService.name, {
+        msg: 'Encyclopedia index dropped oversized or empty uploads',
         requestId: ctx.requestId,
         step: 'sanitize',
-        storedDocs: outcome.storedDocs,
-        reusedDocs: outcome.reusedDocs,
-      },
-      'encyclopedia documents indexed',
-    );
+        rejectedDocs: outcome.rejectedDocs,
+      });
+    }
+    this.logger.info(SanitizeStepService.name, {
+      msg: 'Encyclopedia documents indexed',
+      requestId: ctx.requestId,
+      step: 'sanitize',
+      storedDocs: outcome.storedDocs,
+      reusedDocs: outcome.reusedDocs,
+    });
   }
 
   private resolveSanitizeStatus(ctx: HarnessContext): string | undefined {

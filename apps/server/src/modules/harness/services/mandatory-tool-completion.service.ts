@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { buildMissingToolsPrompt } from '@triplef/agent/prompts';
 import type { ToolResult } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import type { ToolSet } from 'ai';
 
 import { buildEodhdFallbackInput } from '../helpers/execute/build-eodhd-fallback-input.helper.js';
@@ -17,9 +18,10 @@ import { ToolModelService } from './tool-model.service.js';
 /** Recovers mandatory tools omitted by the primary research model call. */
 @Injectable()
 export class MandatoryToolCompletionService {
-  private readonly logger = new Logger(MandatoryToolCompletionService.name);
-
-  constructor(private readonly toolModel: ToolModelService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly toolModel: ToolModelService,
+  ) {}
 
   /** Ask once for model-authored inputs, then use only deterministic EODHD inputs. */
   async completeMandatoryTools(
@@ -52,14 +54,12 @@ export class MandatoryToolCompletionService {
       (name) => !results.some((result) => result.toolName === name),
     );
     if (dropped.length > 0) {
-      this.logger.warn(
-        {
-          requestId: params.ctx.requestId,
-          step: 'execute',
-          tools: dropped,
-        },
-        'skipped missing tools',
-      );
+      this.logger.warn(MandatoryToolCompletionService.name, {
+        msg: 'Skipped missing tools',
+        requestId: params.ctx.requestId,
+        step: 'execute',
+        tools: dropped,
+      });
     }
 
     return {
@@ -99,14 +99,12 @@ export class MandatoryToolCompletionService {
         outputTokens: completion.usage?.outputTokens ?? 0,
       };
     } catch (error) {
-      this.logger.warn(
-        {
-          requestId: params.ctx.requestId,
-          step: 'execute',
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        'missing tools completion failed',
-      );
+      this.logger.warn(MandatoryToolCompletionService.name, {
+        msg: 'Missing-tools completion failed',
+        requestId: params.ctx.requestId,
+        step: 'execute',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return { results: [], inputTokens: 0, outputTokens: 0 };
     }
   }
@@ -137,15 +135,13 @@ export class MandatoryToolCompletionService {
         });
         invocations.push({ toolName, result });
       } catch (error) {
-        this.logger.warn(
-          {
-            requestId: ctx.requestId,
-            step: 'execute',
-            toolName,
-            err: error instanceof Error ? error : new Error(String(error)),
-          },
-          'missing tool error',
-        );
+        this.logger.warn(MandatoryToolCompletionService.name, {
+          msg: 'Missing tool invocation failed',
+          requestId: ctx.requestId,
+          step: 'execute',
+          toolName,
+          err: error instanceof Error ? error : new Error(String(error)),
+        });
       }
     }
     return invocations;

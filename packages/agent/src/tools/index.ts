@@ -102,7 +102,6 @@ export * from './serper/webpage-scrape.types.js';
 export * from './types/config.types.js';
 export * from './types/market-daily-bar.types.js';
 export * from './types/tool-dependencies.types.js';
-export * from './types/tool-logger.types.js';
 export * from './web-fetch/extract-article-text.helper.js';
 export * from './web-fetch/web-fetch.schema.js';
 export * from './web-fetch/web-fetch.tool.js';

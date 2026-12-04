@@ -25,15 +25,9 @@ export function createBrightDataShoppingSearch(deps: ToolDependencies): Tool {
           error: 'Bright Data shopping search is not enabled',
         };
 
-      deps.logger.log(`Bright Data shopping search for "${query}"`);
       const body: Record<string, unknown> = {};
       applyLocaleParams(body, lang ?? deps.defaultLang);
       const num = Math.min(reqCount ?? cfg.shopping.results, SEARCH_API_RESULTS_CAP);
-      if (num < (reqCount ?? cfg.shopping.results)) {
-        deps.logger.warn(
-          `Bright Data shopping results clamped to ${SEARCH_API_RESULTS_CAP} (top-3 rank cutoff) for "${query}"`,
-        );
-      }
       const url = buildGoogleUrl(query, {
         udm: 28,
         hl: body.hl,
@@ -45,14 +39,10 @@ export function createBrightDataShoppingSearch(deps: ToolDependencies): Tool {
           timeoutMs: BRIGHT_DATA_TIMEOUT_MS,
         })) as BrightDataShoppingSearchResponse;
         const shopping = data.shopping ?? [];
-        if (!shopping.length) {
-          deps.logger.warn(`Bright Data shopping returned 0 results for "${query}"`);
-          return { results: [] };
-        }
+        if (!shopping.length) return { results: [] };
         const results = shopping.map(mapBrightDataShoppingResult);
         return { results };
-      } catch (err) {
-        deps.logger.warn(`Bright Data shopping search failed for "${query}": ${String(err)}`);
+      } catch {
         return { results: [] };
       }
     },

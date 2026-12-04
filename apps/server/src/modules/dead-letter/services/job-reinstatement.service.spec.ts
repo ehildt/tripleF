@@ -32,6 +32,7 @@ const buildService = () => {
   const vectorizeQueue = buildQueue();
   const repository = buildRepository();
   const service = new JobReinstatementService(
+    { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
     harnessQueue,
     vectorizeQueue,
     repository,

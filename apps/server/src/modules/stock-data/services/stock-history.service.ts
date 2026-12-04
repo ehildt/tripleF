@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { computeMissingRanges } from '../helpers/compute-missing-ranges.helper.js';
 import {
@@ -37,9 +38,8 @@ const RETENTION_DAYS = 3650;
  */
 @Injectable()
 export class StockHistoryService {
-  private readonly logger = new Logger(StockHistoryService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly repository: StockHistoryRepository,
     @Inject(MARKET_HISTORY_PROVIDER)
     private readonly provider: MarketHistoryProvider,
@@ -98,9 +98,13 @@ export class StockHistoryService {
     for (const gap of missing) {
       const bars = await this.provider.fetchDailyBars(ticker, gap.from, gap.to);
       await this.repository.upsertBars(ticker, bars);
-      this.logger.log(
-        `Backfilled ${bars.length} bars for ${ticker} [${gap.from}..${gap.to}]`,
-      );
+      this.logger.info(StockHistoryService.name, {
+        msg: 'Backfilled market history',
+        bars: bars.length,
+        ticker,
+        from: gap.from,
+        to: gap.to,
+      });
     }
 
     await this.repository.replaceRanges(

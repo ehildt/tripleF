@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PdfPageDescribeService } from './pdf-page-describe.service.js';
@@ -12,6 +13,10 @@ describe('PdfPageDescribeService', () => {
     generateChat = vi.fn(async () => ({ text: '  layout and text  ' }));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { debug: vi.fn(), info: vi.fn() },
+        },
         PdfPageDescribeService,
         { provide: AiSdkService, useValue: { generateChat } },
       ],

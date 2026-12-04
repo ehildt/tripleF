@@ -26,13 +26,7 @@ export function createSerperNewsSearch(deps: ToolDependencies): Tool {
         return { results: [], error: 'Serper.dev news is not enabled' };
       }
 
-      deps.logger.log(`Serper.dev News search for "${query}"`);
       const num = Math.min(reqCount ?? cfg.news.results, cfg.news.results, SEARCH_API_RESULTS_CAP);
-      if (num < (reqCount ?? cfg.news.results)) {
-        deps.logger.warn(
-          `Serper.dev news results clamped to ${SEARCH_API_RESULTS_CAP} (top-3 rank cutoff) for "${query}"`,
-        );
-      }
       const newsBody: Record<string, unknown> = {
         q: query,
         num,
@@ -55,11 +49,6 @@ export function createSerperNewsSearch(deps: ToolDependencies): Tool {
       // Same google.com/goto wrapper defense as web search — unresolved
       // wrapper links must never reach citations or page fetching.
       const results = mapped.filter((r) => !isGoogleGotoLink(r.url));
-      if (results.length < mapped.length) {
-        deps.logger.warn(
-          `Serper.dev dropped ${mapped.length - results.length} unresolved google.com/goto link(s) for "${query}"`,
-        );
-      }
       return { results };
     },
   });

@@ -1,10 +1,11 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type {
   IntentResult,
   ToolName,
   VariantName,
 } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { OBSIDIAN_WRITE_TOOL_NAMES } from '../constants/obsidian-curation.constant.js';
 import { buildExecuteMessages } from '../helpers/execute/build-execute-messages.helper.js';
@@ -36,9 +37,8 @@ interface VariantRequestResult {
 /** Executes the research wave while withholding Obsidian writes for curation. */
 @Injectable()
 export class ResearchExecutionService {
-  private readonly logger = new Logger(ResearchExecutionService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly toolSelectionService: ToolSelectionService,
     private readonly toolModel: ToolModelService,
     private readonly mandatoryToolCompletion: MandatoryToolCompletionService,
@@ -118,10 +118,12 @@ export class ResearchExecutionService {
         images.availableVariants,
         researchIntent,
       );
-    this.logger.log(
-      { requestId: ctx.requestId, step: 'execute', ...historySelection },
-      'history selected',
-    );
+    this.logger.info(ResearchExecutionService.name, {
+      msg: 'Research history selected',
+      requestId: ctx.requestId,
+      step: 'execute',
+      ...historySelection,
+    });
 
     const result = await this.toolModel.generateWithTools({
       ctx,
@@ -136,17 +138,15 @@ export class ResearchExecutionService {
     let outputTokens = result.usage?.outputTokens ?? 0;
 
     if (toolResults.length === 0) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'execute',
-          model: ctx.model,
-          textPreview: intent.tools.some((name) => name.startsWith('obsidian'))
-            ? undefined
-            : result.text.slice(0, 300),
-        },
-        'no tool calls',
-      );
+      this.logger.warn(ResearchExecutionService.name, {
+        msg: 'No tool calls produced',
+        requestId: ctx.requestId,
+        step: 'execute',
+        model: ctx.model,
+        textPreview: intent.tools.some((name) => name.startsWith('obsidian'))
+          ? undefined
+          : result.text.slice(0, 300),
+      });
     }
 
     const missing = await this.mandatoryToolCompletion.completeMandatoryTools({
@@ -160,14 +160,12 @@ export class ResearchExecutionService {
     outputTokens += missing.outputTokens;
     if (missing.results.length > 0) {
       toolResults.push(...missing.results);
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'execute',
-          tools: missing.results.map((toolResult) => toolResult.toolName),
-        },
-        'missing tools invoked',
-      );
+      this.logger.info(ResearchExecutionService.name, {
+        msg: 'Missing tools invoked',
+        requestId: ctx.requestId,
+        step: 'execute',
+        tools: missing.results.map((toolResult) => toolResult.toolName),
+      });
     }
 
     const autoFetched = await this.searchResultAutoFetch.fetchSearchResultPages(

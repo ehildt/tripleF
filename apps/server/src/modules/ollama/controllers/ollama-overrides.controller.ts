@@ -19,7 +19,7 @@ export class OllamaOverridesController {
 
   @Put()
   @ApiOperation({
-    summary: 'Update Ollama connection, warm-up, and optional Memory sharing',
+    summary: 'Update the server Ollama connection and warm-up preference',
   })
   async updateConfig(
     @Body() body: OllamaOverridesPatchDto,

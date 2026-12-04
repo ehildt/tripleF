@@ -29,6 +29,7 @@ function makeService() {
     getConvictionMaxPerCluster: vi.fn(),
   };
   const service = new MemoryReflectService(
+    { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } as never,
     adjudicator as never,
     frictions as never,
     memoryRepository as never,

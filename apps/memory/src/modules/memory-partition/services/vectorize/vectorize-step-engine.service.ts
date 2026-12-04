@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type {
   VectorizeContext,
@@ -21,9 +22,8 @@ import type { VectorizeStepRegistry } from './vectorize-step-registry.service.ty
  */
 @Injectable()
 export class VectorizeStepEngineService {
-  private readonly logger = new Logger(VectorizeStepEngineService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly stepRegistryService: VectorizeStepRegistryService,
   ) {}
 
@@ -31,10 +31,12 @@ export class VectorizeStepEngineService {
     while (!this.isGoalFinished(ctx)) {
       const step = this.selectNextStep(ctx, this.stepRegistryService.registry);
       if (!step) {
-        this.logger.warn(
-          { jobId: ctx.jobId, requestId: ctx.requestId, step: 'engine' },
-          `No runnable step found for job ${ctx.jobId}`,
-        );
+        this.logger.warn(VectorizeStepEngineService.name, {
+          msg: 'No runnable vectorize step found',
+          jobId: ctx.jobId,
+          requestId: ctx.requestId,
+          step: 'engine',
+        });
         break;
       }
       await this.executeStep(step, ctx, this.stepRegistryService.registry);
@@ -84,15 +86,13 @@ export class VectorizeStepEngineService {
       ctx.done = true;
       ctx.error = message;
 
-      this.logger.error(
-        {
-          jobId: ctx.jobId,
-          requestId: ctx.requestId,
-          step: stepId,
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        `Step ${stepId} failed for job ${ctx.jobId}`,
-      );
+      this.logger.error(VectorizeStepEngineService.name, {
+        msg: 'Vectorize step failed',
+        jobId: ctx.jobId,
+        requestId: ctx.requestId,
+        step: stepId,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       // Rethrow: BullMQ's retry/classification must see transient failures.
       throw error;
     }

@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { isImageTaskTemplate } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
 import { SharpService } from '../../sharp/services/sharp.service.js';
@@ -59,9 +60,8 @@ interface CloudImageIngestionResult {
 /** Validates, deduplicates, filters, and ingests media before message assembly. */
 @Injectable()
 export class MediaSanitizationService {
-  private readonly logger = new Logger(MediaSanitizationService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly mediaUrlValidator: MediaUrlValidatorService,
     private readonly cloudImageIngestion: CloudImageIngestionService,
     private readonly providerOverrides: ProviderOverridesService,
@@ -112,15 +112,13 @@ export class MediaSanitizationService {
     const { items: dedupedImages, removedCount: removedDuplicateImages } =
       await dedupeImagesByFingerprint(verifiedImages);
     if (removedDuplicateImages > 0) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          removedDuplicateImages,
-          remainingImages: dedupedImages.length,
-        },
-        'deduplicated images by content hash',
-      );
+      this.logger.info(MediaSanitizationService.name, {
+        msg: 'Deduplicated images by content hash',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        removedDuplicateImages,
+        remainingImages: dedupedImages.length,
+      });
     }
 
     // Media-list follow-ups suppress repeats through the shown-media
@@ -173,15 +171,13 @@ export class MediaSanitizationService {
       ingestion.ingestedForRewrite.map((image) => image.sourceUrl),
     );
     if (droppedImageUrls.size > 0) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          droppedCount: droppedImageUrls.size,
-          sampledUrls: Array.from(droppedImageUrls).slice(0, 5),
-        },
-        'dropped un-ingestable external images',
-      );
+      this.logger.warn(MediaSanitizationService.name, {
+        msg: 'Dropped un-ingestable external images',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        droppedCount: droppedImageUrls.size,
+        sampledUrls: Array.from(droppedImageUrls).slice(0, 5),
+      });
     }
 
     const finalToolResults =
@@ -235,15 +231,13 @@ export class MediaSanitizationService {
 
     const removedCount = dedupedImages.length - fresh.length;
     if (removedCount > 0) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          removedCount,
-          remainingCount: fresh.length,
-        },
-        'skipped previously shown images',
-      );
+      this.logger.info(MediaSanitizationService.name, {
+        msg: 'Skipped previously shown images',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        removedCount,
+        remainingCount: fresh.length,
+      });
     }
 
     return fresh.map(({ item }) => item);
@@ -272,15 +266,13 @@ export class MediaSanitizationService {
 
     const removedCount = videos.length - fresh.length;
     if (removedCount > 0) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          removedCount,
-          remainingCount: fresh.length,
-        },
-        'skipped previously shown videos',
-      );
+      this.logger.info(MediaSanitizationService.name, {
+        msg: 'Skipped previously shown videos',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        removedCount,
+        remainingCount: fresh.length,
+      });
     }
 
     return fresh;
@@ -323,15 +315,13 @@ export class MediaSanitizationService {
 
     const removedCount = verifiedImages.length - fresh.length;
     if (removedCount > 0) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          removedCount,
-          remainingCount: fresh.length,
-        },
-        'skipped previously shown images',
-      );
+      this.logger.info(MediaSanitizationService.name, {
+        msg: 'Skipped previously shown ingested images',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        removedCount,
+        remainingCount: fresh.length,
+      });
     }
 
     return fresh;
@@ -384,15 +374,13 @@ export class MediaSanitizationService {
     ].map((result) => result.url);
 
     if (broken.length > 0) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          brokenCount: broken.length,
-          sampledUrls: broken.slice(0, 5),
-        },
-        'removed broken or undersized image urls',
-      );
+      this.logger.info(MediaSanitizationService.name, {
+        msg: 'Removed broken or undersized image URLs',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        brokenCount: broken.length,
+        sampledUrls: broken.slice(0, 5),
+      });
     }
 
     return new Set(broken);
@@ -416,15 +404,13 @@ export class MediaSanitizationService {
       .map((result) => result.url);
 
     if (broken.length > 0) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          brokenCount: broken.length,
-          sampledUrls: broken.slice(0, 5),
-        },
-        'removed broken video thumbnails',
-      );
+      this.logger.info(MediaSanitizationService.name, {
+        msg: 'Removed broken video thumbnails',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        brokenCount: broken.length,
+        sampledUrls: broken.slice(0, 5),
+      });
     }
 
     return new Set(broken);
@@ -448,15 +434,13 @@ export class MediaSanitizationService {
       .map((result) => result.url);
 
     if (broken.length > 0) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'sanitize',
-          brokenCount: broken.length,
-          sampledUrls: broken.slice(0, 5),
-        },
-        'removed dead article page urls',
-      );
+      this.logger.info(MediaSanitizationService.name, {
+        msg: 'Removed dead article page URLs',
+        requestId: ctx.requestId,
+        step: 'sanitize',
+        brokenCount: broken.length,
+        sampledUrls: broken.slice(0, 5),
+      });
     }
 
     return new Set(broken);

@@ -13,7 +13,6 @@ export function createObsidianUpdateNoteTool(deps: ToolDependencies): Tool {
     inputSchema: obsidianUpdateNoteSchema,
     execute: async (input: ObsidianUpdateNoteInput, options) => {
       try {
-        deps.logger.log(`Obsidian update ${input.path} (${input.mode})`);
         return await createObsidianClient(deps).update(input, options.abortSignal);
       } catch (error) {
         return toObsidianErrorResult(error, input.path);

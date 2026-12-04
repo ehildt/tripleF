@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -37,6 +38,10 @@ describe('InterpretStepService', () => {
   beforeEach(async () => {
     module = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },
+        },
         InterpretStepService,
         {
           provide: InterpretActionService,

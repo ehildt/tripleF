@@ -20,6 +20,7 @@ function makeService() {
   const memoryEnqueue = { enqueueClusterJob: vi.fn() };
   const overrides = { getClusterAutoEnabled: vi.fn().mockReturnValue(false) };
   const service = new MemoryConvictionService(
+    { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } as never,
     aiSdkService as never,
     ollamaConfigService as never,
     embeddingService as never,

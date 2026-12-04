@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MemoryCognitionService } from '../../memory-client/services/memory-cognition.service.js';
@@ -37,6 +38,15 @@ describe('SanitizeActionService', () => {
 
     module = await Test.createTestingModule({
       providers: [
+        {
+          provide: CoreLoggerService,
+          useValue: {
+            debug: vi.fn(),
+            info: vi.fn(),
+            warn: vi.fn(),
+            error: vi.fn(),
+          },
+        },
         SanitizeActionService,
         MediaSanitizationService,
         SourceContextService,

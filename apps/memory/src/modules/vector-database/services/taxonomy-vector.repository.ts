@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { Schemas } from '@qdrant/js-client-rest';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type {
   MemoryTaxonomyKind,
@@ -51,9 +52,10 @@ interface TaxonomyLabelSearchInput {
  */
 @Injectable()
 export class TaxonomyVectorRepository {
-  private readonly logger = new Logger(TaxonomyVectorRepository.name);
-
-  constructor(private readonly clientService: QdrantClientService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly clientService: QdrantClientService,
+  ) {}
 
   private get collection(): string {
     return this.clientService.taxonomyCollection;
@@ -79,9 +81,10 @@ export class TaxonomyVectorRepository {
     const client = this.clientService.getClient();
     const { exists } = await client.collectionExists(this.collection);
     if (!exists) {
-      this.logger.warn(
-        `Taxonomy collection "${this.collection}" missing — label vectors skipped`,
-      );
+      this.logger.warn(TaxonomyVectorRepository.name, {
+        msg: 'Taxonomy collection missing — label vectors skipped',
+        collection: this.collection,
+      });
       return;
     }
     await client.upsert(this.collection, {

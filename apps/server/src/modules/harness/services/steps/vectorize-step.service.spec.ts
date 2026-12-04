@@ -18,11 +18,13 @@ function makeContext(overrides: Partial<HarnessContext> = {}): HarnessContext {
 }
 
 const sourceBudget = { config: {} } as never;
+const logger = { error: vi.fn() };
 
 describe('VectorizeStepService', () => {
   it('enqueues both turn sides with the judged context when the turn gathered data', async () => {
     const enqueueTurn = vi.fn().mockResolvedValue(undefined);
     const step = new VectorizeStepService(
+      logger as never,
       { enqueueTurn } as never,
       sourceBudget,
     );
@@ -66,6 +68,7 @@ describe('VectorizeStepService', () => {
   it('suppresses the assistant side on pure-chat turns (no gathered data, no files)', async () => {
     const enqueueTurn = vi.fn().mockResolvedValue(undefined);
     const step = new VectorizeStepService(
+      logger as never,
       { enqueueTurn } as never,
       sourceBudget,
     );
@@ -84,6 +87,7 @@ describe('VectorizeStepService', () => {
   it('keeps the assistant side when the user attached files', async () => {
     const enqueueTurn = vi.fn().mockResolvedValue(undefined);
     const step = new VectorizeStepService(
+      logger as never,
       { enqueueTurn } as never,
       sourceBudget,
     );
@@ -102,6 +106,7 @@ describe('VectorizeStepService', () => {
   it('passes a missing session id through (the enqueue service no-ops on it)', async () => {
     const enqueueTurn = vi.fn().mockResolvedValue(undefined);
     const step = new VectorizeStepService(
+      logger as never,
       { enqueueTurn } as never,
       sourceBudget,
     );
@@ -116,6 +121,7 @@ describe('VectorizeStepService', () => {
   it('never fails the turn when the enqueue service throws', async () => {
     const enqueueTurn = vi.fn().mockRejectedValue(new Error('queue down'));
     const step = new VectorizeStepService(
+      logger as never,
       { enqueueTurn } as never,
       sourceBudget,
     );

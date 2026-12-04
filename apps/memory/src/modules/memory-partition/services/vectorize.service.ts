@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { TaxonomyResolutionService } from '../../memory-taxonomy/services/taxonomy-resolution.service.js';
 import { MemoryInsertLedgerRepository } from '../../persistence/services/memory-insert-ledger.repository.js';
@@ -30,9 +31,8 @@ const DELETE_RECORDS_CAP = 50;
  */
 @Injectable()
 export class VectorizeService {
-  private readonly logger = new Logger(VectorizeService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly embeddingService: EmbeddingService,
     private readonly memoryRepository: MemoryRepository,
     private readonly ledger: MemoryInsertLedgerRepository,
@@ -129,17 +129,15 @@ export class VectorizeService {
         },
       ],
     });
-    this.logger.log(
-      {
-        memoryPartition: input.memoryPartition,
-        requestId: input.requestId,
-        pointId: id,
-        text,
-        tags: resolvedTags,
-        category: resolvedCategory,
-      },
-      'memory record stored',
-    );
+    this.logger.info(VectorizeService.name, {
+      msg: 'Memory record stored',
+      memoryPartition: input.memoryPartition,
+      requestId: input.requestId,
+      pointId: id,
+      text,
+      tags: resolvedTags,
+      category: resolvedCategory,
+    });
 
     // Ledger + auto-trigger (warn-and-continue — a missed ledger row degrades
     // to no-sweep-coverage, never a failed store).
@@ -166,14 +164,12 @@ export class VectorizeService {
         }
       }
     } catch (error) {
-      this.logger.warn(
-        {
-          memoryPartition: input.memoryPartition,
-          requestId: input.requestId,
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        'ledger write/auto-trigger skipped',
-      );
+      this.logger.warn(VectorizeService.name, {
+        msg: 'Memory ledger write/auto-trigger skipped',
+        memoryPartition: input.memoryPartition,
+        requestId: input.requestId,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
     return id;
   }

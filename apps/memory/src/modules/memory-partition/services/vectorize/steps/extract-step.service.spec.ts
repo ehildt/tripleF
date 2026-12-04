@@ -23,6 +23,7 @@ function makeCtx(overrides: Partial<VectorizeContext> = {}): VectorizeContext {
 function makeStep() {
   const generateWithTools = vi.fn();
   const step = new ExtractStepService(
+    { debug: vi.fn(), info: vi.fn(), warn: vi.fn() } as never,
     { generateWithTools } as never,
     { searchByText: vi.fn().mockResolvedValue([]) } as never,
     {

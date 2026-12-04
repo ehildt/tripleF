@@ -10,7 +10,6 @@ const buildDeps = (
   overrides: { enabled?: boolean; placesEnabled?: boolean; results?: number } = {},
 ): ToolDependencies =>
   ({
-    logger: { log: vi.fn(), warn: vi.fn(), debug: vi.fn(), error: vi.fn() },
     getLiveConfig: () => ({
       serper: {
         enabled: overrides.enabled ?? true,
@@ -51,18 +50,6 @@ describe('createSerperPlacesSearch', () => {
     await execute(deps, { query: 'MediaMarkt Berlin', count: 5 });
 
     expect(JSON.parse(fetchMock.mock.calls[0][1]!.body as string).num).toBe(2);
-    expect(deps.logger.warn).toHaveBeenCalledWith(
-      'Serper.dev places results clamped to 3 (top-3 rank cutoff) for "MediaMarkt Berlin"',
-    );
-  });
-
-  it('does not warn when no clamping happens', async () => {
-    const deps = buildDeps({ results: 1 });
-    mockFetch({ body: { places: [] } });
-
-    await execute(deps, { query: 'MediaMarkt Berlin' });
-
-    expect(deps.logger.warn).not.toHaveBeenCalledWith(expect.stringContaining('clamped'));
   });
 
   it('sends the locale and the maps query', async () => {
@@ -94,7 +81,6 @@ describe('createSerperPlacesSearch', () => {
     const result = await execute(deps, { query: 'MediaMarkt Berlin' });
 
     expect(result).toEqual({ results: [] });
-    expect(deps.logger.warn).toHaveBeenCalledWith('Serper.dev Places returned 0 results for "MediaMarkt Berlin"');
   });
 
   it('maps a place with all fields', async () => {

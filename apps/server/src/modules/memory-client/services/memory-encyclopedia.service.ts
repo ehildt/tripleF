@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type {
   EncyclopediaDocumentInput,
   EncyclopediaDocumentResult,
@@ -7,6 +7,7 @@ import type {
   EncyclopediaSelectInput,
   EncyclopediaSelectResult,
 } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type {
   IndexEncyclopediaDocumentsInput,
@@ -23,9 +24,10 @@ import { MemoryHttpTransportService } from './memory-http-transport.service.js';
  */
 @Injectable()
 export class MemoryEncyclopediaService {
-  private readonly logger = new Logger(MemoryEncyclopediaService.name);
-
-  constructor(private readonly transport: MemoryHttpTransportService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly transport: MemoryHttpTransportService,
+  ) {}
 
   /**
    * Agentic knowledge-base search (the encyclopedia-search tool's read path)
@@ -92,11 +94,10 @@ export class MemoryEncyclopediaService {
         },
       );
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia select failed — falling back to full references: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEncyclopediaService.name, {
+        msg: 'Encyclopedia selection failed — falling back to full references',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return null;
     }
   }
@@ -119,11 +120,10 @@ export class MemoryEncyclopediaService {
         },
       );
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia index failed — uploads not persisted: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryEncyclopediaService.name, {
+        msg: 'Encyclopedia index failed — uploads not persisted',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return null;
     }
   }

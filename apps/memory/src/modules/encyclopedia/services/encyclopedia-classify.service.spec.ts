@@ -30,6 +30,7 @@ function makeService() {
     getClusterMinMembers: vi.fn(),
   };
   const service = new EncyclopediaClassifyService(
+    { info: vi.fn(), warn: vi.fn() } as never,
     aiSdkService as never,
     ledger as never,
     repository as never,

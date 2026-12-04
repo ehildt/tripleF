@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { buildDescribePdfPagePrompt } from '@triplef/agent/prompts';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
 
@@ -15,9 +16,10 @@ import type { DescribePdfPagesInput } from './pdf-page-describe.service.types.js
  */
 @Injectable()
 export class PdfPageDescribeService {
-  private readonly logger = new Logger(PdfPageDescribeService.name);
-
-  constructor(private readonly aiSdkService: AiSdkService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly aiSdkService: AiSdkService,
+  ) {}
 
   /** pageNumber → description text ('' when the model reported an empty page). */
   async describePages(
@@ -41,14 +43,12 @@ export class PdfPageDescribeService {
         providerOptions: buildProviderOptions({ think: false }),
         abortSignal: input.abortSignal,
       });
-      this.logger.log(
-        {
-          document: input.documentName,
-          page: page.pageNumber,
-          chars: text?.length ?? 0,
-        },
-        'pdf page described',
-      );
+      this.logger.info(PdfPageDescribeService.name, {
+        msg: 'PDF page described',
+        document: input.documentName,
+        page: page.pageNumber,
+        chars: text?.length ?? 0,
+      });
       descriptions.set(page.pageNumber, text?.trim() ?? '');
     }
     return descriptions;

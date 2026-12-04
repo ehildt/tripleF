@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { HarnessCancellationService } from './harness-cancellation.service.js';
 
 function createService() {
-  const service = new HarnessCancellationService();
+  const logger = { info: vi.fn(), error: vi.fn() };
+  const service = new HarnessCancellationService(logger as never);
   return { service };
 }
 

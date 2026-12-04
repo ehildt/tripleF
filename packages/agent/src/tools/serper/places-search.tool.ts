@@ -22,13 +22,7 @@ export function createSerperPlacesSearch(deps: ToolDependencies): Tool {
         return { results: [], error: 'Serper.dev places is not enabled' };
       }
 
-      deps.logger.log(`Serper.dev Places search for "${query}"`);
       const num = Math.min(reqCount ?? cfg.places.results, cfg.places.results, SEARCH_API_RESULTS_CAP);
-      if (num < (reqCount ?? cfg.places.results)) {
-        deps.logger.warn(
-          `Serper.dev places results clamped to ${SEARCH_API_RESULTS_CAP} (top-3 rank cutoff) for "${query}"`,
-        );
-      }
       const body: Record<string, unknown> = { q: query, num };
       applyLocaleParams(body, lang ?? deps.defaultLang);
       const res = await fetchWithTimeout(
@@ -44,10 +38,7 @@ export function createSerperPlacesSearch(deps: ToolDependencies): Tool {
         return { results: [], error: `HTTP ${res.status}` };
       }
       const data = (await res.json()) as SerperPlacesSearchResponse;
-      if (!data.places?.length) {
-        deps.logger.warn(`Serper.dev Places returned 0 results for "${query}"`);
-        return { results: [] };
-      }
+      if (!data.places?.length) return { results: [] };
       const results = data.places.map(mapSerperPlaceResult);
       return { results };
     },

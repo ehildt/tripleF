@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   buildClarificationTranslationSystemPrompt,
   buildClarificationTranslationUserPrompt,
@@ -9,6 +9,7 @@ import {
 import type { IntentResult } from '@triplef/agent/schemas';
 import { isImageTaskTemplate } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 
 import {
@@ -50,9 +51,8 @@ const IMAGE_REQUIRED_TEMPLATE_FALLBACKS: Record<
 
 @Injectable()
 export class InterpretStepService implements StepHandler {
-  private readonly logger = new Logger(InterpretStepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly interpretAction: InterpretActionService,
     private readonly io: SocketIOService,
     private readonly aiSdkService: AiSdkService,
@@ -118,32 +118,28 @@ export class InterpretStepService implements StepHandler {
     ctx.outputs.outputTokens = outputTokens;
 
     if (intent.needsClarification && intent.clarificationQuestion) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'interpret',
-          clarificationQuestion: intent.clarificationQuestion,
-          language: intent.language,
-          template: intent.template,
-        },
-        'model asked clarifying question',
-      );
+      this.logger.info(InterpretStepService.name, {
+        msg: 'Model asked a clarifying question',
+        requestId: ctx.requestId,
+        step: 'interpret',
+        clarificationQuestion: intent.clarificationQuestion,
+        language: intent.language,
+        template: intent.template,
+      });
       ctx.done = true;
       ctx.doneReason = 'clarification';
     } else {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'interpret',
-          language: intent.language,
-          template: intent.template,
-          prompt: intent.prompt,
-          tools: intent.tools,
-          contextSummary: intent.contextSummary,
-          needsClarification: intent.needsClarification,
-        },
-        'intent final',
-      );
+      this.logger.info(InterpretStepService.name, {
+        msg: 'Intent finalized',
+        requestId: ctx.requestId,
+        step: 'interpret',
+        language: intent.language,
+        template: intent.template,
+        prompt: intent.prompt,
+        tools: intent.tools,
+        contextSummary: intent.contextSummary,
+        needsClarification: intent.needsClarification,
+      });
     }
   }
 
@@ -245,38 +241,32 @@ export class InterpretStepService implements StepHandler {
     } catch (error) {
       // A failed second pass must not turn a clarification into a hard error
       // — fall back to the first-pass question.
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'interpret',
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        'memory-probe reinterpret failed; keeping clarification',
-      );
+      this.logger.warn(InterpretStepService.name, {
+        msg: 'Memory-probe reinterpretation failed; keeping clarification',
+        requestId: ctx.requestId,
+        step: 'interpret',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return undefined;
     }
 
     if (result.intent.needsClarification) {
-      this.logger.log(
-        {
-          requestId: ctx.requestId,
-          step: 'interpret',
-          probeHits: hits.length,
-        },
-        'memory probe did not resolve ambiguity',
-      );
-      return undefined;
-    }
-
-    this.logger.log(
-      {
+      this.logger.info(InterpretStepService.name, {
+        msg: 'Memory probe did not resolve ambiguity',
         requestId: ctx.requestId,
         step: 'interpret',
         probeHits: hits.length,
-        template: result.intent.template,
-      },
-      'ambiguity resolved from memory probe',
-    );
+      });
+      return undefined;
+    }
+
+    this.logger.info(InterpretStepService.name, {
+      msg: 'Ambiguity resolved from memory probe',
+      requestId: ctx.requestId,
+      step: 'interpret',
+      probeHits: hits.length,
+      template: result.intent.template,
+    });
     return {
       intent: result.intent,
       inputTokens: result.inputTokens,
@@ -451,15 +441,13 @@ export class InterpretStepService implements StepHandler {
     // the prompt's guardrail: downgrade to a text template instead of asking
     // the user to attach an image they never intended to send.
     const fallbackTemplate = IMAGE_REQUIRED_TEMPLATE_FALLBACKS[intent.template];
-    this.logger.warn(
-      {
-        requestId: ctx.requestId,
-        step: 'interpret',
-        template: intent.template,
-        fallbackTemplate,
-      },
-      'image-only template downgraded',
-    );
+    this.logger.warn(InterpretStepService.name, {
+      msg: 'Image-only template downgraded',
+      requestId: ctx.requestId,
+      step: 'interpret',
+      template: intent.template,
+      fallbackTemplate,
+    });
     intent.template = fallbackTemplate;
     intent.prompt = 'default';
     intent.plan = {};
@@ -500,16 +488,14 @@ export class InterpretStepService implements StepHandler {
       const trimmed = text.trim();
       return trimmed || englishQuestion;
     } catch (error) {
-      this.logger.warn(
-        {
-          requestId: ctx.requestId,
-          step: 'interpret',
-          language,
-          original: englishQuestion,
-          err: error instanceof Error ? error : new Error(String(error)),
-        },
-        'clarification localization failed; using original text',
-      );
+      this.logger.warn(InterpretStepService.name, {
+        msg: 'Clarification localization failed; using original text',
+        requestId: ctx.requestId,
+        step: 'interpret',
+        language,
+        original: englishQuestion,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return englishQuestion;
     }
   }

@@ -37,8 +37,6 @@ export function createSerperBusinessReviewsSearch(deps: ToolDependencies): Tool 
         };
       }
 
-      const lookup = placeId ?? cid ?? query?.trim();
-      deps.logger.log(`Serper.dev Reviews search for "${lookup}"`);
       const body: Record<string, unknown> = {};
       if (placeId) body.placeId = placeId;
       else if (cid) body.cid = cid;
@@ -55,10 +53,7 @@ export function createSerperBusinessReviewsSearch(deps: ToolDependencies): Tool 
       );
       if (!res.ok) return { results: [], error: `HTTP ${res.status}` };
       const data = (await res.json()) as SerperBusinessReviewsSearchResponse;
-      if (!data.reviews?.length) {
-        deps.logger.warn(`Serper.dev Reviews returned 0 results for "${lookup}"`);
-        return { results: [] };
-      }
+      if (!data.reviews?.length) return { results: [] };
       const placeName = data.placeInfo?.title || '';
       const results = data.reviews.map((r) => mapSerperReviewResult(r, placeName));
       return {

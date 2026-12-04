@@ -1,8 +1,8 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { isMaskedApiKey, maskApiKey } from '@triplef/helpers/mask-api-key';
 import { retryWithBackoff } from '@triplef/helpers/retry-with-backoff';
 
-import { MemoryOllamaOverridesService } from '../../memory-client/services/memory-ollama-overrides.service.js';
 import { ProviderOverridesRepository } from '../../persistence/services/provider-overrides.repository.js';
 import { SecretsCipherService } from '../../secrets/services/secrets-cipher.service.js';
 import { OllamaConfigService } from '../configs/ollama-config.service.js';
@@ -30,7 +30,6 @@ const LAZY_RESTORE_THROTTLE_MS = 10_000;
  */
 @Injectable()
 export class OllamaOverridesService implements OnApplicationBootstrap {
-  private readonly logger = new Logger(OllamaOverridesService.name);
   private overrides: OllamaOverridesPatch = {};
   /** True once the database row has been read (or live overrides written). */
   private restored = false;
@@ -38,10 +37,10 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
   private restoreInFlight?: Promise<void>;
 
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly ollamaCfg: OllamaConfigService,
     private readonly repository: ProviderOverridesRepository,
     private readonly cipher: SecretsCipherService,
-    private readonly memoryOllamaOverrides: MemoryOllamaOverridesService,
   ) {}
 
   /**
@@ -56,12 +55,11 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
         attempts: BOOT_RESTORE_ATTEMPTS,
       });
     } catch (error) {
-      this.logger.warn(
-        `Ollama overrides could not be loaded (staying in-memory, retrying lazily on use): ${error instanceof Error ? error.message : error}`,
-      );
-      return;
+      this.logger.warn(OllamaOverridesService.name, {
+        msg: 'Ollama overrides could not be loaded; staying in-memory and retrying lazily on use',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
-    await this.synchronizeSharedConfigOnBoot();
   }
 
   /**
@@ -78,11 +76,10 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     const values = row?.values;
     if (!values || typeof values !== 'object') return;
     const record = values as Record<string, unknown>;
-    const { apiKey, shareWithMemory, warmUpModels, ...rest } = record;
+    const { apiKey, warmUpModels, ...rest } = record;
+    // Legacy sharing flags were UI-only state and have no runtime meaning.
+    delete rest.shareWithMemory;
     this.overrides = { ...(rest as OllamaOverridesPatch) };
-    if (typeof shareWithMemory === 'boolean') {
-      this.overrides.shareWithMemory = shareWithMemory;
-    }
     if (typeof warmUpModels === 'boolean') {
       this.overrides.warmUpModels = warmUpModels;
     }
@@ -91,9 +88,9 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
       if (decrypted) this.overrides.apiKey = decrypted;
       if (decrypted && this.cipher.needsReEncryption(apiKey)) {
         this.persistOverrides();
-        this.logger.log(
-          'Re-encrypted the persisted ollama API key with the active secrets key',
-        );
+        this.logger.info(OllamaOverridesService.name, {
+          msg: 'Re-encrypted the persisted Ollama API key with the active secrets key',
+        });
       }
     }
   }
@@ -115,52 +112,24 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
   private async runLazyRestore(): Promise<void> {
     try {
       await this.attemptRestore();
-      this.logger.log(
-        'Ollama overrides restored from the database after a failed boot restore',
-      );
+      this.logger.info(OllamaOverridesService.name, {
+        msg: 'Ollama overrides restored from the database after a failed boot restore',
+      });
     } catch (error) {
-      this.logger.debug(
-        `Lazy restore of ollama overrides failed: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.debug(OllamaOverridesService.name, {
+        msg: 'Lazy restore of Ollama overrides failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     } finally {
       this.restoreInFlight = undefined;
     }
   }
 
-  /** Resolve the persisted warm-up value or its sharing-dependent default. */
+  /** Resolve the persisted warm-up value or the server default. */
   private resolveWarmUpModels(
     overrides: OllamaOverridesPatch = this.overrides,
   ): boolean {
-    return overrides.warmUpModels ?? overrides.shareWithMemory ?? true;
-  }
-
-  /** Copy all shared values through the internal Memory boundary. */
-  private async synchronize(overrides: OllamaOverridesPatch): Promise<void> {
-    const connection = this.resolveConnection(overrides);
-    await this.memoryOllamaOverrides.updateOverrides(
-      connection.host,
-      connection.apiKey,
-      this.resolveWarmUpModels(overrides),
-    );
-  }
-
-  /** Restore Memory after process restarts without making startup depend on it. */
-  private async synchronizeSharedConfigOnBoot(): Promise<void> {
-    if (!(this.overrides.shareWithMemory ?? true)) return;
-    try {
-      await retryWithBackoff(
-        async () => {
-          if (this.overrides.shareWithMemory ?? true) {
-            await this.synchronize(this.overrides);
-          }
-        },
-        { attempts: BOOT_RESTORE_ATTEMPTS },
-      );
-    } catch (error) {
-      this.logger.warn(
-        `Initial Memory Ollama synchronization failed; a later Settings write can retry: ${error instanceof Error ? error.message : error}`,
-      );
-    }
+    return overrides.warmUpModels ?? true;
   }
 
   /**
@@ -191,60 +160,29 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     return this.resolveWarmUpModels();
   }
 
-  /**
-   * The effective connection and sharing preference with a masked API key.
-   * This is the only connection form that may leave the server.
-   */
+  /** The effective server connection with a masked API key. */
   getMaskedConfig(): OllamaConnectionSettings {
     const config = this.getConfig();
     return {
       host: config.host,
       apiKey: maskApiKey(config.apiKey),
-      shareWithMemory: this.overrides.shareWithMemory ?? true,
       warmUpModels: this.resolveWarmUpModels(),
     };
   }
 
-  /**
-   * Apply one settings patch. Connection and warm-up changes and sharing
-   * activation are copied to memory before the live server state changes; a
-   * failed upstream write therefore leaves the server unchanged. Explicitly
-   * enabling sharing always enables warm-up in both applications.
-   */
+  /** Apply one server-owned settings patch. */
   async updateConfig(patch: OllamaOverridesPatch): Promise<void> {
-    const resolved = this.resolveOverrides(patch);
-    const next =
-      patch.shareWithMemory === true
-        ? { ...resolved, warmUpModels: true }
-        : resolved;
-    const changesSharedValues =
-      patch.host !== undefined ||
-      patch.apiKey !== undefined ||
-      patch.warmUpModels !== undefined;
-    const shouldSynchronize =
-      (next.shareWithMemory ?? true) &&
-      (changesSharedValues || patch.shareWithMemory === true);
-    if (shouldSynchronize) await this.synchronize(next);
+    const next = this.resolveOverrides(patch);
     // Live overrides are fresher than any persisted row — never restore over them.
     this.restored = true;
     this.overrides = next;
     this.persistOverrides();
   }
 
-  /**
-   * Drop connection overrides back to the pristine env defaults. The sharing
-   * preference survives reset; warm-up returns to its sharing-dependent
-   * default. When active, the defaults are first applied to memory.
-   */
+  /** Drop connection overrides and restore the server's default warm-up. */
   async resetConfig(): Promise<OllamaConnectionSettings> {
-    const shareWithMemory = this.overrides.shareWithMemory ?? true;
-    const next: OllamaOverridesPatch = {
-      shareWithMemory,
-      warmUpModels: shareWithMemory,
-    };
-    if (shareWithMemory) await this.synchronize(next);
     this.restored = true;
-    this.overrides = next;
+    this.overrides = { warmUpModels: true };
     this.persistOverrides();
     return this.getMaskedConfig();
   }
@@ -271,17 +209,17 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     try {
       await this.repository.upsert(OLLAMA_PROVIDER_KEY, values);
     } catch (error) {
-      this.logger.warn(
-        `Failed to persist ollama overrides: ${error instanceof Error ? error.message : error}`,
-      );
+      this.logger.warn(OllamaOverridesService.name, {
+        msg: 'Failed to persist Ollama overrides',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
   /**
    * Resolve a patch against the current overrides. Masked API keys are display
    * values and never replace the real key; an empty key restores the env
-   * baseline. Hosts are normalized once so server and memory receive the same
-   * effective URL.
+   * baseline. Hosts are normalized before being applied and persisted.
    */
   private resolveOverrides(patch: OllamaOverridesPatch): OllamaOverridesPatch {
     const next = { ...this.overrides };
@@ -290,16 +228,6 @@ export class OllamaOverridesService implements OnApplicationBootstrap {
     if (patch.apiKey !== undefined && !isMaskedApiKey(patch.apiKey)) {
       if (patch.apiKey.trim() === '') delete next.apiKey;
       else next.apiKey = patch.apiKey.trim();
-    }
-    if (patch.shareWithMemory !== undefined) {
-      if (
-        patch.shareWithMemory === false &&
-        (this.overrides.shareWithMemory ?? true)
-      ) {
-        // Disabling sharing must not implicitly disable the current warm-up.
-        next.warmUpModels = this.resolveWarmUpModels(this.overrides);
-      }
-      next.shareWithMemory = patch.shareWithMemory;
     }
     if (patch.warmUpModels !== undefined) {
       next.warmUpModels = patch.warmUpModels;

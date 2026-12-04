@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { EncyclopediaLedgerRepository } from '../../persistence/services/encyclopedia-ledger.repository.js';
 import type { EncyclopediaSweepJobData } from '../../vector-database/models/memory.model.js';
@@ -23,9 +24,8 @@ const MAX_PENDING_PER_RUN = 500;
  */
 @Injectable()
 export class EncyclopediaSweepService {
-  private readonly logger = new Logger(EncyclopediaSweepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly ledger: EncyclopediaLedgerRepository,
     private readonly repository: EncyclopediaRepository,
   ) {}
@@ -34,7 +34,9 @@ export class EncyclopediaSweepService {
     const limit = Math.min(data.limit ?? 100, MAX_PENDING_PER_RUN);
     const pending = await this.ledger.listPending(limit);
     if (pending.length === 0) {
-      this.logger.debug('encyclopedia-consolidate: nothing pending');
+      this.logger.debug(EncyclopediaSweepService.name, {
+        msg: 'Encyclopedia consolidate: nothing pending',
+      });
       return;
     }
 
@@ -44,9 +46,13 @@ export class EncyclopediaSweepService {
       const currentHash = latestHash(existing);
       if (currentHash && currentHash !== row.contentHash) {
         if (data.dryRun) {
-          this.logger.log(
-            `encyclopedia-consolidate [dryRun]: would heal ${row.url} (${row.contentHash} → ${currentHash})`,
-          );
+          this.logger.info(EncyclopediaSweepService.name, {
+            msg: 'Encyclopedia consolidate would heal a superseded document',
+            dryRun: true,
+            url: row.url,
+            previousHash: row.contentHash,
+            currentHash,
+          });
           continue;
         }
         await this.repository.deleteByUrlExcludingHash(row.url, currentHash);
@@ -58,8 +64,11 @@ export class EncyclopediaSweepService {
       await this.ledger.markSwept(pending.map((row) => row.id));
     }
 
-    this.logger.log(
-      `encyclopedia-consolidate: processed ${pending.length} — healed ${healed} superseded documents${data.dryRun ? ' (dryRun)' : ''}`,
-    );
+    this.logger.info(EncyclopediaSweepService.name, {
+      msg: 'Encyclopedia consolidate completed',
+      processed: pending.length,
+      healed,
+      dryRun: data.dryRun === true,
+    });
   }
 }

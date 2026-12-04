@@ -1,10 +1,11 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type {
   EncyclopediaDocumentInput,
   EncyclopediaDocumentResult,
   EncyclopediaSearchHit,
   EncyclopediaSearchInput,
 } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { EncyclopediaChunkHit } from '../../vector-database/models/encyclopedia-chunk.model.js';
 import { EmbeddingService } from '../../vector-database/services/embedding.service.js';
@@ -35,9 +36,8 @@ const MAX_READ_CHARS = 48000;
  */
 @Injectable()
 export class EncyclopediaQueryService {
-  private readonly logger = new Logger(EncyclopediaQueryService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly embedding: EmbeddingService,
     private readonly repository: EncyclopediaRepository,
     private readonly overrides: MemoryOverridesService,
@@ -71,11 +71,10 @@ export class EncyclopediaQueryService {
       void this.trackRetrieval(hits);
       return hits.map(mapHitToSearchHit);
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia search failed — degrading to empty: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(EncyclopediaQueryService.name, {
+        msg: 'Encyclopedia search failed — degrading to empty',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return [];
     }
   }
@@ -92,9 +91,11 @@ export class EncyclopediaQueryService {
     try {
       await this.repository.incrementHeat(hits);
     } catch (error) {
-      this.logger.warn(
-        `Heat write failed: ${error instanceof Error ? error.message : String(error)}`,
-      );
+      this.logger.warn(EncyclopediaQueryService.name, {
+        msg: 'Encyclopedia heat write failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        hitCount: hits.length,
+      });
     }
   }
 
@@ -145,11 +146,11 @@ export class EncyclopediaQueryService {
         content,
       };
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia document read failed for ${input.url}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(EncyclopediaQueryService.name, {
+        msg: 'Encyclopedia document read failed',
+        err: error instanceof Error ? error : new Error(String(error)),
+        url: input.url,
+      });
       return null;
     }
   }

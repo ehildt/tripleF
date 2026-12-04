@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { ConsolidationVerdict } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import {
   taxonomyLabelEntries,
@@ -51,9 +52,8 @@ type VerdictOutcome = keyof SweepCounts;
  */
 @Injectable()
 export class MemoryConsolidateJobService {
-  private readonly logger = new Logger(MemoryConsolidateJobService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly adjudicator: ConsolidationAdjudicatorService,
     private readonly ledger: MemoryInsertLedgerRepository,
     private readonly memorySearch: MemorySearchService,
@@ -68,9 +68,10 @@ export class MemoryConsolidateJobService {
     const limit = Math.min(data.limit ?? 100, MAX_PENDING_PER_RUN);
     const pending = await this.ledger.listPending(data.memoryPartition, limit);
     if (pending.length === 0) {
-      this.logger.debug(
-        `memory-consolidate ${data.memoryPartition}: nothing pending`,
-      );
+      this.logger.debug(MemoryConsolidateJobService.name, {
+        msg: 'Memory consolidation has nothing pending',
+        memoryPartition: data.memoryPartition,
+      });
       return;
     }
 
@@ -101,17 +102,23 @@ export class MemoryConsolidateJobService {
         candidates.map(mapCandidateToAdjudication),
       );
       if (!verdict) {
-        this.logger.warn(
-          `memory-consolidate ${data.memoryPartition}: verdict unparseable — row left pending`,
-        );
+        this.logger.warn(MemoryConsolidateJobService.name, {
+          msg: 'Consolidation verdict unparseable — row left pending',
+          memoryPartition: data.memoryPartition,
+          pointId: row.pointId,
+        });
         counts.deferred++;
         continue;
       }
 
       if (data.dryRun) {
-        this.logger.log(
-          `memory-consolidate ${data.memoryPartition} [dryRun]: ${verdict.verdict} for "${row.text.slice(0, 80)}"`,
-        );
+        this.logger.info(MemoryConsolidateJobService.name, {
+          msg: 'Memory consolidation dry-run verdict',
+          memoryPartition: data.memoryPartition,
+          pointId: row.pointId,
+          verdict: verdict.verdict,
+          textPreview: row.text.slice(0, 80),
+        });
         continue;
       }
 
@@ -131,9 +138,13 @@ export class MemoryConsolidateJobService {
       await this.stampTouched(data.memoryPartition, touched);
     }
 
-    this.logger.log(
-      `memory-consolidate ${data.memoryPartition}: processed ${pending.length} — kept ${counts.kept}, redundant ${counts.redundant}, merged ${counts.merged}, deferred ${counts.deferred}${data.dryRun ? ' (dryRun)' : ''}`,
-    );
+    this.logger.info(MemoryConsolidateJobService.name, {
+      msg: 'Memory consolidation completed',
+      memoryPartition: data.memoryPartition,
+      processed: pending.length,
+      dryRun: data.dryRun ?? false,
+      ...counts,
+    });
 
     if (!data.dryRun) {
       await this.autoTriggerReflect(data.memoryPartition, data.model);
@@ -167,11 +178,11 @@ export class MemoryConsolidateJobService {
         new Date(),
       );
     } catch (error) {
-      this.logger.warn(
-        `memory-consolidate ${memoryPartition}: maintenance stamps skipped — ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryConsolidateJobService.name, {
+        msg: 'Consolidation maintenance stamps skipped',
+        memoryPartition,
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
     }
   }
 
@@ -274,9 +285,11 @@ export class MemoryConsolidateJobService {
 
     const mergedText = verdict.mergedText?.trim();
     if (!mergedText) {
-      this.logger.warn(
-        `memory-consolidate ${data.memoryPartition}: merge verdict without mergedText — row left pending`,
-      );
+      this.logger.warn(MemoryConsolidateJobService.name, {
+        msg: 'Merge verdict without mergedText — row left pending',
+        memoryPartition: data.memoryPartition,
+        pointId: row.pointId,
+      });
       return 'deferred';
     }
     const role =
@@ -288,9 +301,11 @@ export class MemoryConsolidateJobService {
       'document',
     );
     if (!vector) {
-      this.logger.warn(
-        `memory-consolidate ${data.memoryPartition}: embed returned no vector — row left pending`,
-      );
+      this.logger.warn(MemoryConsolidateJobService.name, {
+        msg: 'Merge embed returned no vector — row left pending',
+        memoryPartition: data.memoryPartition,
+        pointId: row.pointId,
+      });
       return 'deferred';
     }
     const id = deterministicPointId(
@@ -332,15 +347,13 @@ export class MemoryConsolidateJobService {
       ...candidates.map((c) => c.id),
     ]);
     await this.ledger.markSwept([row.id]);
-    this.logger.log(
-      {
-        memoryPartition: data.memoryPartition,
-        pointId: id,
-        mergedText,
-        removedPointIds: [row.pointId, ...candidates.map((c) => c.id)],
-      },
-      'memory-consolidate merged records',
-    );
+    this.logger.info(MemoryConsolidateJobService.name, {
+      msg: 'Memory consolidation merged records',
+      memoryPartition: data.memoryPartition,
+      pointId: id,
+      mergedText,
+      removedPointIds: [row.pointId, ...candidates.map((c) => c.id)],
+    });
     return 'merged';
   }
 }

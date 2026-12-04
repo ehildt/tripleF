@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   buildEncyclopediaIngestTriagePrompt,
   ENCYCLOPEDIA_INGEST_TRIAGE_INSTRUCTIONS,
@@ -9,6 +9,7 @@ import {
   type EncyclopediaSourceDocument,
 } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { limitText } from '@triplef/helpers/limit-text';
 import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
@@ -46,9 +47,10 @@ interface IngestTriageParams {
  */
 @Injectable()
 export class EncyclopediaIngestTriageService {
-  private readonly logger = new Logger(EncyclopediaIngestTriageService.name);
-
-  constructor(private readonly aiSdkService: AiSdkService) {}
+  constructor(
+    private readonly logger: CoreLoggerService,
+    private readonly aiSdkService: AiSdkService,
+  ) {}
 
   async filter(params: IngestTriageParams): Promise<IngestTriageOutcome> {
     if (params.documents.length === 0 && params.searchResults.length === 0) {
@@ -59,9 +61,9 @@ export class EncyclopediaIngestTriageService {
       };
     }
     if (!params.model) {
-      this.logger.warn(
-        'encyclopedia ingest triage skipped: no model — nothing persisted',
-      );
+      this.logger.warn(EncyclopediaIngestTriageService.name, {
+        msg: 'Encyclopedia ingest triage skipped: no model — nothing persisted',
+      });
       return this.persistNothing(params.documents);
     }
 
@@ -110,18 +112,18 @@ export class EncyclopediaIngestTriageService {
         tools: {},
       });
       if (!text?.trim()) {
-        this.logger.warn(
-          'encyclopedia ingest triage returned empty — nothing persisted',
-        );
+        this.logger.warn(EncyclopediaIngestTriageService.name, {
+          msg: 'Encyclopedia ingest triage returned empty — nothing persisted',
+        });
         return this.persistNothing(params.documents);
       }
       const parsed = EncyclopediaIngestTriageSchema.safeParse(
         parseLlmJson(text),
       );
       if (!parsed.success) {
-        this.logger.warn(
-          'encyclopedia ingest triage unparseable — nothing persisted',
-        );
+        this.logger.warn(EncyclopediaIngestTriageService.name, {
+          msg: 'Encyclopedia ingest triage unparseable — nothing persisted',
+        });
         return this.persistNothing(params.documents);
       }
 
@@ -137,16 +139,19 @@ export class EncyclopediaIngestTriageService {
       const searchResults = params.searchResults.filter((_, index) =>
         keep.has(params.documents.length + index),
       );
-      this.logger.log(
-        `encyclopedia ingest triage: kept ${documents.length}/${params.documents.length} documents, ${searchResults.length}/${params.searchResults.length} results`,
-      );
+      this.logger.info(EncyclopediaIngestTriageService.name, {
+        msg: 'Encyclopedia ingest triage completed',
+        keptDocuments: documents.length,
+        documents: params.documents.length,
+        keptSearchResults: searchResults.length,
+        searchResults: params.searchResults.length,
+      });
       return { documents, searchResults, droppedDocuments };
     } catch (error) {
-      this.logger.warn(
-        `encyclopedia ingest triage failed — nothing persisted: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(EncyclopediaIngestTriageService.name, {
+        msg: 'Encyclopedia ingest triage failed — nothing persisted',
+        err: error instanceof Error ? error : new Error(String(error)),
+      });
       return this.persistNothing(params.documents);
     }
   }

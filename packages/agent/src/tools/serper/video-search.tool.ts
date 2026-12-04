@@ -31,7 +31,6 @@ export function createSerperVideoSearch(deps: ToolDependencies): Tool {
       const searchQuery =
         langSuffix && !query.toLowerCase().includes(langSuffix.toLowerCase()) ? `${query} ${langSuffix}` : query;
 
-      deps.logger.log(`Serper.dev Video search for "${searchQuery}"`);
       const num = Math.min(reqCount ?? cfg.videos.results, cfg.videos.results);
       const videoBody: Record<string, unknown> = {
         q: searchQuery,
@@ -62,7 +61,6 @@ export function createSerperVideoSearch(deps: ToolDependencies): Tool {
         })
         .slice(0, num)
         .map(mapSerperVideoResult);
-      deps.logger.log(`Serper.dev Video search returned ${results.length} results for "${searchQuery}"`);
       return { results };
     },
   });

@@ -22,6 +22,7 @@ function makeService() {
   const searchMemory = vi.fn().mockResolvedValue([] as MemoryPoint[]);
   const findByIds = vi.fn().mockResolvedValue([]);
   const service = new MemorySearchService(
+    { warn: vi.fn() } as never,
     { embed } as never,
     { searchMemory } as never,
     { findByIds } as never,
@@ -211,6 +212,7 @@ describe('MemorySearchService.searchSynopses', () => {
       .fn()
       .mockResolvedValue([{ id: 's1', text: 'synopsis', score: 0.8 }]);
     const service = new MemorySearchService(
+      { warn: vi.fn() } as never,
       { embed } as never,
       { searchMemory: vi.fn() } as never,
       { findByIds: vi.fn() } as never,
@@ -240,6 +242,7 @@ describe('MemorySearchService.searchSynopses', () => {
     const embed = vi.fn().mockResolvedValue([[1, 0, 0]]);
     const searchSynopses = vi.fn().mockResolvedValue([]);
     const service = new MemorySearchService(
+      { warn: vi.fn() } as never,
       { embed } as never,
       { searchMemory: vi.fn() } as never,
       { findByIds: vi.fn() } as never,
@@ -264,6 +267,7 @@ describe('MemorySearchService.searchSynopses', () => {
     const embed = vi.fn().mockResolvedValue([[1, 0, 0]]);
     const incrementHeat = vi.fn().mockResolvedValue(undefined);
     const service = new MemorySearchService(
+      { warn: vi.fn() } as never,
       { embed } as never,
       { searchMemory: vi.fn() } as never,
       { findByIds: vi.fn() } as never,
@@ -287,6 +291,7 @@ describe('MemorySearchService.searchSynopses', () => {
   it('degrades to empty when the embed fails', async () => {
     const embed = vi.fn().mockRejectedValue(new Error('down'));
     const service = new MemorySearchService(
+      { warn: vi.fn() } as never,
       { embed } as never,
       { searchMemory: vi.fn() } as never,
       { findByIds: vi.fn() } as never,
@@ -306,6 +311,7 @@ describe('MemorySearchService.searchBridges and searchConvictions', () => {
     const embed = vi.fn().mockResolvedValue([[1, 0, 0]]);
     const searchBridges = vi.fn().mockResolvedValue([makeHit('b1', 0.6)]);
     const service = new MemorySearchService(
+      { warn: vi.fn() } as never,
       { embed } as never,
       { searchBridges } as never,
       { findByIds: vi.fn() } as never,
@@ -333,6 +339,7 @@ describe('MemorySearchService.searchBridges and searchConvictions', () => {
     const embed = vi.fn().mockResolvedValue([[1, 0, 0]]);
     const searchConvictions = vi.fn().mockResolvedValue([makeHit('c1', 0.6)]);
     const service = new MemorySearchService(
+      { warn: vi.fn() } as never,
       { embed } as never,
       { searchConvictions } as never,
       { findByIds: vi.fn() } as never,
@@ -359,6 +366,7 @@ describe('MemorySearchService.searchBridges and searchConvictions', () => {
   it('degrades to empty when the embed fails', async () => {
     const embed = vi.fn().mockRejectedValue(new Error('down'));
     const service = new MemorySearchService(
+      { warn: vi.fn() } as never,
       { embed } as never,
       { searchBridges: vi.fn() } as never,
       { findByIds: vi.fn() } as never,
@@ -381,6 +389,7 @@ describe('MemorySearchService heat tracking', () => {
     const searchMemory = vi.fn().mockResolvedValue([makeHit('a', 0.7)]);
     const incrementHeat = vi.fn().mockResolvedValue(undefined);
     const service = new MemorySearchService(
+      { warn: vi.fn() } as never,
       { embed } as never,
       { searchMemory, incrementHeat } as never,
       { findByIds: vi.fn() } as never,

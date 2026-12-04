@@ -1,6 +1,7 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { QdrantClient } from '@qdrant/js-client-rest';
 import { INSIGHT_TAGS } from '@triplef/agent/schemas';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import { MemoryFrictionRepository } from '../../persistence/services/memory-friction.repository.js';
 import type { MemoryFrictionEdge } from '../../persistence/services/memory-friction.repository.types.js';
@@ -93,12 +94,11 @@ interface MemoryRawQueryPoint {
 
 @Injectable()
 export class MemoryRepository {
-  private readonly logger = new Logger(MemoryRepository.name);
-
   /** Scopes already backfilled this process lifetime (avoids re-backfilling empty scopes). */
   private readonly backfilledScopes = new Set<string>();
 
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly clientService: QdrantClientService,
     private readonly overrides: MemoryOverridesService,
     private readonly links: MemoryLinkRepository,
@@ -173,11 +173,12 @@ export class MemoryRepository {
     try {
       await this.syncLinks(lane, scopeKey, input.points);
     } catch (error) {
-      this.logger.warn(
-        `Link-graph sync skipped for ${lane}/${scopeKey}: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      );
+      this.logger.warn(MemoryRepository.name, {
+        msg: 'Link-graph sync skipped',
+        err: error instanceof Error ? error : new Error(String(error)),
+        lane,
+        scopeKey,
+      });
     }
   }
 

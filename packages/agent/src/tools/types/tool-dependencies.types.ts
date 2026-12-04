@@ -1,10 +1,8 @@
 import type { ToolConfigSnapshot } from './config.types.js';
 import type { MarketDailyBar } from './market-daily-bar.types.js';
-import type { ToolLogger } from './tool-logger.types.js';
 
 export interface ToolDependencies {
   getLiveConfig: () => ToolConfigSnapshot;
-  logger: ToolLogger;
   model?: string;
   notify?: (event: string, data?: unknown) => void;
   /**

@@ -1,4 +1,5 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 
 import { HARNESS_EVENT_TYPES } from '../../harness/constants/harness-event-types.constant.js';
@@ -7,9 +8,8 @@ import { buildSocketEvent } from '../helpers/build-socket-event.helper.js';
 
 @Injectable()
 export class SocketIOEventsService implements OnModuleInit {
-  private readonly logger = new Logger(SocketIOEventsService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly socketIOService: SocketIOService,
     private readonly harnessQueueService: HarnessQueueService,
   ) {}
@@ -21,39 +21,61 @@ export class SocketIOEventsService implements OnModuleInit {
   private setupConnectionHandlers(): void {
     const socketIO = this.socketIOService.io;
     if (!socketIO) {
-      this.logger.warn('Socket.IO instance not available');
+      this.logger.warn(SocketIOEventsService.name, {
+        msg: 'Socket.IO instance not available',
+      });
       return;
     }
 
     socketIO.on('connection', (socket) => {
-      this.logger.debug(`Client connected: ${socket.id}`);
+      this.logger.debug(SocketIOEventsService.name, {
+        msg: 'Socket client connected',
+        socketId: socket.id,
+      });
 
       socket.on('join', async (roomId: string) => {
         try {
           await socket.join(roomId);
-          this.logger.debug(
-            `Socket ${socket.id} joined room: ${roomId} (${
-              socketIO.sockets.adapter.rooms.get(roomId)?.size || 0
-            } clients)`,
-          );
+          this.logger.debug(SocketIOEventsService.name, {
+            msg: 'Socket joined room',
+            socketId: socket.id,
+            roomId,
+            clients: socketIO.sockets.adapter.rooms.get(roomId)?.size ?? 0,
+          });
         } catch (err) {
-          this.logger.error(`Socket join failed for room ${roomId}:`, err);
+          this.logger.error(SocketIOEventsService.name, {
+            msg: 'Socket join failed',
+            err: err instanceof Error ? err : new Error(String(err)),
+            socketId: socket.id,
+            roomId,
+          });
         }
       });
 
       socket.on('leave', async (roomId: string) => {
         try {
           await socket.leave(roomId);
-          this.logger.debug(`Socket ${socket.id} left room: ${roomId}`);
+          this.logger.debug(SocketIOEventsService.name, {
+            msg: 'Socket left room',
+            socketId: socket.id,
+            roomId,
+          });
         } catch (err) {
-          this.logger.error(`Socket leave failed for room ${roomId}:`, err);
+          this.logger.error(SocketIOEventsService.name, {
+            msg: 'Socket leave failed',
+            err: err instanceof Error ? err : new Error(String(err)),
+            socketId: socket.id,
+            roomId,
+          });
         }
       });
 
       socket.on('cancel', async (requestId: string) => {
-        this.logger.log(
-          `Socket ${socket.id} requested cancel for: ${requestId}`,
-        );
+        this.logger.info(SocketIOEventsService.name, {
+          msg: 'Socket requested cancellation',
+          socketId: socket.id,
+          requestId,
+        });
         try {
           const result = await this.harnessQueueService.cancel(requestId);
           // The ack goes back on the original 'cancel_result' channel, now
@@ -67,14 +89,21 @@ export class SocketIOEventsService implements OnModuleInit {
             ),
           );
         } catch (err) {
-          this.logger.error(`Socket cancel failed for ${requestId}:`, err);
+          this.logger.error(SocketIOEventsService.name, {
+            msg: 'Socket cancellation failed',
+            err: err instanceof Error ? err : new Error(String(err)),
+            socketId: socket.id,
+            requestId,
+          });
         }
       });
 
       socket.on('disconnect', (reason) => {
-        this.logger.debug(
-          `Client disconnected: ${socket.id}, reason: ${reason}`,
-        );
+        this.logger.debug(SocketIOEventsService.name, {
+          msg: 'Socket client disconnected',
+          socketId: socket.id,
+          reason,
+        });
       });
     });
   }

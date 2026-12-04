@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 
 import type { MemoryClientConfig } from '../../../memory-client/configs/memory-client-config.adapter.js';
 import { MEMORY_CLIENT_CONFIG } from '../../../memory-client/constants/memory-client.constants.js';
@@ -23,9 +24,8 @@ import { StepHandler } from '../harness-step.interface.js';
  */
 @Injectable()
 export class MemoryProfileStepService implements StepHandler {
-  private readonly logger = new Logger(MemoryProfileStepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly memoryEnqueue: MemoryEnqueueService,
     @Inject(MEMORY_CLIENT_CONFIG)
     private readonly memoryConfig: MemoryClientConfig,
@@ -35,10 +35,11 @@ export class MemoryProfileStepService implements StepHandler {
     const memoryCognition =
       ctx.memoryCognition ?? ctx.memoryPartition ?? ctx.sessionId;
     if (!this.memoryConfig.enabled || !memoryCognition) {
-      this.logger.log(
-        { requestId: ctx.requestId, step: 'memory-profile' },
-        'skipped: memory disabled',
-      );
+      this.logger.info(MemoryProfileStepService.name, {
+        msg: 'Skipped memory-profile enqueue: memory disabled',
+        requestId: ctx.requestId,
+        step: 'memory-profile',
+      });
       return;
     }
 
@@ -64,9 +65,10 @@ export class MemoryProfileStepService implements StepHandler {
       think: false,
       numCtx: ctx.request.options?.num_ctx,
     });
-    this.logger.log(
-      { requestId: ctx.requestId, step: 'memory-profile' },
-      'enqueued',
-    );
+    this.logger.info(MemoryProfileStepService.name, {
+      msg: 'Memory-profile job enqueued',
+      requestId: ctx.requestId,
+      step: 'memory-profile',
+    });
   }
 }

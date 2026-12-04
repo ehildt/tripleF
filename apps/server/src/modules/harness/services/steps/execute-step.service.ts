@@ -1,4 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 
 import { HARNESS_EVENT_TYPES } from '../../constants/harness-event-types.constant.js';
@@ -14,9 +15,8 @@ import { StepHandler } from '../harness-step.interface.js';
 
 @Injectable()
 export class ExecuteStepService implements StepHandler {
-  private readonly logger = new Logger(ExecuteStepService.name);
-
   constructor(
+    private readonly logger: CoreLoggerService,
     private readonly executeWorkflow: ExecuteWorkflowService,
     private readonly io: SocketIOService,
   ) {}
@@ -75,19 +75,17 @@ export class ExecuteStepService implements StepHandler {
       ctx.outputs.outputTokens = result.outputTokens;
     }
 
-    this.logger.log(
-      {
-        requestId: ctx.requestId,
-        step: 'execute',
-        model: ctx.model,
-        imageCount: ctx.buffers.length,
-        imageHashes: ctx.processedMeta.map((m) => m.hash),
-        toolCount: result.toolResults.length,
-        inputTokens: result.inputTokens,
-        outputTokens: result.outputTokens,
-      },
-      'tools executed',
-    );
+    this.logger.info(ExecuteStepService.name, {
+      msg: 'Tools executed',
+      requestId: ctx.requestId,
+      step: 'execute',
+      model: ctx.model,
+      imageCount: ctx.buffers.length,
+      imageHashes: ctx.processedMeta.map((entry) => entry.hash),
+      toolCount: result.toolResults.length,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+    });
   }
 
   /**

@@ -8,7 +8,11 @@ const queue = () => ({
 });
 
 const service = (fakeQueue = queue(), enabled = true) =>
-  new MemoryEnqueueService(fakeQueue as never, { enabled } as never);
+  new MemoryEnqueueService(
+    { info: vi.fn(), warn: vi.fn(), error: vi.fn() } as never,
+    fakeQueue as never,
+    { enabled } as never,
+  );
 
 const turn = {
   model: 'qwen3.8:27b',
