@@ -88,29 +88,37 @@ function unregisterAnchorCandidate(
  *   otherwise).
  * - `float-latched` — stays floating even when the anchor returns, until the
  *   user docks (honors popout autodock=off; mirrors the old float latch).
- * - `dock-dismissed` — the user docked while no figure was visible: the
- *   window hides (audio keeps playing) until playback is re-engaged.
+ * - `dock-latched` — the user explicitly docked with autodock off: stays
+ *   inline while its anchor is visible and hidden while it is unavailable,
+ *   never floating again until explicitly restored.
+ * - `dock-dismissed` — the user dismissed the window: it stays hidden (audio
+ *   keeps playing) until playback is explicitly restored.
  */
 const playbackDockMode = ref<PlaybackDockMode>('auto');
 
-/** Fresh play intent: poster click or playlist launch — follow the anchor. */
+/** Explicit restore intent (the playlist maximize action): follow the anchor. */
 function engagePlayback() {
   playbackDockMode.value = 'auto';
 }
 
-/** A fresh launch returns to auto-following. */
+/** A different video or ordinary re-engagement returns to auto-following. */
 function resetDockForLaunch() {
   playbackDockMode.value = 'auto';
 }
 
 /**
- * Dock intent ("Dock back" button, popup close): snap inline when a
- * figure is visible; otherwise hide the window and keep the audio
- * running until playback is re-engaged. The session composable passes the
- * visibility result — only it can see the launched video's anchors.
+ * Dock intent (the popup minimize button): snap inline when a figure is
+ * visible; otherwise hide the window and keep audio running. With autodock
+ * off, a visible anchor enters the manual dock latch so scrolling cannot
+ * restore the popup. Only the session can see the launched video's anchors
+ * and current autodock preference.
  */
-function dockPlayback(hasVisibleAnchor: boolean) {
-  playbackDockMode.value = hasVisibleAnchor ? 'auto' : 'dock-dismissed';
+function dockPlayback(hasVisibleAnchor: boolean, autoDockEnabled: boolean) {
+  if (!hasVisibleAnchor) {
+    playbackDockMode.value = 'dock-dismissed';
+    return;
+  }
+  playbackDockMode.value = autoDockEnabled ? 'auto' : 'dock-latched';
 }
 
 /**

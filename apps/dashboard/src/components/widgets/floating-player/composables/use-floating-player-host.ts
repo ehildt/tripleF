@@ -19,10 +19,10 @@ const DEFAULT_WHEEL_LINE_HEIGHT_PX = 16;
  *   frame), bare, without popup chrome.
  * - floating: no figure is in view — the player shows as the draggable,
  *   resizable popup with its chrome.
- * - hidden: dock-dismissed off-screen, the playlist background setting, or
- *   popouts disabled without a registered figure — suppressed via
- *   visibility (audio keeps playing; display:none would risk suspending
- *   iframe media).
+ * - hidden: dock-dismissed, manually docked with no available anchor, the
+ *   playlist background setting, or popouts disabled without a registered
+ *   figure — suppressed via visibility (audio keeps playing; display:none
+ *   would risk suspending iframe media).
  *
  * Autoplay where the provider allows it happens per fresh mount (keyed by
  * video URL). Player wiring (embed flags, provider APIs, pause handlers)
@@ -107,22 +107,11 @@ export function useFloatingPlayerHost(session: PlaybackSession) {
     { immediate: true },
   );
 
-  // Resuming paused playback re-follows the anchor (old dismissal re-arm).
-  watch(
-    () => session.activePlaybackPlaying.value,
-    (playing) => {
-      if (
-        playing &&
-        playbackAnchorStore.playbackDockMode.value === 'dock-dismissed'
-      ) {
-        playbackAnchorStore.engagePlayback();
-      }
-    },
-  );
-
   const windowHidden = computed(
     () =>
       playbackAnchorStore.playbackDockMode.value === 'dock-dismissed' ||
+      (playbackAnchorStore.playbackDockMode.value === 'dock-latched' &&
+        !dockedInline.value) ||
       (popoutSettingsStore.popoutHideOnPlaylist &&
         session.launchedFromPlaylist.value) ||
       (!popoutSettingsStore.popoutEnabled &&

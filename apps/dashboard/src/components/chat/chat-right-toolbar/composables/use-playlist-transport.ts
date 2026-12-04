@@ -49,13 +49,17 @@ export function usePlaylistTransport(): PlaylistTransportControls {
     () =>
       (popoutSettingsStore.popoutHideOnPlaylist &&
         playback.launchedFromPlaylist.value) ||
-      playbackAnchorStore.playbackDockMode.value === 'dock-dismissed',
+      playbackAnchorStore.playbackDockMode.value === 'dock-dismissed' ||
+      playbackAnchorStore.playbackDockMode.value === 'dock-latched',
   );
 
   function toggleHideOnPlaylist(): void {
     if (popoutHidden.value) {
       popoutSettingsStore.setPopoutHideOnPlaylist(false);
-      if (playbackAnchorStore.playbackDockMode.value === 'dock-dismissed') {
+      if (
+        playbackAnchorStore.playbackDockMode.value === 'dock-dismissed' ||
+        playbackAnchorStore.playbackDockMode.value === 'dock-latched'
+      ) {
         playbackAnchorStore.engagePlayback();
       }
       return;
