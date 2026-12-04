@@ -1,5 +1,11 @@
 # @triplef/dashboard
 
+## 0.8.0
+
+### Minor Changes
+
+- d1036a3: Add localized temporary-conversation expiry warnings, a persisted 24-hour locked grace period, and three-day extensions with reduced-motion timer states. Make paired-exchange deletion transactionally prune current and historical persistent snapshots, including legacy request-less pairs. Implements #112.
+
 ## 0.7.2
 
 ### Patch Changes

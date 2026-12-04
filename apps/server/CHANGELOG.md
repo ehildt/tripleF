@@ -1,5 +1,20 @@
 # @triplef/server
 
+## 2.1.0
+
+### Minor Changes
+
+- d1036a3: Add localized temporary-conversation expiry warnings, a persisted 24-hour locked grace period, and three-day extensions with reduced-motion timer states. Make paired-exchange deletion transactionally prune current and historical persistent snapshots, including legacy request-less pairs. Implements #112.
+
+### Patch Changes
+
+- bf3319e: Migrate application logging to the published context-first `@triplef/core-logger` API. Inject structured loggers throughout both applications, preserve the agent tool contract through local adapters, retain BullMQ job formatting, and align application and queue log-level, service, timestamp, and bootstrap configuration. Implements the application portion of #158.
+- bf3319e: Consume `@triplef/agent` 3.2.0 without the removed tool logger contract. Delete the obsolete application adapters and preserve all tool execution, result, error, retry, and recovery behavior. Continues #158.
+- Updated dependencies [bf3319e]
+- Updated dependencies [bf3319e]
+  - @triplef/core-logger@3.0.0
+  - @triplef/agent@3.3.0
+
 ## 2.0.1
 
 ### Patch Changes
