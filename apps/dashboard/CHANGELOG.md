@@ -1,5 +1,12 @@
 # @triplef/dashboard
 
+## 0.7.2
+
+### Patch Changes
+
+- 3961db0: Delay restoring click activation after leaving active video players so viewers can re-enter and interact with the iframe/video directly during the configurable grace period. Add an optional overlay reveal delay with a 500ms default and a 2000ms app-level setting, shared by floating popouts and docked video surfaces. Implements #155.
+- f86d9d5: Prevent minimized videos from popping back out when their anchors scroll away with auto-dock disabled. Keep the same video manually docked or dismissed until the playlist maximize action restores normal popout behavior, and reset that override when another video launches. Implements #156.
+
 ## 0.7.1
 
 ### Patch Changes

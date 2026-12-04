@@ -1,5 +1,12 @@
 # @triplef/server
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [83ad9b9]
+  - @triplef/core-logger@2.0.0
+
 ## 2.0.0
 
 ### Major Changes
