@@ -26,7 +26,7 @@ The tripleF conversation harness: a NestJS + Fastify server driving an agentic s
 
 # Dependencies
 
-[![@aws-sdk/client-s3](https://img.shields.io/badge/_aws_sdk_client_s3-3.1184.0-2b47c5.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=2b47c5&logoWidth=40&style=flat-square)](https://github.com/aws/aws-sdk-js-v3)
+[![@aws-sdk/client-s3](https://img.shields.io/badge/_aws_sdk_client_s3-3.1185.0-2b47c5.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=2b47c5&logoWidth=40&style=flat-square)](https://github.com/aws/aws-sdk-js-v3)
 [![@fastify/compress](https://img.shields.io/badge/_fastify_compress-v9.3.1-c62478.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=c62478&logoWidth=40&style=flat-square)](https://github.com/fastify/fastify-compress)
 [![@fastify/multipart](https://img.shields.io/badge/_fastify_multipart-v10.1.9-3dd198.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=3dd198&logoWidth=40&style=flat-square)](https://github.com/fastify/fastify-multipart)
 [![@fastify/static](https://img.shields.io/badge/_fastify_static-v10.1.12-8ab61b.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=8ab61b&logoWidth=40&style=flat-square)](https://github.com/fastify/fastify-static)
@@ -40,12 +40,12 @@ The tripleF conversation harness: a NestJS + Fastify server driving an agentic s
 [![@nestjs/terminus](https://img.shields.io/badge/_nestjs_terminus-v12.2.0-9b3dd6.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=9b3dd6&logoWidth=40&style=flat-square)](https://github.com/nestjs/nest)
 [![@prisma/adapter-pg](https://img.shields.io/badge/_prisma_adapter_pg-7-db5e1f.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=db5e1f&logoWidth=40&style=flat-square)](https://github.com/prisma/prisma)
 [![@prisma/client](https://img.shields.io/badge/_prisma_client-7-ada825.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=ada825&logoWidth=40&style=flat-square)](https://github.com/prisma/prisma)
-[![@triplef/agent](https://img.shields.io/badge/_triplef_agent-v3.1.1-327ee2.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=327ee2&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
+[![@triplef/agent](https://img.shields.io/badge/_triplef_agent-v3.3.0-327ee2.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=327ee2&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
 [![@triplef/ai-sdk](https://img.shields.io/badge/_triplef_ai_sdk-v1.0.3-af2cc3.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=af2cc3&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
 [![@triplef/bullmq](https://img.shields.io/badge/_triplef_bullmq-v1.1.7-991dbf.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=991dbf&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
 [![@triplef/bullmq-logger](https://img.shields.io/badge/_triplef_bullmq_logger-v1.3.3-2fd82c.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=2fd82c&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
 [![@triplef/config-factory](https://img.shields.io/badge/_triplef_config_factory-v1.2.4-2ab237.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=2ab237&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
-[![@triplef/core-logger](https://img.shields.io/badge/_triplef_core_logger-v2.0.0-d19423.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=d19423&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
+[![@triplef/core-logger](https://img.shields.io/badge/_triplef_core_logger-v3.0.0-d19423.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=d19423&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
 [![@triplef/helpers](https://img.shields.io/badge/_triplef_helpers-v1.6.4-1bda2e.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=1bda2e&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
 [![@triplef/ollama-api](https://img.shields.io/badge/_triplef_ollama_api-v1.0.2-30c549.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=30c549&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
 [![@triplef/pdf](https://img.shields.io/badge/_triplef_pdf-v1.0.2-c7391a.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=c7391a&logoWidth=40&style=flat-square)](https://github.com/ehildt/tripleF)
