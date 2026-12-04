@@ -55,10 +55,8 @@ const { leftToolbarView, selectLeftToolbarView, areSocketsVisible } =
       :temporary-retention-minutes="temporaryRetentionMinutes"
       @select-conversation="emit('selectConversation', $event)"
       @delete-conversation="emit('deleteConversation', $event)"
-      @toggle-conversation-type="emit('toggleConversationType', $event)"
-      @extend-conversation-retention="
-        emit('extendConversationRetention', $event)
-      "
+      @toggle-type="emit('toggleConversationType', $event)"
+      @extend-retention="emit('extendConversationRetention', $event)"
     />
     <Sockets
       v-if="leftToolbarView === 'sockets' && subscriptions.length"

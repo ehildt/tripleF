@@ -1,10 +1,8 @@
 import { VALIDATION_PIPE } from '@triplef/helpers/bootstrap';
 import { describe, expect, it } from 'vitest';
 
-import {
-  PruneConversationDto,
-  UpsertConversationDto,
-} from './conversation.dto.js';
+import { PruneConversationDto } from './prune-conversation.dto.js';
+import { UpsertConversationDto } from './upsert-conversation.dto.js';
 
 describe('UpsertConversationDto', () => {
   it('accepts the document and merge fields persisted by the dashboard', async () => {

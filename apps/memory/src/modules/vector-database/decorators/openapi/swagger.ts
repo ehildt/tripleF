@@ -2,11 +2,11 @@ import { applyDecorators } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { MemoryCognitionSnapshotDto } from '../../../memory-cognition/dtos/memory-cognition-snapshot.dto.js';
+import { MemoryDeleteResponseDto } from '../../../memory-cognition/dtos/memory-delete-response.dto.js';
 import { MemoryClusterDto } from '../../../memory-partition/dtos/memory-cluster.dto.js';
 import { MemoryClusterResponseDto } from '../../../memory-partition/dtos/memory-cluster-response.dto.js';
 import { MemoryConsolidateResponseDto } from '../../../memory-partition/dtos/memory-consolidate-response.dto.js';
 import { MemoryConvictionResponseDto } from '../../../memory-partition/dtos/memory-conviction-response.dto.js';
-import { MemoryDeleteResponseDto } from '../../../memory-partition/dtos/memory-delete-response.dto.js';
 import { MemoryFrictionDto } from '../../../memory-partition/dtos/memory-friction.dto.js';
 import { MemoryLinkDto } from '../../../memory-partition/dtos/memory-link.dto.js';
 import { MemoryLinksRecomputeResponseDto } from '../../../memory-partition/dtos/memory-links-recompute-response.dto.js';

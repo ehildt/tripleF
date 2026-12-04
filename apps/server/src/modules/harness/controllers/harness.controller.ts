@@ -34,15 +34,14 @@ import {
   ApiHarness,
   ApiWarmModel,
 } from '../decorators/harness.openapi.js';
-import {
-  CancelHarnessJobDto,
-  CancelHarnessJobResponseDto,
-} from '../dtos/cancel-harness-job.dto.js';
+import { CancelHarnessJobDto } from '../dtos/cancel-harness-job.dto.js';
+import { CancelHarnessJobResponseDto } from '../dtos/cancel-harness-job-response.dto.js';
 import { ConvertDocumentsQueryDto } from '../dtos/convert-documents-query.dto.js';
 import { HarnessControllerResponse } from '../dtos/harness-response.dto.js';
 import { HarnessStreamQueryDto } from '../dtos/harness-stream-query.dto.js';
 import { Prompt } from '../dtos/prompt.dto.js';
-import { WarmModelDto, WarmModelResponseDto } from '../dtos/warm-model.dto.js';
+import { WarmModelDto } from '../dtos/warm-model.dto.js';
+import { WarmModelResponseDto } from '../dtos/warm-model-response.dto.js';
 import { buildCatalogEtag } from '../helpers/catalog-etag.helper.js';
 import { parseSessionMetadata } from '../helpers/json/parse-session-metadata.helper.js';
 import { DocumentConversionService } from '../services/document-conversion.service.js';

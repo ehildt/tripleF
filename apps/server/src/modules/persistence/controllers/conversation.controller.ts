@@ -11,11 +11,9 @@ import {
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import type { HarnessConversation } from '../../../generated/prisma/client.js';
-import {
-  PruneConversationDto,
-  UpsertConversationDto,
-} from '../dtos/conversation.dto.js';
 import { ConversationParamsDto } from '../dtos/conversation-params.dto.js';
+import { PruneConversationDto } from '../dtos/prune-conversation.dto.js';
+import { UpsertConversationDto } from '../dtos/upsert-conversation.dto.js';
 import { ConversationService } from '../services/conversation.service.js';
 
 @ApiTags('Conversations')
