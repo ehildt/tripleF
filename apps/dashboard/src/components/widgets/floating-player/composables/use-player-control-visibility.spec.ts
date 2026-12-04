@@ -16,13 +16,15 @@ interface PlayerControlVisibilityTestContext {
 
 let wrapper: ReturnType<typeof mount> | undefined;
 
-function mountControls(): PlayerControlVisibilityTestContext {
+function mountControls(
+  overlayRevealDelayMs = 500,
+): PlayerControlVisibilityTestContext {
   const session = createPlaybackSession();
   let controls!: PlayerControlVisibility;
   wrapper = mount(
     defineComponent({
       setup() {
-        controls = usePlayerControlVisibility(session);
+        controls = usePlayerControlVisibility(session, overlayRevealDelayMs);
         return () => h('div');
       },
     }),
@@ -114,13 +116,13 @@ describe('usePlayerControlVisibility', () => {
     expect(controls.isOverlayVisible.value).toBe(true);
   });
 
-  it('delays provider shutdown on exit and cancels it on media reactivation', () => {
-    const { controls } = mountControls();
+  it('delays provider shutdown by the configured delay and cancels it on media reactivation', () => {
+    const { controls } = mountControls(2000);
 
     controls.onPlayerMove();
     controls.onVideoActivate();
     controls.onVideoLeave();
-    vi.advanceTimersByTime(499);
+    vi.advanceTimersByTime(1999);
     expect(controls.areProviderControlsEnabled.value).toBe(true);
 
     controls.onVideoActivate();
@@ -128,8 +130,33 @@ describe('usePlayerControlVisibility', () => {
     expect(controls.areProviderControlsEnabled.value).toBe(true);
 
     controls.onVideoLeave();
-    vi.advanceTimersByTime(500);
+    vi.advanceTimersByTime(2000);
     expect(controls.areProviderControlsEnabled.value).toBe(false);
+    expect(controls.isOverlayVisible.value).toBe(true);
+  });
+
+  it('restores click activation only after the player-exit grace period', () => {
+    const { controls } = mountControls(2000);
+
+    controls.onPlayerMove();
+    controls.onVideoActivate();
+    controls.onVideoLeave();
+    controls.onPlayerLeave();
+    expect(controls.areProviderControlsEnabled.value).toBe(true);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    vi.advanceTimersByTime(1999);
+    controls.onPlayerMove();
+    expect(controls.areProviderControlsEnabled.value).toBe(true);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    controls.onVideoLeave();
+    controls.onPlayerLeave();
+    vi.advanceTimersByTime(2000);
+    expect(controls.areProviderControlsEnabled.value).toBe(false);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    controls.onPlayerMove();
     expect(controls.isOverlayVisible.value).toBe(true);
   });
 });

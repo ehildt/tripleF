@@ -100,7 +100,7 @@ onMounted(() => {
     <ToastContainer />
     <PopoutPreview />
     <PlaylistPreview />
-    <FloatingPlayer :session="playback" />
+    <FloatingPlayer :session="playback" :overlay-reveal-delay-ms="2000" />
     <FloatingPlaylist />
     <AppFooter :socket-id="socketId" />
   </div>
