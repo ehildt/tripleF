@@ -3,6 +3,6 @@ import type { PlaybackSession } from '@/composables/create-playback-session/crea
 export interface FloatingPlayerProps {
   /** The app-level playback session — the player's single source of data. */
   session: PlaybackSession;
-  /** Delay in milliseconds before leaving the player restores click activation. */
+  /** Delay before leaving active media restores app controls and click activation. */
   overlayRevealDelayMs?: number;
 }

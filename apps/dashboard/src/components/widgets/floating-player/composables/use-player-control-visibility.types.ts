@@ -18,6 +18,4 @@ export interface PlayerControlVisibility {
   onControlsEnter: () => void;
   /** Enable provider interaction on an explicit media click or tap. */
   onVideoActivate: () => void;
-  /** Cut off active provider interaction after the configured reveal delay. */
-  onVideoLeave: () => void;
 }

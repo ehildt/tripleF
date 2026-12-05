@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h } from 'vue';
+import { defineComponent, h, nextTick } from 'vue';
 
 import type { PlaybackSession } from '@/composables/create-playback-session/create-playback-session';
 import { createPlaybackSession } from '@/composables/create-playback-session/create-playback-session';
@@ -17,7 +17,7 @@ interface PlayerControlVisibilityTestContext {
 let wrapper: ReturnType<typeof mount> | undefined;
 
 function mountControls(
-  overlayRevealDelayMs = 500,
+  overlayRevealDelayMs = 3000,
 ): PlayerControlVisibilityTestContext {
   const session = createPlaybackSession();
   let controls!: PlayerControlVisibility;
@@ -45,17 +45,67 @@ describe('usePlayerControlVisibility', () => {
     vi.useRealTimers();
   });
 
-  it('keeps a fresh launch hidden before playback is reported', () => {
+  it('starts a fresh launch with provider interaction and no app overlay', async () => {
     const { controls, session } = mountControls();
 
     session.launchVideo({
       videoUrl: 'https://example.com/video.mp4',
       title: 'Launch without controls',
     });
+    await nextTick();
 
     expect(session.activePlaybackPlaying.value).toBe(false);
     expect(controls.isOverlayVisible.value).toBe(false);
+    expect(controls.areProviderControlsEnabled.value).toBe(true);
+
+    controls.onPlayerMove();
+    vi.advanceTimersByTime(5000);
+    expect(controls.areProviderControlsEnabled.value).toBe(true);
+    expect(controls.isOverlayVisible.value).toBe(false);
+  });
+
+  it('cycles between provider interaction and delayed app controls after player exit', async () => {
+    const { controls, session } = mountControls(3000);
+    session.launchVideo({
+      videoUrl: 'https://example.com/video.mp4',
+      title: 'Interaction cycle',
+    });
+    await nextTick();
+
+    controls.onPlayerMove();
+    expect(controls.areProviderControlsEnabled.value).toBe(true);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    controls.onPlayerLeave();
+    vi.advanceTimersByTime(2999);
+    expect(controls.areProviderControlsEnabled.value).toBe(true);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    vi.advanceTimersByTime(1);
     expect(controls.areProviderControlsEnabled.value).toBe(false);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    controls.onPlayerMove();
+    expect(controls.isOverlayVisible.value).toBe(true);
+
+    controls.onVideoActivate();
+    vi.advanceTimersByTime(5000);
+    expect(controls.areProviderControlsEnabled.value).toBe(true);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    controls.onPlayerLeave();
+    vi.advanceTimersByTime(3000);
+    expect(controls.areProviderControlsEnabled.value).toBe(false);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    controls.onPlayerMove();
+    expect(controls.isOverlayVisible.value).toBe(true);
+
+    controls.onPlayerLeave();
+    vi.advanceTimersByTime(2999);
+    expect(controls.isOverlayVisible.value).toBe(true);
+    vi.advanceTimersByTime(1);
+    expect(controls.isOverlayVisible.value).toBe(false);
   });
 
   it('does not reveal the overlay merely because playback paused', () => {
@@ -67,13 +117,24 @@ describe('usePlayerControlVisibility', () => {
     expect(controls.isOverlayVisible.value).toBe(false);
   });
 
-  it('uses pointer movement and exit to reveal and hide the overlay', () => {
+  it('cancels overlay hide on re-entry and fades after the configured exit delay', () => {
     const { controls } = mountControls();
 
     controls.onPlayerMove();
     expect(controls.isOverlayVisible.value).toBe(true);
 
     controls.onPlayerLeave();
+    vi.advanceTimersByTime(2999);
+    expect(controls.isOverlayVisible.value).toBe(true);
+
+    controls.onPlayerMove();
+    vi.advanceTimersByTime(5000);
+    expect(controls.isOverlayVisible.value).toBe(true);
+
+    controls.onPlayerLeave();
+    vi.advanceTimersByTime(2999);
+    expect(controls.isOverlayVisible.value).toBe(true);
+    vi.advanceTimersByTime(1);
     expect(controls.isOverlayVisible.value).toBe(false);
   });
 
@@ -96,6 +157,8 @@ describe('usePlayerControlVisibility', () => {
     expect(controls.isOverlayVisible.value).toBe(true);
 
     controls.onPlayerLeave();
+    expect(controls.isOverlayVisible.value).toBe(true);
+    vi.advanceTimersByTime(3000);
     expect(controls.isOverlayVisible.value).toBe(false);
   });
 
@@ -108,6 +171,7 @@ describe('usePlayerControlVisibility', () => {
     expect(controls.isOverlayVisible.value).toBe(true);
 
     controls.onVideoActivate();
+    vi.advanceTimersByTime(5000);
     expect(controls.areProviderControlsEnabled.value).toBe(true);
     expect(controls.isOverlayVisible.value).toBe(false);
 
@@ -116,43 +180,44 @@ describe('usePlayerControlVisibility', () => {
     expect(controls.isOverlayVisible.value).toBe(true);
   });
 
-  it('delays provider shutdown by the configured delay and cancels it on media reactivation', () => {
-    const { controls } = mountControls(2000);
+  it('delays provider shutdown after player exit and cancels it on media reactivation', () => {
+    const { controls } = mountControls(3000);
 
     controls.onPlayerMove();
     controls.onVideoActivate();
-    controls.onVideoLeave();
-    vi.advanceTimersByTime(1999);
+    controls.onPlayerLeave();
+    vi.advanceTimersByTime(2999);
     expect(controls.areProviderControlsEnabled.value).toBe(true);
 
     controls.onVideoActivate();
     vi.advanceTimersByTime(1);
     expect(controls.areProviderControlsEnabled.value).toBe(true);
 
-    controls.onVideoLeave();
-    vi.advanceTimersByTime(2000);
+    controls.onPlayerLeave();
+    vi.advanceTimersByTime(3000);
     expect(controls.areProviderControlsEnabled.value).toBe(false);
+    expect(controls.isOverlayVisible.value).toBe(false);
+
+    controls.onPlayerMove();
     expect(controls.isOverlayVisible.value).toBe(true);
   });
 
   it('restores click activation only after the player-exit grace period', () => {
-    const { controls } = mountControls(2000);
+    const { controls } = mountControls(3000);
 
     controls.onPlayerMove();
     controls.onVideoActivate();
-    controls.onVideoLeave();
     controls.onPlayerLeave();
     expect(controls.areProviderControlsEnabled.value).toBe(true);
     expect(controls.isOverlayVisible.value).toBe(false);
 
-    vi.advanceTimersByTime(1999);
+    vi.advanceTimersByTime(2999);
     controls.onPlayerMove();
     expect(controls.areProviderControlsEnabled.value).toBe(true);
     expect(controls.isOverlayVisible.value).toBe(false);
 
-    controls.onVideoLeave();
     controls.onPlayerLeave();
-    vi.advanceTimersByTime(2000);
+    vi.advanceTimersByTime(3000);
     expect(controls.areProviderControlsEnabled.value).toBe(false);
     expect(controls.isOverlayVisible.value).toBe(false);
 

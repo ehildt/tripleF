@@ -68,7 +68,6 @@ vi.mock('./composables/use-player-control-visibility', async () => {
         onPlayerFocusOut: vi.fn(),
         onControlsEnter: vi.fn(),
         onVideoActivate: mocks.onVideoActivate,
-        onVideoLeave: vi.fn(),
       }),
   };
 });
@@ -111,10 +110,10 @@ describe('FloatingPlayer', () => {
       .calls[0]?.[1] as (() => number) | undefined;
 
     expect(getOverlayRevealDelayMs).toBeTypeOf('function');
-    expect(getOverlayRevealDelayMs?.()).toBe(500);
+    expect(getOverlayRevealDelayMs?.()).toBe(3000);
 
-    await wrapper.setProps({ overlayRevealDelayMs: 2000 });
-    expect(getOverlayRevealDelayMs?.()).toBe(2000);
+    await wrapper.setProps({ overlayRevealDelayMs: 4000 });
+    expect(getOverlayRevealDelayMs?.()).toBe(4000);
   });
 
   it('activates provider interaction on a plain media click', async () => {

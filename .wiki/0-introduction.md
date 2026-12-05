@@ -33,7 +33,7 @@ Local chat does not require a tripleF account. Ollama Cloud and other optional p
 
 [How tripleF works, in plain language](4-business-logic) explains a request from prompt to response, where information is stored, and when an external provider is involved. It is useful, but not required reading.
 
-For a technical tour instead, start with [Professional documentation](index#professional-documentation).
+For a technical tour instead, start with [Professional documentation](Home#professional-documentation).
 
 ## Privacy in one paragraph
 

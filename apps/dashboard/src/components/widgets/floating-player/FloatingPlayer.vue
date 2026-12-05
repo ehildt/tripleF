@@ -7,9 +7,11 @@
  * so playback never suspends) when dismissed or suppressed by settings.
  *
  * Both modes share the same top overlay. Deliberate pointer movement reveals
- * app controls; a second explicit click/tap on the media enables provider
- * interaction. The iframe/video is never remounted for that transition.
+ * app controls; explicit media activation enables provider interaction and
+ * hides them. Leaving active media restores the controls after the configured
+ * delay. The iframe/video is never remounted for that transition.
  */
+import { LockOpen } from '@lucide/vue';
 import { computed, ref } from 'vue';
 
 import FloatingMediaBar from '@/components/shared/ui/floating-media-bar/FloatingMediaBar.vue';
@@ -22,7 +24,7 @@ import { usePlayerControlVisibility } from './composables/use-player-control-vis
 import type { FloatingPlayerProps } from './FloatingPlayer.types';
 
 const props = withDefaults(defineProps<FloatingPlayerProps>(), {
-  overlayRevealDelayMs: 500,
+  overlayRevealDelayMs: 3000,
 });
 
 const {
@@ -46,7 +48,6 @@ const {
   onPlayerFocusOut,
   onControlsEnter,
   onVideoActivate,
-  onVideoLeave,
 } = usePlayerControlVisibility(props.session, () => props.overlayRevealDelayMs);
 
 // The delegation objects carry the popup geometry and player wiring; the
@@ -88,10 +89,6 @@ function onMediaRegionActivate(): void {
   if (!isUnembeddable.value) onVideoActivate();
 }
 
-function onMediaRegionLeave(): void {
-  if (!isUnembeddable.value) onVideoLeave();
-}
-
 function onPlayerWheel(event: WheelEvent): void {
   if (isOverlayVisible.value) forwardDockedWheel(event);
 }
@@ -129,7 +126,6 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(launchedVideo);
       @pointerup="onMediaRegionPointerEnd"
       @pointercancel="onMediaRegionPointerEnd"
       @click="onMediaRegionActivate"
-      @pointerleave="onMediaRegionLeave"
     >
       <!-- Keyed by URL so swapping the launched video remounts the player and
            the pause wiring re-attaches to the fresh element. Interaction
@@ -144,6 +140,14 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(launchedVideo);
         class="floating-player__player"
         @set-player-element="setPlayerElement"
       />
+
+      <Transition name="floating-player-controls">
+        <LockOpen
+          v-if="isOverlayVisible && !isUnembeddable"
+          class="floating-player__unlock-icon"
+          aria-hidden="true"
+        />
+      </Transition>
     </div>
 
     <Transition name="floating-player-controls">
@@ -201,6 +205,27 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(launchedVideo);
 
 .floating-player__media-region--dragging {
   cursor: grabbing;
+}
+
+/* Centered affordance for enabling provider controls; purely visual so the
+   media region retains the click and drag gestures. */
+.floating-player__unlock-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 3rem;
+  height: 3rem;
+  padding: 0.95rem;
+  border-radius: 0;
+  background-color: color-mix(in srgb, black 60%, transparent);
+  backdrop-filter: blur(1rem) saturate(1.5);
+  -webkit-backdrop-filter: blur(1rem) saturate(1.5);
+  color: white;
+  box-shadow: 0 0 1rem
+    color-mix(in srgb, var(--color-bg-primary) 35%, transparent);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
 }
 
 /* Fill the media box in both the docked overlay and the popup slot. */
