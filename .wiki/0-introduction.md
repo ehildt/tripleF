@@ -1,103 +1,40 @@
-# 0. Introduction: What is tripleF?
+# Welcome to tripleF
 
-**tripleF** (`3F`) — short for _fkoff_ — is an open-source **agentic AI workbench**. It is a direct answer to the proprietary chat platforms: same ambition, no lock-in, no meter running on your own hardware. Every capability is built on free, open-source models that run **fully locally** — or, when you want more headroom, on **Ollama Cloud** models. Your conversations, images, and tooling stay under your control either way.
+tripleF is a local-first AI workbench for chatting with Ollama models, working with files, searching the web, managing conversations, and building a memory of useful context. You can run models on your own computer, use Ollama Cloud, or combine the two.
 
-tripleF is early in development and unapologetic about aiming for the top of the open-source community. It already ships a complete chat experience — including features some proprietary chats still miss — and it is designed as a platform, not a demo.
+The application is source-available under **PolyForm Strict 1.0.0**, not MIT-licensed. See [LICENSE](../LICENSE) for the permitted uses and separate-permission requirements.
 
-## What 3F does today
+## Start here
 
-- **Full chat experience** — multi-image conversations, document uploads (PDF/DOCX converted to page images), streaming answers rendered live, reasoning/thinking areas that show the model's chain of thought, session-scoped conversation history with rename / delete / pin (temporary↔persistent) controls, and a **custom scroll experience** with two per-conversation modes: a vertical carousel that crossfades between full-height sections, or a native continuous scroll.
-- **Local-first inference** — every request is served by Ollama. Point `OLLAMA_HOST` at your own machine for fully-offline operation, or set `OLLAMA_API_KEY` to use Ollama Cloud models. The workbench treats both as one continuum.
-- **Agentic harness** — requests flow through a deterministic, dependency-driven step engine: interpret → execute → sanitize → respond (→ memory write/profile/vectorize). The harness classifies intent, selects tools (web/image/news/shopping/places/business-reviews/video search via Serper or Bright Data, YouTube Data API video search, EODHD market-data tools, and webpage scrape/fetch), language-detects results and files foreign-language finds into an international-coverage aside, enforces structured output schemas, and validates responses before they reach the UI.
-- **Structured vision & media answers** — describe, compare, OCR, imagine, news, article, product, stock-market, image/video list schemas turn image understanding into machine-readable, UI-renderable results instead of plain text blobs.
-- **Semantic memory & knowledge** — a dedicated **memory app** (Qdrant + a BullMQ `vectorize` worker) gives the AI long-term memory: a user fact partition, an evolving cognition profile with insights/episodes/convictions, a constellation link graph (GraphRAG probes), consolidation/reflect/conviction/cluster maintenance sweeps, and a chunked **knowledge encyclopedia** — all inspectable and editable in the dashboard's Settings memory section.
-- **Real-time by construction** — answers stream token-by-token over Socket.IO rooms; a request can be **cancelled mid-flight** by the user, and the worker honours the cancellation token at step boundaries.
-- **Operability built in** — BullMQ queues with retry/backoff, a persisted dead-letter queue (replay, edit, re-instate), queue and system health consoles, provider-override management, and image preprocessing controls — all exposed in the dashboard's Settings area.
+You do not need to understand the server, databases, queues, or internal APIs to use tripleF.
 
-## System Overview
+1. **[Install and open tripleF](0.1-quick-start)** — the shortest local setup, including the model needed by Memory.
+2. **[Send your first messages](0.4-using-chat)** — choose a model, create a chat, and understand the response.
+3. **[Add optional integrations](0.11-integrations)** — only when you want web search, YouTube, market data, or Obsidian.
 
-```
-                      ┌──────────────────────────────────────────────┐
-                      │                DASHBOARD (Vue 3)             │
-                      │  Chat · Settings · DLQ · PProc · Memory · ...  │
-                      └───────────────▲───────────────┬──────────────┘
-                        Socket.IO     │               │ REST (Fastify,
-                        (rooms)       │               │ /api/v1, Swagger)
-                      ┌───────────────┴───────────────▼──────────────┐
-                      │              SERVER (NestJS + Fastify)       │
-                      │                                              │
-                      │  Harness controller ──▶ BullMQ harness queue │
-                      │                              │               │
-                      │                     Harness processor        │
-                      │              step engine: interpret →        │
-                      │      execute → sanitize → respond            │
-                      │         │              │          │          │
-                      │  Ollama/AI SDK   Serper/BrightData/YouTube   │
-                      │   memory-client ── HTTP → memory app         │
-                      │   enqueues vectorize jobs (KeyDB)            │
-                      └─────┬──────────┬──────────┬──────────┬───────┘
-                            ▼          ▼          ▼          ▼
-                     ┌──────────┐ ┌──────────┐ ┌───────────────────┐
-                     │ KeyDB    │ │ Postgres │ │ MEMORY (NestJS +  │
-                     │ (queues, │ │ (Prisma: │ │ Fastify, :3400)   │
-                     │ sockets) │ │ convos,  │ │ /qdrant,          │
-                     │          │ │ DLQ,     │ │ /encyclopedia,    │
-                     │          │ │ config,  │ │ vectorize worker: │
-                     │          │ │ memory   │ │ embed/extract/    │
-                     │          │ │ graphs)  │ │ store + sweeps    │
-                     └──────────┘ └────▲─────┘ └──────┬───────▲────┘
-                                      │               │       │
-                     ┌───────────┐    │          ┌────▼───────┴────┐     ┌────────────┐
-                     │ RustFS    │────┘          │ Qdrant (memory + │     │ Ollama     │
-                     │ (images)  │               │ encyclopedia)    │     │ (local/    │
-                     └───────────┘               └──────────────────┘     │ cloud)     │
-                                                                           └────────────┘
-```
+Local chat does not require a tripleF account. Ollama Cloud and other optional providers have their own accounts, credentials, and possible charges.
 
-## Technology Matrix
+## Everyday guides
 
-| Layer          | Technology                                                  | Role                                                    |
-| -------------- | ----------------------------------------------------------- | ------------------------------------------------------- |
-| API runtime    | NestJS 11 + Fastify 5                                       | HTTP, versioning, multipart intake, Swagger             |
-| Agent stack    | Vercel AI SDK 7 + `@triplef/agent`                          | Model calls, tool loop, streaming, shared schemas/prompts/tools |
-| Inference      | Ollama (local or Ollama Cloud)                              | Vision-LLM inference + embeddings                       |
-| Async          | BullMQ + KeyDB (Redis-compatible)                           | Job queues, retries, cancellation tokens, socket pub/sub |
-| Persistence    | PostgreSQL 16 + Prisma 7                                    | Conversations, dead-letter records, system config, memory ledgers/graphs |
-| Object storage | RustFS (S3 API) + AWS SDK                                 | Image payloads per session/conversation                 |
-| Vector store   | Qdrant (`@qdrant/js-client-rest`)                           | Semantic memory + encyclopedia vectors                  |
-| Real-time      | Socket.IO 4                                                 | Result streaming rooms, cancellation, events            |
-| Frontend       | Vue 3 + Vite 8, Pinia, TanStack Query, Tailwind v4          | Workbench UI                                            |
-| Tooling        | pnpm workspaces, TypeScript, Vitest, ESLint, Docker Compose | Monorepo ergonomics                                     |
+| Guide                                                          | Use it when you want to…                                                        |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Quick start](0.1-quick-start)                                 | Install tripleF and reach the first response.                                   |
+| [Using chat](0.4-using-chat)                                   | Write prompts, control sources, and work with responses.                        |
+| [Files and attachments](0.5-files-and-attachments)             | Add images, PDFs, and documents to a conversation.                              |
+| [Models](0.6-models)                                           | Choose local or cloud models and understand their capabilities.                 |
+| [Conversations and playlists](0.7-conversations-and-playlists) | Manage chats, history, branches, and video playlists.                           |
+| [Memory](0.8-memory)                                           | Understand what tripleF remembers and inspect or clear it.                      |
+| [Customize the dashboard](0.9-customize-dashboard)             | Change appearance, navigation, response sections, and widgets.                  |
+| [Troubleshooting](0.10-troubleshooting)                        | Fix common setup, model, attachment, search, and memory problems.               |
+| [Integrations](0.11-integrations)                              | Understand and configure optional external services.                            |
+| [System variables](0.12-system-variables)                      | Learn the small set of settings worth knowing before opening advanced controls. |
 
-## Repository Layout
+## Optional background
 
-```
-triplef.io/
-├── apps/
-│   ├── server/              # 3F server (NestJS + Fastify) — the harness
-│   │   ├── src/modules/     # harness, memory-client, ai-sdk, queue, dead-letter,
-│   │   │                    # object-storage, persistence, sharp, socket-io, stock-data,
-│   │   │                    # provider-overrides, secrets ...
-│   │   ├── prisma/          # owns the shared schema: HarnessConversation, HarnessConfig,
-│   │   │                    # HarnessShownMedia, HarnessProviderOverride, HarnessPlaylist,
-│   │   │                    # DeadLetterJob, StockMarket*, Memory* (ledgers/links/frictions/clusters)
-│   │   └── Dockerfile       # standalone image (kept for a potential repo split)
-│   ├── memory/              # memory app (NestJS + Fastify) — Qdrant/encyclopedia REST
-│   │   ├── src/modules/     # vector-database, encyclopedia, queue (vectorize worker), persistence,
-│   │   │                    # dead-letter, ai-sdk, secrets, database
-│   │   └── prisma/          # client against the server's shared tables
-│   └── dashboard/           # 3F dashboard (Vue 3 + Vite)
-│       ├── src/components/  # chat, settings, dlq, pproc, app shell, widgets
-│       └── Dockerfile       # standalone image (kept for a potential repo split)
-├── packages/                # published libraries: helpers, config-factory, core-logger,
-│                            # bullmq, bullmq-logger, socketio, ai-sdk, agent
-├── Dockerfile               # canonical monorepo image (all targets)
-├── compose.yml              # dev stack: deps + server + memory + dashboard
-├── compose.prod.yml         # production stack (prod targets, nginx dashboard)
-├── infra.compose.yml        # postgres, keydb, rustfs, qdrant (ollama commented)
-└── .wiki/                   # this documentation
-```
+[How tripleF works, in plain language](4-business-logic) explains a request from prompt to response, where information is stored, and when an external provider is involved. It is useful, but not required reading.
 
-## License & Ownership
+For a technical tour instead, start with [Professional documentation](index#professional-documentation).
 
-MIT-licensed. Built with [AI-assisted context coding](3-ai-assisted-development.md) — every architectural decision reviewed and owned by humans.
+## Privacy in one paragraph
+
+“Local-first” describes where tripleF runs, not a promise that nothing ever leaves your computer. Local models and local storage keep their processing local. A cloud model receives the prompt and context needed for that request. Search, market-data, YouTube, and Obsidian integrations contact their respective services when used. Choose models and integrations according to the sensitivity of the material.
