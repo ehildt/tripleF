@@ -7,9 +7,8 @@ import { defineConfig, loadEnv } from 'vite';
 import { readAppVersion } from './app-version.js';
 
 const env = loadEnv('all', process.cwd(), 'VITE_');
-const proxyTarget = env.VITE_PROXY_TARGET || 'http://localhost:3000';
-const memoryProxyTarget =
-  env.VITE_MEMORY_PROXY_TARGET || 'http://localhost:3400';
+const proxyTarget = env.VITE_PROXY_TARGET;
+const memoryProxyTarget = env.VITE_MEMORY_PROXY_TARGET;
 
 export default defineConfig({
   define: {
@@ -28,6 +27,7 @@ export default defineConfig({
     },
   },
   server: {
+    allowedHosts: ['.free.pinggy.net', '.pinggy.net', '.pinggy.dev'],
     proxy: {
       '/api': {
         target: proxyTarget,
@@ -42,6 +42,11 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
         rewrite: (path) => path.replace(/^\/memory-api/, '/api'),
+      },
+      '/socket.io': {
+        target: proxyTarget,
+        ws: true,
+        changeOrigin: true,
       },
     },
   },

@@ -46,7 +46,7 @@ Ollama Cloud credentials and connection setup are covered in [Models](0.6-models
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Server    | [Overview](1-server) · [REST API](1.1-rest) · [Harness](1.2-harness) · [BullMQ](1.3-bullmq) · [Socket.IO](1.4-socketio) · [Data & storage](1.5-data)                                                                |
 | Memory    | [Memory & cognition](1.6-memory-cognition) · [Memory app and current API registry](1.7-memory-app) · [Runtime configuration](1.8-runtime-configuration) · [System-variable reference](1.15-memory-system-variables) |
-| Dashboard | [Overview](2-dashboard) · [Architecture](2.1-architecture) · [Chat internals](2.2-chat) · [Theming](2.3-theming)                                                                                                    |
+| Dashboard | [Overview](2-dashboard) · [Architecture](2.1-architecture) · [Chat internals](2.2-chat) · [Theming](2.3-theming) · [Networking & remote access](2.4-networking)                                                     |
 
 The integration guides above contain the regular-user setup flow. Server/provider environment ownership remains in [Runtime configuration](1.8-runtime-configuration).
 

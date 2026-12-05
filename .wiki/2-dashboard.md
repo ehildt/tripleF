@@ -5,7 +5,7 @@ The tripleF dashboard is a **Vue 3** single-page workbench. It owns the browser 
 - **Stack:** Vue 3 Composition API, Vite 8, Pinia 4, TanStack Query, Tailwind CSS v4, VueUse, Headless UI, Lucide icons, socket.io-client, vue-router, vue-i18n, markdown-it + DOMPurify, D3 stock charts, and d3-force-3d Memory constellations.
 - **Entry:** `apps/dashboard/src/main.ts` → `App.vue`.
 - **Development URL:** `http://localhost:5173/dashboard/`.
-- **API proxies:** Vite maps `/api` to the server and `/memory-api` to Memory. Production nginx owns the equivalent same-origin routes.
+- **API proxies:** Vite maps `/api` and `/socket.io` to the server and `/memory-api` to Memory. Production nginx owns the equivalent same-origin routes.
 
 ## Routes and default visibility
 
@@ -67,20 +67,23 @@ DLQ changes are broadcast through socket events; the old “poll the counter eve
 
 ## Environment
 
-| Variable                   | Meaning                                                                                |
-| -------------------------- | -------------------------------------------------------------------------------------- |
-| `VITE_API_URL`             | Browser-visible server REST base; empty/same-origin configurations use the proxy path. |
-| `VITE_SOCKET_URL`          | Browser-visible Socket.IO endpoint.                                                    |
-| `VITE_PROXY_TARGET`        | Development-only Vite proxy target for the server.                                     |
-| `VITE_MEMORY_API_URL`      | Browser-visible Memory REST base; same-origin use rewrites to `/memory-api`.           |
-| `VITE_MEMORY_PROXY_TARGET` | Development-only Vite proxy target for Memory.                                         |
+| Variable                   | Meaning                                                                                     |
+| -------------------------- | ------------------------------------------------------------------------------------------- |
+| `VITE_API_URL`             | Browser-visible server REST base; empty/same-origin configurations use the proxy path.      |
+| `VITE_SOCKET_URL`          | Browser-visible Socket.IO server origin; empty/unset uses the page origin and `/socket.io`. |
+| `VITE_PROXY_TARGET`        | Development-only Vite proxy target for server REST and Socket.IO.                           |
+| `VITE_MEMORY_API_URL`      | Browser-visible Memory REST base; same-origin use rewrites to `/memory-api`.                |
+| `VITE_MEMORY_PROXY_TARGET` | Development-only Vite proxy target for Memory.                                              |
 
 Vite statically embeds browser-facing `VITE_*` values in production builds. They are public and must never contain provider or Ollama credentials.
+
+See [Networking & remote access](2.4-networking) before exposing the dashboard through LAN/Pinggy, changing proxy targets, or running dashboard, server, and Memory on different machines. It covers same-origin defaults, direct cross-origin CORS, server-to-Memory routing, and production build constraints.
 
 ## Related pages
 
 - [Architecture](2.1-architecture)
 - [Chat internals](2.2-chat)
 - [Theming](2.3-theming)
+- [Networking & remote access](2.4-networking)
 - [Server REST API](1.1-rest)
 - [Memory app](1.7-memory-app)
