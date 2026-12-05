@@ -1,55 +1,86 @@
 # 2. Dashboard Overview
 
-The 3F dashboard is a **Vue 3** single-page workbench — not a thin viewer: it owns sessions, steers the harness, and exposes everything the server can do.
+The tripleF dashboard is a **Vue 3** single-page workbench. It owns the browser workspace, steers chat requests, renders structured responses, manages persistent session data, and talks directly to both the server and Memory APIs.
 
-- **Stack:** Vue 3 (Composition API, `<script setup>`), Vite 8, Pinia 4, TanStack Query, Tailwind CSS v4, VueUse, Headless UI, Lucide icons, socket.io-client, vue-router, vue-i18n, markdown-it + DOMPurify + Turndown (answer rendering), D3 (axis/scale/selection/shape/time-format/zoom) for stock-market charts and d3-force-3d for the memory constellation graph, an in-house toast widget
-- **Entry:** `apps/dashboard/src/main.ts` → `App.vue` (Pinia + VueQuery + router + i18n plugins). Routing is handled by **vue-router** (`src/router/router.ts`): `/chat`, `/dlq`, `/debug`, `/settings`, with `/` redirecting to `/chat`.
-- **Dev URL:** `http://localhost:5173/dashboard/` · proxies API to the server (`VITE_PROXY_TARGET`)
+- **Stack:** Vue 3 Composition API, Vite 8, Pinia 4, TanStack Query, Tailwind CSS v4, VueUse, Headless UI, Lucide icons, socket.io-client, vue-router, vue-i18n, markdown-it + DOMPurify, D3 stock charts, and d3-force-3d Memory constellations.
+- **Entry:** `apps/dashboard/src/main.ts` → `App.vue`.
+- **Development URL:** `http://localhost:5173/dashboard/`.
+- **API proxies:** Vite maps `/api` to the server and `/memory-api` to Memory. Production nginx owns the equivalent same-origin routes.
 
-## The areas
+## Routes and default visibility
 
-| Area          | Path (`src/components/`) | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Chat**      | `chat/`                  | The main stage: conversation header (rename / delete / pin), exchange list, prompt action bar, right panel (incl. playlist), floating player, toolbar. See **2.2**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Settings**  | `settings/`              | System control: provider configuration, preprocessing settings, search-engines (per-provider sections for Serper, Bright Data, EODHD + YouTube tools), layouts, interface visibility, chat navigation (scroll mode, media priority), system health, tab visibility, widgets, per-session model/config management, and the **memory section** — the memory partition id + the memory cognition space id (empty cognition = lives in the partition), the system-variables config panel (cognition limit, episode tuning, maintenance models/limits, auto-trigger flags — see **1.6** §9), read-out panels for the partition/cognition/encyclopedia spaces with refresh and armed two-click wipe, and the **constellation view** (the link-graph force visualization with frictions/clusters overlays). |
-| **DLQ**       | `dlq/`                   | Dead-letter management: list of failed envelopes (polled every 30 s), detail view with payload editing, reinstatable back into the queue.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| **PProc**     | `pproc/`                 | Image preprocessing workbench: tools panel with file preview pipeline to inspect what variants the server will generate.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **App shell** | `app/`                   | Header (nav menu, tabs), footer, theme selector, language selector, main content switch.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| **Widgets**   | `widgets/`               | Reusable floating UI: popout preview, floating playlist, toast system.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+`src/router/router.ts` defines:
 
-## What makes it a workbench
+| Route                 | Area                                                                     | Default              |
+| --------------------- | ------------------------------------------------------------------------ | -------------------- |
+| `/chat`               | Main conversation workbench                                              | Visible              |
+| `/memory/:drill(.*)*` | Five Memory areas and taxonomy drill-down URLs                           | Visible              |
+| `/dlq`                | Failed background-job inspection and recovery                            | Visible              |
+| `/debug`              | API/socket diagnostics                                                   | Hidden until enabled |
+| `/settings`           | Interface, integrations, Memory, system, layouts, widgets, preprocessing | Visible              |
 
-- **Session identity everywhere** — a session scopes conversations, config, and storage; the whole UI behaves as one continuous workspace per session.
-- **Model awareness** — the dashboard fetches the live model catalogue (`GET /api/v1/harness/models`) and renders model-specific capabilities (context sizes, thinking modes). Server chat selections and saved Memory maintenance/research selections request best-effort local warm-up only when the owning app's persisted `warmUpModels` setting is enabled; shared System settings keep both values aligned.
-- **Config push model** — on boot the dashboard pushes persisted preprocessing settings to the server (`preprocessingStore.pushSettingsToServer()`), so server-side effective config always matches what the UI shows.
-- **Everything is inspectable** — the debug store records API/socket events; toasts surface operational outcomes; DLQ and health are first-class UI, not afterthoughts.
+`/` redirects to `/chat`. Chat and Memory stay mounted through `KeepAlive`; the Memory taxonomy drill uses route path segments without remounting the whole Memory component for each breadcrumb step. Sockets controls are separate from the Debug route and are also opt-in.
 
-## Boot wiring (`App.vue`)
+## Component areas
 
-1. Theme initialised (`themeStore.initTheme()`), model catalogue fetched.
-2. Preprocessing overrides pushed to the server.
-3. Socket connection ensured (`socketStore.ensureSocketConnection()`) with callbacks wired to the debug + messages stores via `createSocketProvider`.
-4. DLQ counter polled every 30 s.
-5. Global UI mounted: `ToastContainer`, `PopoutPreview`.
+| Area              | Path (`src/components/`) | Responsibility                                                                                                                             |
+| ----------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Chat**          | `chat/`                  | Model/conversation menus, prompt controls, attachments, exchanges, structured responses, history, files, video playlist, and media player. |
+| **Memory**        | `memory/`                | Partition, Cognition, Encyclopedia, Synopsis, and Taxonomy; constellation controls, separate armed wipes, and taxonomy editing.            |
+| **DLQ**           | `dlq/`                   | Failed-job list/detail, filtering, read state, payload editing, retry/reinstate, archive, and delete actions.                              |
+| **Settings**      | `settings/`              | Provider drawers, system connections, Memory overrides, interface/navigation, layouts, widgets, and preprocessing.                         |
+| **Preprocessing** | `pproc/`                 | Image tools/preview panel hosted by Settings → Preprocessing, not a separate router page.                                                  |
+| **App shell**     | `app/`                   | Tab menu, footer, active route/navigation, model catalog, theme/language, and global event wiring.                                         |
+| **Widgets**       | `widgets/`               | Floating player/playlist, previews, popout, and toast surfaces.                                                                            |
 
-## Internationalisation
+Regular-user navigation for these areas is in [Using chat](0.4-using-chat), [Memory](0.8-memory), and [Customize the dashboard](0.9-customize-dashboard).
 
-UI copy is translated via **vue-i18n** (`src/i18n/`): typed message catalogs per locale (`src/i18n/locales/`), a `use-locale` composable, and a `LanguageSelector` in the app header. Locale choice is persisted and applied at runtime without a reload.
+## Session and model behavior
+
+- A browser-held persistent session identity scopes persistent conversations, playlists, and configuration. It is not authentication or automatic cross-device synchronization.
+- Temporary conversations use browser-local state and retention timestamps; uploaded objects remain server-side storage concerns.
+- The server model catalog comes from `GET /api/v1/harness/models`; Memory has its independent `GET /api/v1/ollama-models` catalog on the Memory app.
+- Model metadata drives capability controls, thinking choices, and context options. Switching models can clear image selection when vision support disappears.
+- Server and Memory persist independent Ollama host/key/warm-up settings. Local warm-up is best-effort; cloud models are skipped.
+- Playlists are session-global, not conversation-scoped, and load once at application startup before optimistic server-backed mutations.
+
+## Boot and live events
+
+`App.vue` currently coordinates:
+
+1. Theme initialization and server model-catalog fetch.
+2. Conversation bootstrap and persistent playlist loading.
+3. Preprocessing-settings synchronization.
+4. Socket connection with harness/debug callbacks.
+5. Attachment lifecycle and conversation-bookmark watchers.
+6. Event-driven DLQ badge updates through `useDlqLiveEvents`.
+7. Global toast, preview, floating-player, and floating-playlist surfaces.
+
+DLQ changes are broadcast through socket events; the old “poll the counter every 30 seconds” description no longer applies.
+
+## Internationalisation and theming
+
+- Typed locale catalogs live under `src/i18n/locales/`; English and German are currently registered.
+- Locale resources load on demand and selection is applied without a reload.
+- The footer owns language and theme controls.
+- Dark, Light, and Retro themes use the shared token system documented in [Theming](2.3-theming).
 
 ## Environment
 
-| Variable                   | Meaning                                                                                                                         |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_API_URL`             | Browser-visible server REST base; the local example uses `http://localhost:3000`, while the code fallback is same-origin `/api` |
-| `VITE_SOCKET_URL`          | Browser-visible Socket.IO endpoint                                                                                              |
-| `VITE_PROXY_TARGET`        | Vite development proxy target (`http://server:3000` in containers)                                                              |
-| `VITE_MEMORY_API_URL`      | Browser-visible Memory REST base; the code fallback rewrites same-origin `/api` to `/memory-api`                                |
-| `VITE_MEMORY_PROXY_TARGET` | Vite development proxy target for Memory (`http://memory:3400` in containers)                                                   |
+| Variable                   | Meaning                                                                                |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| `VITE_API_URL`             | Browser-visible server REST base; empty/same-origin configurations use the proxy path. |
+| `VITE_SOCKET_URL`          | Browser-visible Socket.IO endpoint.                                                    |
+| `VITE_PROXY_TARGET`        | Development-only Vite proxy target for the server.                                     |
+| `VITE_MEMORY_API_URL`      | Browser-visible Memory REST base; same-origin use rewrites to `/memory-api`.           |
+| `VITE_MEMORY_PROXY_TARGET` | Development-only Vite proxy target for Memory.                                         |
 
-Vite reads these values at startup and statically embeds browser-facing `VITE_*` values in production builds. Proxy targets affect the development server only; production nginx owns the same-origin routes. `VITE_*` values are public and must never contain credentials.
+Vite statically embeds browser-facing `VITE_*` values in production builds. They are public and must never contain provider or Ollama credentials.
 
 ## Related pages
 
-- **2.1** — component/store architecture and conventions
-- **2.2** — the chat experience in depth
-- **2.3** — theming and color identity
+- [Architecture](2.1-architecture)
+- [Chat internals](2.2-chat)
+- [Theming](2.3-theming)
+- [Server REST API](1.1-rest)
+- [Memory app](1.7-memory-app)
