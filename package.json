@@ -1,7 +1,7 @@
 {
   "name": "@triplef/triplef",
   "description": "tripleF (3F) monorepo — a source-available agentic AI workbench: conversation harness + dashboard, local-first via Ollama or Ollama Cloud.",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "license": "SEE LICENSE IN LICENSE",
   "author": {
     "email": "eugen.hildt@gmail.com",

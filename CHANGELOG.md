@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.3
+
+### Patch Changes
+
+- f1cec1a: Use GitHub's reserved `Home.md` as the wiki landing page instead of the ordinary `index.md` page, update internal references, and document the landing-page convention. Implements #168.
+
 ## 1.9.2
 
 ### Patch Changes
