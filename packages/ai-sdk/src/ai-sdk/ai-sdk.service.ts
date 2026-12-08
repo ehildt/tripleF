@@ -1,24 +1,23 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { generateText, pruneMessages, smoothStream, stepCountIs, streamText } from 'ai';
+import { Inject, Injectable } from '@nestjs/common';
+import { generateText, smoothStream, stepCountIs, streamText } from 'ai';
 
 import { toAiSdkMessages } from './helpers/ai-sdk-message.helper.ts';
+import { createPrepareStep } from './helpers/create-prepare-step.helper.ts';
+import { createToolResultCollector } from './helpers/create-tool-result-collector.helper.ts';
 import {
   type GenerateChatParams,
   type GenerateWithToolsParams,
   type GenerateWithToolsResult,
   type StreamChatParams,
-  type ToolResult,
 } from './types/ai-sdk-params.types.ts';
 import { AI_SDK_CONFIG } from './ai-sdk.constants.ts';
 import { AiSdkConfig } from './ai-sdk.model.ts';
 
 @Injectable()
 export class AiSdkService {
-  private readonly logger = new Logger(AiSdkService.name);
-
   constructor(@Inject(AI_SDK_CONFIG) private readonly config: AiSdkConfig) {}
 
-  async streamChat(params: StreamChatParams) {
+  async streamChat(params: StreamChatParams): Promise<ReturnType<typeof streamText>> {
     const model = this.config.createModel(params.model);
     const { system, messages } = toAiSdkMessages(params.messages);
     const timeout = params.timeout ?? {
@@ -45,7 +44,7 @@ export class AiSdkService {
     });
   }
 
-  async generateChat(params: GenerateChatParams) {
+  async generateChat(params: GenerateChatParams): ReturnType<typeof generateText> {
     const model = this.config.createModel(params.model);
     const { system, messages } = toAiSdkMessages(params.messages);
     const timeout = params.timeout ?? this.config.generateTotalTimeoutMs;
@@ -66,7 +65,7 @@ export class AiSdkService {
   async generateWithTools(params: GenerateWithToolsParams): Promise<GenerateWithToolsResult> {
     const model = this.config.createModel(params.model);
     const { system, messages } = toAiSdkMessages(params.messages);
-    const capturedResults: ToolResult[] = [];
+    const collector = createToolResultCollector(params.onToolResult);
     const hasTools = Object.keys(params.tools).length > 0;
     const timeout = params.timeout ?? this.config.generateTotalTimeoutMs;
 
@@ -75,6 +74,8 @@ export class AiSdkService {
       system,
       messages: messages as any,
       tools: params.tools,
+      ...(params.activeTools !== undefined ? { activeTools: [...params.activeTools] } : {}),
+      ...(params.toolCallConcurrency !== undefined ? { toolCallConcurrency: params.toolCallConcurrency } : {}),
       allowSystemInMessages: false,
       stopWhen: stepCountIs(params.maxSteps ?? 1),
       ...(hasTools ? { toolChoice: params.toolChoice ?? ('required' as const) } : {}),
@@ -87,49 +88,16 @@ export class AiSdkService {
       // explicit caller toolChoice still wins (no toolChoice override then).
       // Follow-up steps also prune reasoning parts from the accumulated
       // transcript (see below).
-      ...(hasTools && (params.maxSteps ?? 1) > 1
-        ? {
-            prepareStep: ({ steps, messages: stepMessages }: { steps: Array<unknown>; messages: any[] }) =>
-              steps.length === 0
-                ? {}
-                : {
-                    ...(!params.toolChoice ? { toolChoice: 'auto' as const } : {}),
-                    // Thinking models emit reasoning parts on step one; the
-                    // SDK accumulates them into the transcript and re-sends
-                    // them to providers that reject assistant reasoning (the
-                    // Ollama responses API). Prune reasoning per follow-up
-                    // step with the SDK's own pruneMessages — reasoning stays
-                    // on the result/display side, never on the wire.
-                    messages: pruneMessages({
-                      messages: stepMessages,
-                      reasoning: 'all',
-                    }),
-                  },
-          }
-        : {}),
+      ...(hasTools && (params.maxSteps ?? 1) > 1 ? { prepareStep: createPrepareStep(params.toolChoice) } : {}),
       abortSignal: params.abortSignal,
       timeout,
       providerOptions: params.providerOptions,
-      onStepEnd: (step) => {
-        if ('toolResults' in step) {
-          for (const tr of (step as any).toolResults ?? []) {
-            if (!tr.output) continue;
-            capturedResults.push({
-              toolName: tr.toolName,
-              result: tr.output,
-            });
-            params.onToolResult?.({
-              toolName: tr.toolName,
-              result: tr.output,
-            });
-          }
-        }
-      },
+      onStepEnd: collector.onStepEnd,
     });
 
     return {
       text: result.text,
-      toolResults: capturedResults,
+      toolResults: collector.results,
       usage: result.usage
         ? {
             inputTokens: result.usage.inputTokens,

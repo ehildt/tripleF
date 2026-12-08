@@ -36,6 +36,7 @@ export class HarnessStepEngineService {
       const failedStep =
         [...ctx.steps].find(([, state]) => state.status === 'error')?.[0] ??
         'engine';
+
       this.logger.error(HarnessStepEngineService.name, {
         msg: 'Harness step failed',
         requestId: ctx.requestId,

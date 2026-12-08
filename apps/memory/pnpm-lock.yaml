@@ -48,11 +48,11 @@ importers:
         specifier: ^1.20.0
         version: 1.20.0(typescript@6.0.3)
       '@triplef/agent':
-        specifier: ^3.4.0
-        version: 3.4.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(ai@7.1.1(zod@4.6.7))(pino@10.4.0)(zod@4.6.7)
+        specifier: ^3.5.0
+        version: 3.5.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(ai@7.1.1(zod@4.6.7))(pino@10.4.0)(zod@4.6.7)
       '@triplef/ai-sdk':
-        specifier: ^1.0.3
-        version: 1.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(ai@7.1.1(zod@4.6.7))(zod@4.6.7)
+        specifier: ^1.1.0
+        version: 1.1.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(ai@7.1.1(zod@4.6.7))(zod@4.6.7)
       '@triplef/bullmq':
         specifier: ^1.1.7
         version: 1.1.7(@nestjs/bullmq@12.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.6.3)(bullmq@6.7.13(ioredis@6.1.1(supports-color@7.2.0))(pg@8.23.1)))(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(bullmq@6.7.13(ioredis@6.1.1(supports-color@7.2.0))(pg@8.23.1))(ioredis@6.1.1(supports-color@7.2.0))(zod@4.6.7)
@@ -1227,8 +1227,8 @@ packages:
   '@tokenizer/token@0.3.0':
     resolution: {integrity: sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A==}
 
-  '@triplef/agent@3.4.0':
-    resolution: {integrity: sha512-+uBF52As/WXvAO/udyuLxyl3Ydw0kYFIecLU1+lyTnp+km5mTHJp581bn4WIU8nzmtV5Sal8RHY+fQiI8CoZBw==}
+  '@triplef/agent@3.5.0':
+    resolution: {integrity: sha512-oO/2HewLN942XW6bkUt88P02fvVp7MV+xj8gEfzCfQzJOIYFryNh5GtfmiC3HGZo0GzgaPPoRZt5f1C3vQ9CAQ==}
     peerDependencies:
       ai: ^7.1.1
       zod: ^4.6.7
@@ -1236,11 +1236,11 @@ packages:
       ai:
         optional: true
 
-  '@triplef/ai-sdk@1.0.3':
-    resolution: {integrity: sha512-X1j2I6xIHBft14O+akLKS3CV1tl8mYJ6Kf0kWN5wc/jOgWBR0x16mb3UTFI9VOXvfNSsE1GAmcbptSQY1ILIVQ==}
+  '@triplef/ai-sdk@1.1.0':
+    resolution: {integrity: sha512-UOQzst+RqItFOnF5vzT1Qb0p/za1QJ3aQT8zOClWOnq0GKibyul14oU2XSj8pwn0vLuM07ePySxJyvu48UwZ9g==}
     peerDependencies:
-      '@nestjs/common': ^12.4.2
-      ai: ^7.0.166
+      '@nestjs/common': ^12.6.3
+      ai: ^7.1.1
       zod: ^4.6.7
 
   '@triplef/bullmq-logger@1.3.3':
@@ -4567,7 +4567,7 @@ snapshots:
 
   '@tokenizer/token@0.3.0': {}
 
-  '@triplef/agent@3.4.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(ai@7.1.1(zod@4.6.7))(pino@10.4.0)(zod@4.6.7)':
+  '@triplef/agent@3.5.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(ai@7.1.1(zod@4.6.7))(pino@10.4.0)(zod@4.6.7)':
     dependencies:
       '@mozilla/readability': 0.6.0
       '@triplef/helpers': 1.6.4(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(pino@10.4.0)(zod@4.6.7)
@@ -4583,7 +4583,7 @@ snapshots:
       - canvas
       - pino
 
-  '@triplef/ai-sdk@1.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(ai@7.1.1(zod@4.6.7))(zod@4.6.7)':
+  '@triplef/ai-sdk@1.1.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0))(ai@7.1.1(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@nestjs/common': 12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
       ai: 7.1.1(zod@4.6.7)

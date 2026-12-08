@@ -19,10 +19,11 @@ import { MemoryPartitionRecordsService } from '../../../memory-client/services/m
 import { ProviderOverridesService } from '../../../provider-overrides/services/provider-overrides.service.js';
 import type { ProviderOverridesSnapshot } from '../../../provider-overrides/services/provider-overrides.service.types.js';
 import { StockHistoryService } from '../../../stock-data/services/stock-history.service.js';
+import type { ExecutableToolName } from '../../domains/registry/domain-definition.model.js';
 import { createEnabledTools } from '../../tools/sources/create-enabled-tools.js';
 import type {
   AlwaysOnToolName,
-  ExecutableToolName,
+  DomainToolSelectionParams,
   ToolEventHandler,
 } from '../tools/tool-selection.service.types.js';
 
@@ -145,6 +146,39 @@ export class ToolSelectionService {
 
     for (const name of names) {
       const tool = this.resolveTool(all, name, onToolEvent);
+      if (tool) picked[name] = tool;
+    }
+
+    return picked;
+  }
+
+  /** Select only enabled tools declared by the domain or its explicit shared inheritance. */
+  selectDomainTools(params: DomainToolSelectionParams): ToolSet {
+    const allowed = new Set<ExecutableToolName>([
+      ...(params.definition.tools ?? []),
+      ...(params.definition.inheritedTools ?? []),
+    ]);
+    const all = this.getDefaultTools(
+      undefined,
+      params.notify,
+      params.enabledVariants,
+      params.defaultLang,
+      params.memoryScope,
+    );
+    const picked: ToolSet = {};
+
+    for (const name of params.enabledToolNames) {
+      if (!allowed.has(name)) {
+        throw new Error(
+          `Tool "${name}" is not declared for domain "${params.definition.domain}"`,
+        );
+      }
+      if (!all[name]) {
+        throw new Error(
+          `Tool "${name}" is unavailable for domain "${params.definition.domain}"`,
+        );
+      }
+      const tool = this.resolveTool(all, name, params.onToolEvent);
       if (tool) picked[name] = tool;
     }
 

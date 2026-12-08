@@ -8,11 +8,11 @@ The package exists so the contract between the model and the system lives in exa
 
 ## Exports (subpath modules)
 
-| Subpath                  | Contents                                                                                                                                                                                                                                                        |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@triplef/agent/schemas` | [12.1](12.1-schemas.md) — intent + response JSON schemas (Zod), domain execution/data/output-event contracts, Assistant and Vision payloads, memory/consolidation/cognition models + clamps, tool registry, URL-trust constants/helpers, Zod formatting helpers |
-| `@triplef/agent/prompts` | [12.2](12.2-prompts.md) — system prompts, per-variant instructions, snippet-composed presets, memory job prompts, shared prompt fragments                                                                                                                       |
-| `@triplef/agent/tools`   | [12.3](12.3-tools.md) — dependency-injected tool factories: Serper, Bright Data, YouTube, web-fetch, image-variants, memory tools                                                                                                                               |
+| Subpath                  | Contents                                                                                                                                                                                                                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@triplef/agent/schemas` | [12.1](12.1-schemas.md) — intent + response JSON schemas (Zod), domain execution/data/output-event contracts, Assistant/Vision and bounded domain-result payloads, memory/consolidation/cognition models + clamps, tool registry, URL-trust constants/helpers, Zod formatting helpers |
+| `@triplef/agent/prompts` | [12.2](12.2-prompts.md) — system prompts, per-variant instructions, snippet-composed presets, memory job prompts, shared prompt fragments                                                                                                                                             |
+| `@triplef/agent/tools`   | [12.3](12.3-tools.md) — dependency-injected tool factories: Serper, Bright Data, YouTube, web-fetch, image-variants, memory tools                                                                                                                                                     |
 
 ## Installation
 
@@ -31,7 +31,7 @@ npm install ai zod
 - **Pure factories, injected dependencies** — a tool factory never knows _how_ its provider is reached. The apps inject clients: the server injects HTTP/provider clients for search tools and the `memory-client` (HTTP to the memory app) for the memory tools' scopes (see `MemoryToolScope` — partition/cognition binding threaded per request).
 - **Zod is the contract** — every model-facing schema lives here as Zod, re-used verbatim by the harness response validators and the memory job parsers.
 - **Clamps travel with the schema** — bounds like `clampCognitionLimit` / `clampEpisodeProbeLimit` are exported from `schemas`, so the memory-overrides service and the DTOs share the same envelope (see **1.15**).
-- **Domain contracts are coordination data** — execution units, versioned data descriptors, output events, Assistant/Vision payloads, and usage describe how capabilities communicate. They are not a base domain, inheritance hierarchy, scheduler, or worker implementation. The server owns activation and executable routing; `@triplef/dynamic-step-engine` owns only generic request-local step execution.
+- **Domain contracts are coordination data** — execution units, versioned data descriptors, output events, Assistant/Vision payloads, bounded domain results, and usage describe how capabilities communicate. They are not a base domain, inheritance hierarchy, scheduler, or worker implementation. The server owns activation and executable routing; `@triplef/dynamic-step-engine` owns only generic request-local step execution.
 
 ## Related
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ExtractedImageItem } from '../media/extract-media-from-tools.types.js';
+import type { ExtractedImageItem } from '../../domains/media/helpers/extract-media-from-tools.types.js';
 
 import { enforceAvailableMediaUrls } from './enforce-available-media-urls.helper.js';
 

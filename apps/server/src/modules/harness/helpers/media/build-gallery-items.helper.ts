@@ -1,5 +1,4 @@
 import type { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
-import { mapEntryWithIndex } from '../sanitize/helpers/map-entry-with-index.helper.js';
 
 import { mapGalleryEntry } from './helpers/map-gallery-entry.helper.js';
 import type { GalleryItem } from './build-gallery-items.helper.types.js';
@@ -12,9 +11,8 @@ export function buildGalleryItems(
   const seenHashes = new Set<string>();
 
   return meta
-    .map(mapEntryWithIndex)
-    .filter(({ entry }) => !entry?.variant || entry.variant === 'original')
-    .map(({ entry }) => mapGalleryEntry(entry, sessionId, conversationId))
+    .filter((entry) => !entry?.variant || entry.variant === 'original')
+    .map((entry) => mapGalleryEntry(entry, sessionId, conversationId))
     .filter((item) => {
       const hash = item.imageUrl.split('/').pop() ?? '';
       if (seenHashes.has(hash)) return false;

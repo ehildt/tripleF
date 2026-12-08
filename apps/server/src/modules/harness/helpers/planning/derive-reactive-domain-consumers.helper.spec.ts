@@ -32,9 +32,7 @@ const capabilities: DomainCapability[] = [
     domain: 'research',
     description: 'Research',
     activation: 'classifier',
-    consumes: [],
     produces: [descriptor],
-    enablingTools: [],
   },
   {
     domain: 'obsidian',
@@ -42,7 +40,6 @@ const capabilities: DomainCapability[] = [
     activation: 'both',
     consumes: [descriptor],
     produces: [],
-    enablingTools: [],
     reactiveTask: 'Curate the result',
   },
 ];

@@ -34,6 +34,10 @@ export class ToolModelService {
         tools: params.tools,
         abortSignal: ctx.abortSignal,
         maxSteps: params.maxSteps,
+        ...(params.activeTools ? { activeTools: params.activeTools } : {}),
+        ...(params.toolCallConcurrency === undefined
+          ? {}
+          : { toolCallConcurrency: params.toolCallConcurrency }),
         ...(params.hasMandatoryTools ? {} : { toolChoice: 'auto' as const }),
       });
     } catch (error) {

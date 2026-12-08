@@ -1,5 +1,12 @@
 # @triplef/agent
 
+## 3.5.0
+
+### Minor Changes
+
+- Add bounded, serializable Research, Media, Commerce, Places, Finance, Obsidian, Memory, and Knowledge result contracts with exact-version descriptors. Assistant final composition now accepts an explicit discriminated union of all migrated domain results while continuing to reject arbitrary JSON and raw binary payloads. Its input descriptor advances to schema version 2 so exact-version consumers cannot silently accept unfamiliar branches. Continues #173.
+- Add domain-scoped worker prompt builders with explicit tasks, enabled tools, language, and caller-supplied timestamps. Move shared query guidance to its Research, Media, Commerce, Places, Finance, and Vision owners while preserving the temporary legacy prompt composition unchanged. No domain worker selects response templates, other workers, or server execution policy.
+
 ## 3.4.0
 
 ### Minor Changes

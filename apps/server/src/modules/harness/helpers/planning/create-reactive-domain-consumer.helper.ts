@@ -5,7 +5,9 @@ import type {
   CreateReactiveDomainConsumerParams,
   ReactiveDomainConsumer,
 } from './create-reactive-domain-consumer.helper.types.js';
-import { MAX_COMPILED_UNITS } from './domain-capability.constant.js';
+
+/** Maximum explicit plus derived units accepted for one request. */
+const MAX_COMPILED_UNITS = 8;
 
 /** Create one eligible optional consumer, or return undefined when policy excludes it. */
 export function createReactiveDomainConsumer(
@@ -16,7 +18,7 @@ export function createReactiveDomainConsumer(
   if (consumer.activation === 'classifier') return undefined;
 
   if (
-    !consumer.consumes.some(
+    !(consumer.consumes ?? []).some(
       (input) =>
         input.dataType === descriptor.dataType &&
         input.schemaVersion === descriptor.schemaVersion,

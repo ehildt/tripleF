@@ -6,15 +6,13 @@ import { MemoryEncyclopediaService } from '../../../../memory-client/services/me
 import { SanitizeActionService } from '../../../actions/sanitize.action.js';
 import type { SanitizeResult } from '../../../actions/sanitize.action.types.js';
 import { HARNESS_EVENT_TYPES } from '../../../constants/harness-event-types.constant.js';
+import { extractImageSearchItems } from '../../../domains/media/helpers/extract-image-search-items.helper.js';
+import { extractVideoSearchItems } from '../../../domains/media/helpers/extract-video-search-items.helper.js';
 import { emitHarnessEvent } from '../../../emitters/emit-harness-event.emitter.js';
 import {
   HARNESS_ACTIVITY_KEYS,
   resolveHarnessActivityLanguage,
 } from '../../../helpers/activity/harness-activity.helper.js';
-import {
-  extractImageSearchItems,
-  extractVideoSearchItems,
-} from '../../../helpers/media/extract-media-from-tools.helper.js';
 import { resolveToolCategory } from '../../../helpers/tools/resolve-tool-category.helper.js';
 import { HarnessContext } from '../../context/harness-context.types.js';
 import { StepHandler } from '../harness-step.interface.js';

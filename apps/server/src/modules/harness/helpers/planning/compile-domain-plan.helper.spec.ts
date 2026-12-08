@@ -22,9 +22,7 @@ function createCapability(
     domain,
     description: `Description for ${domain}`,
     activation: 'classifier',
-    consumes: [],
     produces: [],
-    enablingTools: [],
     ...overrides,
   };
 }

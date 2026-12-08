@@ -5,41 +5,36 @@ import { CoreLoggerService } from '@triplef/core-logger';
 
 import { ProviderOverridesService } from '../../../provider-overrides/services/provider-overrides.service.js';
 import { SharpService } from '../../../sharp/services/sharp.service.js';
-import { dedupeImagesByFingerprint } from '../../helpers/media/dedupe-images-by-fingerprint.helper.js';
-import type { FingerprintedImageItem } from '../../helpers/media/dedupe-images-by-fingerprint.types.js';
-import type { IngestedImage } from '../../helpers/media/download-and-ingest-images.types.js';
-import {
-  extractImageSearchItems,
-  extractVideoSearchItems,
-} from '../../helpers/media/extract-media-from-tools.helper.js';
+import { extractImageSearchItems } from '../../domains/media/helpers/extract-image-search-items.helper.js';
 import type {
   ExtractedImageItem,
   ExtractedVideoItem,
-} from '../../helpers/media/extract-media-from-tools.types.js';
+} from '../../domains/media/helpers/extract-media-from-tools.types.js';
+import { extractVideoSearchItems } from '../../domains/media/helpers/extract-video-search-items.helper.js';
+import { CloudImageIngestionService } from '../../domains/vision/cloud-image-ingestion.service.js';
+import { dedupeImagesByFingerprint } from '../../helpers/media/dedupe-images-by-fingerprint.helper.js';
+import type { FingerprintedImageItem } from '../../helpers/media/dedupe-images-by-fingerprint.types.js';
+import type { IngestedImage } from '../../helpers/media/download-and-ingest-images.types.js';
 import { isShownImage } from '../../helpers/media/is-shown-image.helper.js';
 import { isShownVideo } from '../../helpers/media/is-shown-video.helper.js';
-import { buildIngestedByUrlMap } from '../../helpers/sanitize/build-ingested-by-url-map.helper.js';
-import { buildUserFingerprints } from '../../helpers/sanitize/build-user-fingerprints.helper.js';
-import { collectExternalImageSearchUrls } from '../../helpers/sanitize/collect-external-image-search-urls.helper.js';
-import { collectHistoryImageUrls } from '../../helpers/sanitize/collect-history-image-urls.helper.js';
-import { collectHistoryVideoUrls } from '../../helpers/sanitize/collect-history-video-urls.helper.js';
-import {
-  collectImageUrls,
-  type ImageUrlEntry,
-} from '../../helpers/sanitize/collect-image-urls.helper.js';
-import { collectPageUrls } from '../../helpers/sanitize/collect-page-urls.helper.js';
-import { collectVideoThumbnailUrls } from '../../helpers/sanitize/collect-video-thumbnail-urls.helper.js';
-import { filterVerifiedMedia } from '../../helpers/sanitize/filter-verified-media.helper.js';
-import { mapSanitizedToolResult } from '../../helpers/sanitize/map-sanitized-tool-result.helper.js';
-import { mapSanitizedToolResultWithBrokenUrls } from '../../helpers/sanitize/map-sanitized-tool-result-with-broken-urls.helper.js';
-import { rewriteCandidatesWithIngested } from '../../helpers/sanitize/rewrite-candidates-with-ingested.helper.js';
-import { sanitizeToolResultsWithIngestedUrls } from '../../helpers/sanitize/sanitize-tool-result.helper.js';
+import { buildUserFingerprints } from '../../helpers/sanitize/media/build-user-fingerprints.helper.js';
+import { collectExternalImageSearchUrls } from '../../helpers/sanitize/media/collect-external-image-search-urls.helper.js';
+import { collectHistoryImageUrls } from '../../helpers/sanitize/media/collect-history-image-urls.helper.js';
+import { collectHistoryVideoUrls } from '../../helpers/sanitize/media/collect-history-video-urls.helper.js';
+import { collectImageUrls } from '../../helpers/sanitize/media/collect-image-urls.helper.js';
+import type { ImageUrlEntry } from '../../helpers/sanitize/media/collect-image-urls.helper.types.js';
+import { collectVideoThumbnailUrls } from '../../helpers/sanitize/media/collect-video-thumbnail-urls.helper.js';
+import { filterVerifiedMedia } from '../../helpers/sanitize/media/filter-verified-media.helper.js';
+import { rewriteCandidatesWithIngested } from '../../helpers/sanitize/media/rewrite-candidates-with-ingested.helper.js';
+import { collectPageUrls } from '../../helpers/sanitize/sources/collect-page-urls.helper.js';
+import { sanitizeToolResult } from '../../helpers/sanitize/tool-results/sanitize-tool-result.helper.js';
+import type { IngestedReplacement } from '../../helpers/sanitize/tool-results/sanitize-tool-result.helper.types.js';
+import { sanitizeToolResultsWithIngestedUrls } from '../../helpers/sanitize/tool-results/sanitize-tool-results-with-ingested-urls.helper.js';
 import { videoUrlKeys } from '../../helpers/url-trust/video-url-keys.helper.js';
 import type { HarnessContext } from '../context/harness-context.types.js';
 import { MediaUrlValidatorService } from '../media/media-url-validator.service.js';
 import { ShownMediaService } from '../response/shown-media.service.js';
 import type { ShownMediaKeys } from '../response/shown-media.service.types.js';
-import { CloudImageIngestionService } from '../vision/cloud-image-ingestion.service.js';
 
 import {
   CLOUD_INGEST_MAX_BATCHES,
@@ -74,7 +69,10 @@ export class MediaSanitizationService {
     ctx: HarnessContext,
     toolResults: ToolResult[],
   ): Promise<MediaSanitizationResult> {
-    const trustedToolResults = toolResults.map(mapSanitizedToolResult);
+    const trustedToolResults = toolResults.map((toolResult) => ({
+      toolName: toolResult.toolName,
+      result: sanitizeToolResult(toolResult.toolName, toolResult.result),
+    }));
 
     // Probe every citation and media URL so dead media and citations cannot
     // leak into the response, including thumbnails embedded in web results.
@@ -91,13 +89,13 @@ export class MediaSanitizationService {
       ...brokenImageUrls,
       ...brokenThumbnailUrls,
     ]);
-    const sanitizedToolResults = trustedToolResults.map((toolResult) =>
-      mapSanitizedToolResultWithBrokenUrls(
-        toolResult,
-        brokenMediaUrls,
+    const sanitizedToolResults = trustedToolResults.map((toolResult) => ({
+      toolName: toolResult.toolName,
+      result: sanitizeToolResult(toolResult.toolName, toolResult.result, {
+        brokenImageUrls: brokenMediaUrls,
         brokenPageUrls,
-      ),
-    );
+      }),
+    }));
 
     const rawImageItems = extractImageSearchItems(sanitizedToolResults);
     const rawVideoItems = extractVideoSearchItems(sanitizedToolResults);
@@ -184,7 +182,17 @@ export class MediaSanitizationService {
       ingestion.ingestedForRewrite.length > 0 || droppedImageUrls.size > 0
         ? sanitizeToolResultsWithIngestedUrls(
             sanitizedToolResults,
-            buildIngestedByUrlMap(ingestion.ingestedForRewrite),
+            new Map<string, IngestedReplacement>(
+              ingestion.ingestedForRewrite.map((image) => [
+                image.sourceUrl,
+                {
+                  imageUrl: image.imageUrl,
+                  title: image.title,
+                  width: image.width,
+                  height: image.height,
+                },
+              ]),
+            ),
             new Set([...brokenMediaUrls, ...droppedImageUrls]),
             brokenPageUrls,
           )

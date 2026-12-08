@@ -2,6 +2,7 @@ import type { IntentResult } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 
 import type { ThinkMode } from '../../ollama/types/think-mode.type.js';
+import type { HarnessJobPayload } from '../dtos/harness-job.dto.js';
 import type { CompiledDomainPlan } from '../helpers/planning/compile-domain-plan.helper.types.js';
 
 /** Completed classifier output and its accumulated provider-neutral usage. */
@@ -16,6 +17,8 @@ export type InterpretResult = {
 
 /** Inputs and callbacks for one interpretation pass. */
 export type InterpretParams = {
+  /** Request filters used to resolve effective domain enablement. */
+  filters?: HarnessJobPayload['filters'];
   /** Root request identity used in diagnostics and deterministic plan IDs. */
   requestId: string;
   /** Model selected for classification. */

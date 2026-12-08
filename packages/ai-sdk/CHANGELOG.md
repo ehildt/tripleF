@@ -1,5 +1,11 @@
 # @triplef/ai-sdk
 
+## 1.1.0
+
+### Minor Changes
+
+- Add optional `activeTools` and `toolCallConcurrency` pass-throughs to `generateWithTools`, allowing application-owned domain workers to restrict model-visible tools and enforce sequential SDK tool execution without changing existing callers. Remove the unused Nest `Logger` instance from `AiSdkService`; the library continues to propagate failures without logging them. Continues #173.
+
 ## 1.0.3
 
 ### Patch Changes

@@ -191,6 +191,23 @@ describe('AiSdkService', () => {
       expect(generateTextMock.mock.calls[0][0]).toMatchObject({ toolChoice: 'auto' });
     });
 
+    it('forwards domain-scoped active tools and sequential tool execution', async () => {
+      const service = buildService();
+
+      await service.generateWithTools({
+        model: 'llama',
+        messages: defaultMessages,
+        tools: { search: {} } as any,
+        activeTools: ['search'],
+        toolCallConcurrency: 1,
+      });
+
+      expect(generateTextMock.mock.calls[0][0]).toMatchObject({
+        activeTools: ['search'],
+        toolCallConcurrency: 1,
+      });
+    });
+
     it('does not install prepareStep for a single-step chain', async () => {
       const service = buildService();
 
