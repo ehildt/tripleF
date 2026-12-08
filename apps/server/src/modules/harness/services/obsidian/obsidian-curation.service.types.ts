@@ -2,7 +2,7 @@ import type { IntentResult } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
 
 import type { ToolExecutionEventHandler } from '../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 
 /** Input for optional post-research vault curation. */
 export type CurateObsidianParams = {

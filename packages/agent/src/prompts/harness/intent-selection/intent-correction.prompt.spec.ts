@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildIntentCorrectionPrompt } from './structured-json-prompt.constant.js';
+import { buildIntentCorrectionPrompt } from './intent-correction.prompt.js';
 
 describe('buildIntentCorrectionPrompt', () => {
   it('keeps the plan rule but drops the hardcoded JSON template', () => {

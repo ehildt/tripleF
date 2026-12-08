@@ -4,13 +4,7 @@ import { buildStructuredPrompt } from '../helpers/build-structured-prompt.helper
 
 import { INTENT_LANGUAGE_FIELD_RULE } from './intent-selection/language-rules.prompt.js';
 
-/** Static prompt strings for intent classification. */
-
-/**
- * Structured JSON schema and rules that instruct the model how to produce
- * valid intent classification output. Moved out of the action class to keep
- * it under 350 lines.
- */
+/** Render the intent schema and its structured-output rules for classification. */
 export function buildStructuredJsonPrompt(): string {
   return buildStructuredPrompt(
     IntentSchema,
@@ -23,6 +17,7 @@ RULES:
 - Never output undefined or null. Omit optional fields you cannot fill.
 - Prompt must be one of the valid variants for the selected template.
 - Tools array must contain only exact tool names from the enabled list.
+- executionPlan must contain only advertised domain IDs and bounded execution units with unique IDs and valid dependsOn references. Keep it empty when no additional domain work is needed.
 - Do NOT use category names (imageSearch, newsSearch, videoSearch, pageFetch) as tool names.
 - contextSummary: MUST be in the language identified by the "language" field.
 - clarificationQuestion: MUST be in the language identified by the "language" field.
@@ -41,41 +36,3 @@ FINAL REMINDER:
     { overrides: { tools: '["toolName"]' } },
   );
 }
-
-/**
- * JSON correction prompt for when the model's intent classification could not
- * be parsed at all (empty output or output that fails the intent schema).
- */
-export function buildIntentCorrectionPrompt(error: string): string {
-  return `Your previous response was not valid.
-Error: ${error}
-
-Return ONLY a single valid JSON object matching the intent schema exactly.
-All object keys must be quoted with double quotes.
-Do not add markdown code fences, explanations, or extra text.
-
-- plan: must be an object — never null, never a string. Omit it when unused.
-- Omit any other optional field instead of setting it to null.
-
-FINAL REMINDER:
-- Return ONLY a single valid JSON object. No markdown code fences, no explanations, no extra text.`;
-}
-
-/**
- * Language correction prompt for when the model's intent classification is missing
- * a valid language field.
- */
-export const languageCorrectionPrompt = `Your previous response was not valid.
-Error: the "language" field is required and must be an ISO-639 alpha-2 code.
-
-Return ONLY a single valid JSON object.
-All object keys must be quoted with double quotes.
-Do not add markdown code fences, explanations, or extra text.
-Ensure the "language" field is present and has the correct value.
-
-- language: detect from the latest user message. ${INTENT_LANGUAGE_FIELD_RULE} Pick the most likely ISO-639 alpha-2 code; never default to English.
-- All human-readable text (reasoning, contextSummary, clarificationQuestion) MUST be in the language identified by the "language" field.
-- Never use English unless the user wrote in English.
-
-FINAL REMINDER:
-- Return ONLY a single valid JSON object with all required keys, including "language". No markdown code fences, no explanations, no extra text.`;

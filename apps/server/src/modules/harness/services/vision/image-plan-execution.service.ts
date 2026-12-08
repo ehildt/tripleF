@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { VARIANT_NAMES, type VariantName } from '@triplef/agent/schemas';
 
 import { SharpService } from '../../../sharp/services/sharp.service.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import type {
   ExecutedImages,
   GenerateRequestedVariantsParams,

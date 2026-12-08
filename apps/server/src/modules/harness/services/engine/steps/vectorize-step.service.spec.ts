@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HarnessContext } from '../../context/harness-context.type.js';
+import type { HarnessContext } from '../../context/harness-context.types.js';
 
 import { VectorizeStepService } from './vectorize-step.service.js';
 

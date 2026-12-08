@@ -35,7 +35,7 @@ import { mapSanitizedToolResultWithBrokenUrls } from '../../helpers/sanitize/map
 import { rewriteCandidatesWithIngested } from '../../helpers/sanitize/rewrite-candidates-with-ingested.helper.js';
 import { sanitizeToolResultsWithIngestedUrls } from '../../helpers/sanitize/sanitize-tool-result.helper.js';
 import { videoUrlKeys } from '../../helpers/url-trust/video-url-keys.helper.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import { MediaUrlValidatorService } from '../media/media-url-validator.service.js';
 import { ShownMediaService } from '../response/shown-media.service.js';
 import type { ShownMediaKeys } from '../response/shown-media.service.types.js';

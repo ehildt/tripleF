@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ObjectStorageService } from '../../../../object-storage/services/object-storage.service.js';
 import { RespondActionService } from '../../../actions/respond.action.js';
-import { HarnessContext } from '../../context/harness-context.type.js';
+import { HarnessContext } from '../../context/harness-context.types.js';
 import { ShownMediaService } from '../../response/shown-media.service.js';
 
 import { RespondStepService } from './respond-step.service.js';
@@ -20,7 +20,13 @@ function createContext(): HarnessContext {
     buffers: [],
     stream: false,
     steps: new Map(),
-    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
+    outputs: {
+      toolResults: [],
+      selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
+      domainResults: [],
+    },
     done: false,
   } as any;
 }

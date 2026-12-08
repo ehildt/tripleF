@@ -14,7 +14,7 @@ import type { GalleryItem } from '../../helpers/media/build-gallery-items.helper
 import { extractImageCountFromToolResults } from '../../helpers/media/extract-image-count-from-tool-results.helper.js';
 import { extractVideoCountFromToolResults } from '../../helpers/media/extract-video-count-from-tool-results.helper.js';
 import { filterExistingGalleryItems } from '../../helpers/media/filter-existing-gallery-items.helper.js';
-import { HarnessContext } from '../context/harness-context.type.js';
+import { HarnessContext } from '../context/harness-context.types.js';
 import { mapStreamMeta } from '../helpers/map-stream-meta.helper.js';
 
 @Injectable()

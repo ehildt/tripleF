@@ -5,7 +5,7 @@ import { ToolChoiceViolationError } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 
 import { OllamaConfigService } from '../../../ollama/configs/ollama-config.service.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import { ToolModelService } from '../tools/tool-model.service.js';
 
 function createContext(): HarnessContext {
@@ -28,7 +28,13 @@ function createContext(): HarnessContext {
     hasNewImages: false,
     abortSignal: new AbortController().signal,
     steps: new Map(),
-    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
+    outputs: {
+      toolResults: [],
+      selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
+      domainResults: [],
+    },
     done: false,
   };
 }

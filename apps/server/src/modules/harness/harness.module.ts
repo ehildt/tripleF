@@ -30,10 +30,12 @@ import { SanitizeStepService } from './services/engine/steps/sanitize-step.servi
 import { VectorizeStepService } from './services/engine/steps/vectorize-step.service.js';
 import { ExecuteWorkflowService } from './services/execution/execute-workflow.service.js';
 import { MandatoryToolCompletionService } from './services/execution/mandatory-tool-completion.service.js';
+import { FinanceCapabilityService } from './services/finance/finance-capability.service.js';
 import { MediaSanitizationService } from './services/media/media-sanitization.service.js';
 import { MediaUrlValidatorService } from './services/media/media-url-validator.service.js';
 import { CognitionContextService } from './services/memory/cognition-context.service.js';
 import { ObsidianCurationService } from './services/obsidian/obsidian-curation.service.js';
+import { ClassifierCapabilityService } from './services/planning/classifier-capability.service.js';
 import { HarnessCancellationService } from './services/queue/harness-cancellation.service.js';
 import { HarnessQueueService } from './services/queue/harness-queue.service.js';
 import { ResearchExecutionService } from './services/research/research-execution.service.js';
@@ -110,6 +112,8 @@ export class HarnessModule {
       ImagePlanExecutionService,
       ResearchExecutionService,
       MandatoryToolCompletionService,
+      FinanceCapabilityService,
+      ClassifierCapabilityService,
       SearchResultAutoFetchService,
       ObsidianCurationService,
       ToolModelService,

@@ -3,7 +3,7 @@ import { CoreLoggerService } from '@triplef/core-logger';
 import type { StepState } from '@triplef/dynamic-step-engine';
 import { vi } from 'vitest';
 
-import { HarnessContext } from '../context/harness-context.type.js';
+import { HarnessContext } from '../context/harness-context.types.js';
 
 import { StepHandler } from './harness-step.interface.js';
 import type { StepId } from './harness-step.types.js';
@@ -22,7 +22,13 @@ function createContext(partial: Partial<HarnessContext> = {}): HarnessContext {
     abortSignal: new AbortController().signal,
     activeDomains: [],
     steps: new Map<StepId, StepState>([['interpret', { status: 'idle' }]]),
-    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
+    outputs: {
+      toolResults: [],
+      selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
+      domainResults: [],
+    },
     done: false,
     ...partial,
   } as HarnessContext;

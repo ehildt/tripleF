@@ -3,10 +3,8 @@ import { SNIPPET_TEMPLATE_PRESETS } from '@triplef/agent/prompts';
 import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
 import { normalizeJsonResponse } from '../../helpers/json/normalize-json-response.helper.js';
-import {
-  getOptionalKeys,
-  getRequiredKeys,
-} from '../../helpers/respond/template-placeholders.constant.js';
+import { getOptionalTemplateKeys } from '../../helpers/respond/get-optional-template-keys.helper.js';
+import { getRequiredTemplateKeys } from '../../helpers/respond/get-required-template-keys.helper.js';
 import { sanitizeBlockedImageUrls } from '../../helpers/sanitize/sanitize-blocked-image-urls.helper.js';
 import { stripUrlsFromTextFields } from '../../helpers/sanitize/strip-urls-from-text-fields.helper.js';
 
@@ -224,8 +222,8 @@ export class ResponseValidatorService {
     rawContent: string,
     template: string,
   ): ValidationResult {
-    const requiredKeys = getRequiredKeys(template);
-    const optionalKeys = getOptionalKeys(template);
+    const requiredKeys = getRequiredTemplateKeys(template);
+    const optionalKeys = getOptionalTemplateKeys(template);
     return this.validateJsonOutput(
       rawContent,
       template,

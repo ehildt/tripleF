@@ -1,5 +1,11 @@
 # @triplef/agent
 
+## 3.4.0
+
+### Minor Changes
+
+- Add classifier-safe domain capability descriptions and bounded domain-decomposition rules to intent selection. The prompt now distinguishes additional execution units from primary Assistant composition, server-owned activation/routing, and derived reactive consumers while preserving legacy empty-plan behavior. Continues #173.
+
 ## 3.3.0
 
 ### Minor Changes

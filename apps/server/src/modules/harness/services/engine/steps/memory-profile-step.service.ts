@@ -6,7 +6,7 @@ import { MEMORY_CLIENT_CONFIG } from '../../../../memory-client/constants/memory
 import { MemoryEnqueueService } from '../../../../memory-client/services/memory-enqueue.service.js';
 import { buildResponseExtractionText } from '../../../helpers/extraction/build-response-extraction-text.helper.js';
 import { stripThinking } from '../../../helpers/extraction/strip-thinking.helper.js';
-import type { HarnessContext } from '../../context/harness-context.type.js';
+import type { HarnessContext } from '../../context/harness-context.types.js';
 import { StepHandler } from '../harness-step.interface.js';
 
 /**

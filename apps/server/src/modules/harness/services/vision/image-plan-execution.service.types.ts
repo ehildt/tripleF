@@ -1,7 +1,7 @@
 import type { IntentResult, VariantName } from '@triplef/agent/schemas';
 
 import type { FastifyMultipartMeta } from '../../dtos/harness-job.dto.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 
 /** Image buffers and metadata produced by an execute-phase image operation. */
 export type ExecutedImages = {

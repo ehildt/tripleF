@@ -120,4 +120,18 @@ describe('buildIntentSelectionPrompt', () => {
     expect(prompt).toContain('"Write an in-depth report on the Gaza conflict."');
     expect(prompt).toContain('template: "article"');
   });
+
+  it('threads only server-advertised domain capabilities into decomposition', () => {
+    const prompt = buildIntentSelectionPrompt([], undefined, [
+      {
+        domain: 'research',
+        description: 'Investigate current external facts and sources.',
+      },
+    ]);
+
+    expect(prompt).toContain('DOMAIN DECOMPOSITION / EXECUTION UNITS');
+    expect(prompt).toContain('- research: Investigate current external facts and sources.');
+    expect(prompt).toContain('additional domain execution units');
+    expect(prompt).not.toContain('ResearchStepRegistrationService');
+  });
 });

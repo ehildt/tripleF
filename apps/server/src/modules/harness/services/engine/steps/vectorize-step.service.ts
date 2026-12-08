@@ -8,7 +8,7 @@ import { deriveGatheredChars } from '../../../configs/source-budget-config.adapt
 import { SourceBudgetConfigService } from '../../../configs/source-budget-config.service.js';
 import { buildResponseExtractionText } from '../../../helpers/extraction/build-response-extraction-text.helper.js';
 import { stripThinking } from '../../../helpers/extraction/strip-thinking.helper.js';
-import type { HarnessContext } from '../../context/harness-context.type.js';
+import type { HarnessContext } from '../../context/harness-context.types.js';
 import { StepHandler } from '../harness-step.interface.js';
 
 import { stringifyToolResult } from './helpers/stringify-tool-result.helper.js';

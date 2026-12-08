@@ -3,7 +3,7 @@ import type { ToolResult } from '@triplef/ai-sdk';
 
 import type { ChartDataHandler } from '../../helpers/execute/wrap-tools-with-chart-streaming.helper.types.js';
 import type { ToolExecutionEventHandler } from '../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import type { ExecutedImages } from '../vision/image-plan-execution.service.types.js';
 
 /** Input for one complete execute-phase workflow. */

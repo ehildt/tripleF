@@ -6,7 +6,7 @@
  * app's derived, cached view of it.
  */
 
-/** The six EODHD data APIs the app models — the capability taxonomy keys. */
+/** The seven EODHD data APIs the app models — the capability taxonomy keys. */
 export type EodhdEndpointKey =
   | 'search'
   | 'quote'

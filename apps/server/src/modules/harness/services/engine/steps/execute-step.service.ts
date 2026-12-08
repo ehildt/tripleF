@@ -9,7 +9,7 @@ import {
   resolveHarnessActivityLanguage,
 } from '../../../helpers/activity/harness-activity.helper.js';
 import type { ToolExecutionEvent } from '../../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
-import { HarnessContext } from '../../context/harness-context.type.js';
+import { HarnessContext } from '../../context/harness-context.types.js';
 import { ExecuteWorkflowService } from '../../execution/execute-workflow.service.js';
 import { StepHandler } from '../harness-step.interface.js';
 

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { MemoryEncyclopediaService } from '../../../../memory-client/services/memory-encyclopedia.service.js';
 import { SanitizeActionService } from '../../../actions/sanitize.action.js';
-import { HarnessContext } from '../../context/harness-context.type.js';
+import { HarnessContext } from '../../context/harness-context.types.js';
 
 import { SanitizeStepService } from './sanitize-step.service.js';
 
@@ -31,6 +31,8 @@ function createContext(overrides?: Partial<HarnessContext>): HarnessContext {
       intent: { template: 'news', tools: [] } as any,
       toolResults: [{ toolName: 'webSearch', result: { results: [] } }],
       selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
       domainResults: [],
     },
     done: false,
@@ -139,6 +141,8 @@ describe('SanitizeStepService', () => {
           { toolName: 'memory-partition-recall', result: { records: [] } },
         ],
         selectedPlan: [],
+        domainDependencies: [],
+        domainSubscriptions: [],
         domainResults: [],
       },
     });

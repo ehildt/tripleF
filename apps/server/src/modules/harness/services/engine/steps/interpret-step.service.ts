@@ -30,7 +30,8 @@ import {
   resolveHarnessActivityLanguage,
 } from '../../../helpers/activity/harness-activity.helper.js';
 import { splitCognitionProfile } from '../../../helpers/cognition/split-cognition-profile.helper.js';
-import type { HarnessContext } from '../../context/harness-context.type.js';
+import type { CompiledDomainPlan } from '../../../helpers/planning/compile-domain-plan.helper.types.js';
+import type { HarnessContext } from '../../context/harness-context.types.js';
 import { StepHandler } from '../harness-step.interface.js';
 
 /**
@@ -81,6 +82,7 @@ export class InterpretStepService implements StepHandler {
         onIntent: (intent) => {
           ctx.outputs.intent = intent;
         },
+        onDomainPlan: (plan) => this.recordDomainPlan(ctx, plan),
         onReasoningDelta: (delta) => this.emitReasoningDelta(ctx, delta),
       });
 
@@ -141,6 +143,19 @@ export class InterpretStepService implements StepHandler {
         needsClarification: intent.needsClarification,
       });
     }
+  }
+
+  /**
+   * Store only the final server-compiled request records. These records are
+   * deliberately inert until isolated workers and durable dispatch arrive.
+   */
+  private recordDomainPlan(
+    ctx: HarnessContext,
+    plan: CompiledDomainPlan,
+  ): void {
+    ctx.outputs.selectedPlan = plan.units;
+    ctx.outputs.domainDependencies = plan.dependencies;
+    ctx.outputs.domainSubscriptions = plan.subscriptions;
   }
 
   /**
@@ -236,6 +251,7 @@ export class InterpretStepService implements StepHandler {
         onIntent: (intent) => {
           ctx.outputs.intent = intent;
         },
+        onDomainPlan: (plan) => this.recordDomainPlan(ctx, plan),
         onReasoningDelta: (delta) => this.emitReasoningDelta(ctx, delta),
       });
     } catch (error) {
