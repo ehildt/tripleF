@@ -1,6 +1,6 @@
 import { type Tool, tool } from 'ai';
 
-import type { EncyclopediaDocumentResult } from '../../schemas/encyclopedia-document.model.js';
+import type { EncyclopediaDocumentResult } from '../../schemas/encyclopedia/encyclopedia-document.model.js';
 
 import { encyclopediaReadSchema, type EncyclopediaReadToolInput } from './encyclopedia-read.schema.js';
 

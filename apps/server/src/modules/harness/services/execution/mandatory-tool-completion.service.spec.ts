@@ -23,6 +23,7 @@ function createIntent(tools: IntentResult['tools']): IntentResult {
     language: 'en',
     contentLanguages: [],
     contentCreator: '',
+    executionPlan: [],
     plan: {},
   };
 }
@@ -47,7 +48,7 @@ function createContext(): HarnessContext {
     hasNewImages: false,
     abortSignal: new AbortController().signal,
     steps: new Map(),
-    outputs: { toolResults: [] },
+    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
     done: false,
   };
 }

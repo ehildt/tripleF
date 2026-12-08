@@ -22,13 +22,19 @@ function makeIntent(overrides: Partial<IntentResult> = {}): IntentResult {
     contentCreator: '',
     plan: {},
     ...overrides,
+    executionPlan: overrides.executionPlan ?? [],
   };
 }
 
 function makeContext(messages: InputMessage[], intent?: IntentResult) {
   return {
     request: { messages },
-    outputs: { intent, toolResults: [] },
+    outputs: {
+      intent,
+      toolResults: [],
+      selectedPlan: [],
+      domainResults: [],
+    },
   };
 }
 

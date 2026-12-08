@@ -117,6 +117,8 @@ describe('HarnessContextService', () => {
     expect(objectStorage.downloadBuffers).not.toHaveBeenCalled();
     expect(ctx.request.messages.some((m) => m.role === 'user')).toBe(true);
     expect(ctx.buffers).toEqual([]);
+    expect(ctx.outputs.selectedPlan).toEqual([]);
+    expect(ctx.outputs.domainResults).toEqual([]);
   });
 
   it('downloads buffers when images are provided', async () => {

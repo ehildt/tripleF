@@ -13,7 +13,7 @@ import { PdfPageDescribeService } from '../vision/pdf-page-describe.service.js';
 
 import { DocumentConversionService } from './document-conversion.service.js';
 
-vi.mock('../helpers/documents/re-encode-pdf-pages.helper.js', () => ({
+vi.mock('../../helpers/documents/re-encode-pdf-pages.helper.js', () => ({
   reencodePdfPageImages: vi.fn(),
 }));
 

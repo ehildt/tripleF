@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-const DomainExecutionIdSchema = z
+/** Stable request-local execution-unit or dependency identifier. */
+export const DomainExecutionIdSchema = z
   .string()
   .trim()
   .min(1)
@@ -8,7 +9,8 @@ const DomainExecutionIdSchema = z
   .regex(/^[a-z0-9][a-z0-9._-]*$/)
   .describe('Stable request-local identifier using lowercase letters, digits, dots, underscores, or hyphens.');
 
-const DomainNameSchema = z
+/** Stable public domain identifier validated by the server-side catalog. */
+export const DomainNameSchema = z
   .string()
   .trim()
   .min(1)
@@ -43,5 +45,7 @@ export const DomainExecutionPlanSchema = z
   .default([])
   .describe('Bounded list of domain execution units. Dependency IDs are validated by the server before activation.');
 
+/** One validated unit of domain work proposed by the classifier. */
 export type DomainExecutionUnit = z.infer<typeof DomainExecutionUnitSchema>;
+/** Bounded, backward-compatible list of proposed domain execution units. */
 export type DomainExecutionPlan = z.infer<typeof DomainExecutionPlanSchema>;

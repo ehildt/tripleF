@@ -1,9 +1,10 @@
 import { z } from 'zod';
 
-import { DEFAULT_MEDIA_COUNT } from './constants/media-counts.constant.js';
-import { ALL_TOOL_NAMES, VARIANT_NAMES } from './helpers/tools/tool-registry.constant.js';
-import { DomainExecutionPlanSchema } from './domain-execution.schema.js';
+import { DEFAULT_MEDIA_COUNT } from '../constants/media-counts.constant.js';
+import { DomainExecutionPlanSchema } from '../domain-contracts/domain-execution.schema.js';
+import { ALL_TOOL_NAMES, VARIANT_NAMES } from '../helpers/tools/tool-registry.constant.js';
 
+/** Default prompt variant used when the user selects no explicit style. */
 export const DEFAULT_VARIANT_ID = 'default';
 
 const TEMPLATES = [
@@ -24,7 +25,11 @@ const TEMPLATES = [
   'text',
 ] as const;
 
+/** Response template vocabulary available to intent classification and composition. */
 export type TemplateName = (typeof TEMPLATES)[number];
+
+/** Shared response-template vocabulary used by intent and composition contracts. */
+export const TemplateNameSchema = z.enum(TEMPLATES);
 
 /**
  * The image-required templates: they analyze the user's OWN uploaded images
@@ -34,6 +39,7 @@ export type TemplateName = (typeof TEMPLATES)[number];
  */
 export const IMAGE_TASK_TEMPLATES = ['describe', 'compare', 'ocr'] as const;
 
+/** Image-analysis template selected by the current intent. */
 export type ImageTaskTemplate = (typeof IMAGE_TASK_TEMPLATES)[number];
 
 export function isImageTaskTemplate(template: string): template is ImageTaskTemplate {
@@ -58,12 +64,11 @@ const ImagePlanSchema = z.object({
     ),
 });
 
+/** Complete structured interpretation produced by the intent classifier. */
 export const IntentSchema = z.object({
-  template: z
-    .enum(TEMPLATES)
-    .describe(
-      'Template name: "article" (in-depth research/report — extensive long-form composed from available snippets), "news" (current events — a compact brief composed from available snippets), "describe" (single/multi image description), "compare" (compare uploaded images only — information comparisons use "evaluation"), "ocr" (extract text from images), "summary" (recap prior conversation or topic without new images), "evaluation" (critique/assess something from the conversation), "product" (product details with shop offers and prices), "shoplist" (compact product/shop list for follow-up shopping questions about an already-introduced product), "imagelist" (a pure collection of images about a topic, no article), "videolist" (a pure list/playlist of videos about a topic, no article), "stockmarketitem" (a single stock/ETF/index with price chart, technicals, news, and a recommendation), "stockmarketlist" (a selection of stocks/indices with a market overview), "text" (free chat).',
-    ),
+  template: TemplateNameSchema.describe(
+    'Template name: "article" (in-depth research/report — extensive long-form composed from available snippets), "news" (current events — a compact brief composed from available snippets), "describe" (single/multi image description), "compare" (compare uploaded images only — information comparisons use "evaluation"), "ocr" (extract text from images), "summary" (recap prior conversation or topic without new images), "evaluation" (critique/assess something from the conversation), "product" (product details with shop offers and prices), "shoplist" (compact product/shop list for follow-up shopping questions about an already-introduced product), "imagelist" (a pure collection of images about a topic, no article), "videolist" (a pure list/playlist of videos about a topic, no article), "stockmarketitem" (a single stock/ETF/index with price chart, technicals, news, and a recommendation), "stockmarketlist" (a selection of stocks/indices with a market overview), "text" (free chat).',
+  ),
 
   prompt: z
     .string()
@@ -149,4 +154,5 @@ export const IntentSchema = z.object({
     .describe('Execution plan for the response step.'),
 });
 
+/** Validated intent, including classifier proposals and server-interpreted defaults. */
 export type IntentResult = z.infer<typeof IntentSchema>;

@@ -42,7 +42,7 @@ import { HarnessStreamQueryDto } from '../dtos/harness-stream-query.dto.js';
 import { Prompt } from '../dtos/prompt.dto.js';
 import { WarmModelDto } from '../dtos/warm-model.dto.js';
 import { WarmModelResponseDto } from '../dtos/warm-model-response.dto.js';
-import { buildCatalogEtag } from '../helpers/catalog-etag.helper.js';
+import { buildCatalogEtag } from '../helpers/catalog/catalog-etag.helper.js';
 import { parseSessionMetadata } from '../helpers/json/parse-session-metadata.helper.js';
 import { DocumentConversionService } from '../services/documents/document-conversion.service.js';
 import type { ConvertedDocumentResult } from '../services/documents/document-conversion.service.types.js';

@@ -1,6 +1,6 @@
 import { type Tool, tool } from 'ai';
 
-import type { EncyclopediaSearchHit } from '../../schemas/encyclopedia-search.model.js';
+import type { EncyclopediaSearchHit } from '../../schemas/encyclopedia/encyclopedia-search.model.js';
 
 import { encyclopediaSearchSchema, type EncyclopediaSearchToolInput } from './encyclopedia-search.schema.js';
 
