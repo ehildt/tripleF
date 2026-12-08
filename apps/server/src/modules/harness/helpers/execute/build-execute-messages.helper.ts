@@ -3,11 +3,10 @@ import {
   buildImageExecutePrompt,
   buildToolExecutePrompt,
 } from '@triplef/agent/prompts';
-import type { VariantName } from '@triplef/agent/schemas';
+import type { IntentResult, VariantName } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 
 import type { FastifyMultipartMeta } from '../../dtos/harness-job.dto.js';
-import type { HarnessContext } from '../../services/harness-context.type.js';
 import { buildFilenames } from '../build-filenames.helper.js';
 import type { HistorySelection } from '../respond/build-execution-messages.helper.js';
 import { selectStepHistory } from '../select-step-history.helper.js';
@@ -18,6 +17,14 @@ interface ExecuteMessagesResult {
   messages: InputMessage[];
   /** Counts describing how much raw history survived selection. */
   historySelection: HistorySelection;
+}
+
+/** Exact harness context slice consumed by execute-message construction. */
+interface ExecuteMessagesContext {
+  /** Conversation history supplied to the model. */
+  request: { messages: InputMessage[] };
+  /** Interpretation used for prompt and history selection. */
+  outputs: { intent?: IntentResult };
 }
 
 /** Describe the resized image attachments in the execute system prompt. */
@@ -38,7 +45,7 @@ function buildImageInventory(
  * interpret step derived, not the full transcript.
  */
 function buildConversationMessages(
-  ctx: HarnessContext,
+  ctx: ExecuteMessagesContext,
   buffers: Buffer[],
 ): ExecuteMessagesResult {
   const fullConversation = ctx.request.messages.filter(
@@ -89,11 +96,11 @@ function buildConversationMessages(
 
 /** Assemble the full execute-mode message list for the tool model call. */
 export function buildExecuteMessages(
-  ctx: HarnessContext,
+  ctx: ExecuteMessagesContext,
   buffers: Buffer[],
   meta: FastifyMultipartMeta[],
   availableVariants: VariantName[],
-  intent: HarnessContext['outputs']['intent'] = ctx.outputs.intent,
+  intent: IntentResult | undefined = ctx.outputs.intent,
 ): ExecuteMessagesResult {
   const baseSystem = ctx.request.messages
     .filter((m) => m.role === 'system')

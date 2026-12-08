@@ -5,16 +5,31 @@ import { describe, expect, it } from 'vitest';
 import { buildObsidianCurationMessages } from './build-obsidian-curation-messages.helper.js';
 import type { BuildObsidianCurationMessagesParams } from './build-obsidian-curation-messages.helper.types.js';
 
+function makeIntent(overrides: Partial<IntentResult> = {}): IntentResult {
+  return {
+    template: 'article',
+    prompt: 'Document the design',
+    tools: [],
+    getDate: true,
+    imageCount: 0,
+    videoCount: 0,
+    reasoning: '',
+    contextSummary: '',
+    needsClarification: false,
+    language: 'en',
+    contentLanguages: [],
+    contentCreator: '',
+    plan: {},
+    ...overrides,
+  };
+}
+
 function makeParams(
   overrides: Partial<BuildObsidianCurationMessagesParams> = {},
 ): BuildObsidianCurationMessagesParams {
   return {
     messages: [{ role: 'user', content: 'Document the design' }],
-    intent: {
-      template: 'article',
-      tools: [],
-      contextSummary: '',
-    } as IntentResult,
+    intent: makeIntent(),
     toolResults: [],
     autoSave: false,
     defaultFolder: 'tripleF',
@@ -35,10 +50,9 @@ describe('buildObsidianCurationMessages', () => {
     const result = buildObsidianCurationMessages(
       makeParams({
         messages,
-        intent: {
-          template: 'article',
+        intent: makeIntent({
           tools: ['obsidianUpdateNote'],
-        } as IntentResult,
+        }),
       }),
     );
 

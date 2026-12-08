@@ -1,17 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+import { BrightDataConfigAdapter } from '../configs/bright-data-config.adapter.js';
+import { EodhdConfigAdapter } from '../configs/eodhd-config.adapter.js';
+import { SerperConfigAdapter } from '../configs/serper-config.adapter.js';
+import { YoutubeConfigAdapter } from '../configs/youtube-config.adapter.js';
 import type { ProviderOverridesSnapshot } from '../services/provider-overrides.service.types.js';
 
 import { applyOverrides } from './apply-overrides.helper.js';
 
-const snapshot = (): ProviderOverridesSnapshot =>
-  ({
-    serper: { apiKey: 'serper-key' },
-    brightData: { apiKey: 'bd-key' },
-    sources: { preferred: ['serper'], blocked: [] },
-    youtube: { apiKey: 'yt-key' },
-    eodhd: { apiKey: 'eodhd-key' },
-  }) as ProviderOverridesSnapshot;
+const snapshot = (): ProviderOverridesSnapshot => ({
+  serper: { ...SerperConfigAdapter({}), apiKey: 'serper-key' },
+  brightData: { ...BrightDataConfigAdapter({}), apiKey: 'bd-key' },
+  sources: { preferred: ['serper'], blocked: [], imageTaskReferenceCount: 0 },
+  youtube: { ...YoutubeConfigAdapter({}), apiKey: 'yt-key' },
+  eodhd: { ...EodhdConfigAdapter({}), apiKey: 'eodhd-key' },
+});
 
 describe('applyOverrides', () => {
   it('returns a copy of the snapshot when there are no overrides', () => {
@@ -38,7 +41,7 @@ describe('applyOverrides', () => {
         vaultFolder: 'tripleF',
         requestTimeoutMs: 5000,
       },
-    } as ProviderOverridesSnapshot;
+    };
     expect(applyOverrides(original, {}).obsidian?.apiKey).toBe(
       'environment-key',
     );

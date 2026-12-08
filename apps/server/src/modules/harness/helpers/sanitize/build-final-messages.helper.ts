@@ -1,3 +1,4 @@
+import type { IntentResult } from '@triplef/agent/schemas';
 import {
   DEFAULT_MEDIA_COUNT,
   isImageTaskTemplate,
@@ -5,7 +6,6 @@ import {
 import { summarizeObsidianResult } from '@triplef/agent/tools';
 import type { InputMessage, ToolResult } from '@triplef/ai-sdk';
 
-import type { HarnessContext } from '../../services/harness-context.type.js';
 import type { ExtractedArticle } from '../media/extract-articles-from-tools.types.js';
 import type {
   ExtractedImageItem,
@@ -19,6 +19,24 @@ import {
   INTERNATIONAL_POOLS_LINE,
   OBSIDIAN_OPERATION_TOOL_NAMES,
 } from './final-messages.constant.js';
+/** Exact harness context slice consumed by final-message construction. */
+interface FinalMessagesContext {
+  /** Conversation history supplied to the model. */
+  request: { messages: InputMessage[] };
+  /** Optional interpretation and clarification data used for prompt assembly. */
+  outputs?: {
+    /** Only the intent fields that influence final-message presentation. */
+    intent?: Partial<
+      Pick<
+        IntentResult,
+        'template' | 'imageCount' | 'videoCount' | 'contentCreator'
+      >
+    >;
+    /** Model-drafted target clarification supplied as untrusted data. */
+    obsidianClarification?: string;
+  };
+}
+
 /** One previously fetched source passage selected for the current request. */
 interface EncyclopediaPassage {
   /** Canonical source URL, when known. */
@@ -257,7 +275,7 @@ function buildMediaInstructions(
  * Build final messages for the sanitize step — includes full text instructions.
  */
 export function buildFinalMessagesForSanitize(
-  ctx: HarnessContext,
+  ctx: FinalMessagesContext,
   buffers: Buffer[],
   toolResults: ToolResult[],
   verifiedImages: ExtractedImageItem[],
@@ -338,7 +356,7 @@ export function buildFinalMessagesForSanitize(
 
   const imageCount = verifiedImages.length;
   const videoCount = verifiedVideos.length;
-  const intent = ctx.outputs.intent;
+  const intent = ctx.outputs?.intent;
   const requestedImageCount = intent?.imageCount ?? 0;
   const requestedVideoCount = intent?.videoCount ?? 0;
   const imageTargetCount =

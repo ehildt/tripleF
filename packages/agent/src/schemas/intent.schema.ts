@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { DEFAULT_MEDIA_COUNT } from './constants/media-counts.constant.js';
 import { ALL_TOOL_NAMES, VARIANT_NAMES } from './helpers/tools/tool-registry.constant.js';
+import { DomainExecutionPlanSchema } from './domain-execution.schema.js';
 
 export const DEFAULT_VARIANT_ID = 'default';
 
@@ -135,6 +136,10 @@ export const IntentSchema = z.object({
     .describe(
       'The creator, channel, or publisher the user explicitly restricted the CONTENT to (e.g. "katame" in "japanese dark trap from the channel katame — drop everything else", "Vox" in "only videos by Vox"). Set ONLY on an explicit creator/channel restriction with exclusive intent; copy the name verbatim exactly as the user wrote it — never correct, extend, or translate it. Default "": no creator restriction.',
     ),
+
+  executionPlan: DomainExecutionPlanSchema.describe(
+    'Optional domain work required by the request. Keep empty for ordinary Assistant-only chat.',
+  ),
 
   plan: z
     .object({

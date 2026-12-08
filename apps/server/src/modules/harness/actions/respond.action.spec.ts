@@ -5,8 +5,8 @@ import { CoreLoggerService } from '@triplef/core-logger';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
-import { MediaUrlValidatorService } from '../services/media-url-validator.service.js';
-import { ResponseValidatorService } from '../services/response-validator.service.js';
+import { MediaUrlValidatorService } from '../services/media/media-url-validator.service.js';
+import { ResponseValidatorService } from '../services/response/response-validator.service.js';
 
 import { RespondActionService } from './respond.action.js';
 
@@ -255,6 +255,32 @@ describe('RespondActionService', () => {
     });
 
     expect(result.content).toContain('"headline"');
+  });
+
+  it('forwards the selected model and supported provider options', async () => {
+    (aiSdkService.generateChat as any).mockResolvedValue({
+      text: 'ASSISTANT_OK',
+      usage: { inputTokens: 10, outputTokens: 5 },
+    });
+
+    await service.execute({
+      requestId: 'req-options',
+      intent: intent('text'),
+      messages: [{ role: 'user', content: 'Respond' }],
+      model: 'assistant-model',
+      keepAlive: '12m',
+      numCtx: 8192,
+      think: 'high',
+    });
+
+    expect(aiSdkService.generateChat).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'assistant-model',
+        providerOptions: {
+          ollama: { think: true, options: { num_ctx: 8192 } },
+        },
+      }),
+    );
   });
 
   it('normalizes malformed array entries instead of retrying', async () => {

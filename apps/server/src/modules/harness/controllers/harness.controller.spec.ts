@@ -6,8 +6,8 @@ import { vi } from 'vitest';
 import { ModelWarmupService } from '../../ollama/services/model-warmup.service.js';
 import { SharpService } from '../../sharp/services/sharp.service.js';
 import { NumCtxConfigService } from '../configs/numctx-config.service.js';
-import { DocumentConversionService } from '../services/document-conversion.service.js';
-import { HarnessQueueService } from '../services/harness-queue.service.js';
+import { DocumentConversionService } from '../services/documents/document-conversion.service.js';
+import { HarnessQueueService } from '../services/queue/harness-queue.service.js';
 
 import { HarnessController } from './harness.controller.js';
 

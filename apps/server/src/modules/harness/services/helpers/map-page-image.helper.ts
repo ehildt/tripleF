@@ -1,4 +1,4 @@
-import type { ConvertedDocumentPageImage } from '../document-conversion.service.types.js';
+import type { ConvertedDocumentPageImage } from '../documents/document-conversion.service.types.js';
 
 /** Build a rendered page image entry for a pdf document. */
 export function mapPageImage(

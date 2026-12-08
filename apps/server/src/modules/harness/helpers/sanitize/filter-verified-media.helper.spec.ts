@@ -15,14 +15,24 @@ function mockValidator(results: Record<string, unknown>) {
 
 const RESIZE_FLOOR = { maxWidth: 768, maxHeight: null };
 
+/** Arguments supplied to the URL validator mock. */
+type ValidateUrlsCall = [
+  string[],
+  {
+    checkImageDimensions?: boolean;
+    minWidth?: number;
+    minHeight?: number;
+  },
+];
+
 /** Find the validator call made with the given dimension-check mode. */
 function callWithDimension(
   validator: { validateUrls: ReturnType<typeof vi.fn> },
   checkImageDimensions: boolean,
 ) {
-  return validator.validateUrls.mock.calls.find(
-    ([, options]: [string[], { checkImageDimensions?: boolean }]) =>
-      options.checkImageDimensions === checkImageDimensions,
+  const calls = validator.validateUrls.mock.calls as ValidateUrlsCall[];
+  return calls.find(
+    ([, options]) => options.checkImageDimensions === checkImageDimensions,
   );
 }
 

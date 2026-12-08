@@ -58,7 +58,7 @@ jobs:
       # Keep the README badges in sync with the updated manifests.
       - name: Regenerate badges
         run: |
-          for dir in apps/server apps/dashboard apps/memory packages/helpers packages/config-factory packages/core-logger packages/bullmq packages/bullmq-logger packages/socketio packages/ai-sdk packages/ollama-api packages/agent packages/pdf; do
+          for dir in apps/server apps/dashboard apps/memory packages/helpers packages/config-factory packages/core-logger packages/bullmq packages/bullmq-logger packages/socketio packages/ai-sdk packages/ollama-api packages/agent packages/pdf packages/dynamic-step-engine; do
             (cd "$dir" && npx @ehildt/depbadge)
           done
 

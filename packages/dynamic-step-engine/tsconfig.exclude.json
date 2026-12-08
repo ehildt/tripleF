@@ -1,0 +1,4 @@
+{
+  "exclude": ["dist", "node_modules", "test", "eslint.config.ts", "tsup.config.ts", "vitest.config.ts", "**/*.spec.ts"],
+  "extends": "./tsconfig.json"
+}

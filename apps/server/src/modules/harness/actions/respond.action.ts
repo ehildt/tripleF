@@ -8,7 +8,7 @@ import { buildProviderOptions } from '../../ollama/helpers/provider-options.help
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
 import { buildExecutionMessages } from '../helpers/respond/build-execution-messages.helper.js';
 import { consumeResponseStream } from '../helpers/stream/consume-response-stream.helper.js';
-import { ResponseValidatorService } from '../services/response-validator.service.js';
+import { ResponseValidatorService } from '../services/response/response-validator.service.js';
 
 import type { RespondParams, RespondResult } from './respond.action.types.js';
 const MAX_JSON_RETRIES = 3;

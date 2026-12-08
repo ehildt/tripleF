@@ -1,19 +1,35 @@
+import type { IntentResult } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 import { describe, expect, it } from 'vitest';
 
 import type { FastifyMultipartMeta } from '../../dtos/harness-job.dto.js';
-import type { HarnessContext } from '../../services/harness-context.type.js';
 
 import { buildExecuteMessages } from './build-execute-messages.helper.js';
 
-function makeContext(
-  messages: InputMessage[],
-  intent?: HarnessContext['outputs']['intent'],
-): HarnessContext {
+function makeIntent(overrides: Partial<IntentResult> = {}): IntentResult {
+  return {
+    template: 'text',
+    prompt: 'default',
+    tools: [],
+    getDate: true,
+    imageCount: 0,
+    videoCount: 0,
+    reasoning: '',
+    contextSummary: '',
+    needsClarification: false,
+    language: 'en',
+    contentLanguages: [],
+    contentCreator: '',
+    plan: {},
+    ...overrides,
+  };
+}
+
+function makeContext(messages: InputMessage[], intent?: IntentResult) {
   return {
     request: { messages },
     outputs: { intent, toolResults: [] },
-  } as HarnessContext;
+  };
 }
 
 function makeMeta(name: string): FastifyMultipartMeta {
@@ -33,10 +49,10 @@ describe('buildExecuteMessages', () => {
           { role: 'system', content: 'Base instructions' },
           { role: 'user', content: 'Find current information' },
         ],
-        {
-          template: 'research',
-          tools: ['web_search'],
-        } as HarnessContext['outputs']['intent'],
+        makeIntent({
+          template: 'article',
+          tools: ['webFetch'],
+        }),
       ),
       [],
       [],
@@ -61,17 +77,20 @@ describe('buildExecuteMessages', () => {
   it('uses the supplied intent and attaches buffers to the latest user message', () => {
     const buffers = [Buffer.from('image')];
     const result = buildExecuteMessages(
-      makeContext([{ role: 'user', content: 'Describe this image' }], {
-        template: 'research',
-        contextSummary: 'Original summary',
-      } as HarnessContext['outputs']['intent']),
+      makeContext(
+        [{ role: 'user', content: 'Describe this image' }],
+        makeIntent({
+          template: 'describe',
+          contextSummary: 'Original summary',
+        }),
+      ),
       buffers,
       [makeMeta('photo.png')],
       [],
-      {
-        template: 'image',
+      makeIntent({
+        template: 'describe',
         contextSummary: 'Override summary',
-      } as HarnessContext['outputs']['intent'],
+      }),
     );
 
     expect(result.messages[0]).toMatchObject({
