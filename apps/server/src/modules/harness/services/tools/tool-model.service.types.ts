@@ -1,7 +1,7 @@
 import type { InputMessage } from '@triplef/ai-sdk';
 import type { ToolSet } from 'ai';
 
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 
 /** Parameters for one bounded model call with an explicit tool set. */
 export type ToolModelCallParams = {

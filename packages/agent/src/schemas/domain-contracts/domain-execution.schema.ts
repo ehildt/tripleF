@@ -18,6 +18,9 @@ export const DomainNameSchema = z
   .regex(/^[a-z][a-z0-9-]*$/)
   .describe('Stable domain identifier. The server validates it against its enabled domain catalog.');
 
+/** Stable public domain identifier validated by the server-side catalog. */
+export type DomainName = z.infer<typeof DomainNameSchema>;
+
 /**
  * One bounded unit of domain work proposed by the classifier.
  * Tool access, input/output compatibility, activation, and execution policy remain server-owned.

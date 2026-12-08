@@ -7,7 +7,7 @@ import type { ToolSet } from 'ai';
 import { buildEodhdFallbackInput } from '../../helpers/execute/build-eodhd-fallback-input.helper.js';
 import { extractEodhdTickerFromResults } from '../../helpers/execute/extract-eodhd-ticker.helper.js';
 import { isEodhdDataTool } from '../../helpers/execute/is-eodhd-data-tool.helper.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import type {
   CompleteMandatoryToolsParams,
   MandatoryToolCompletionResult,

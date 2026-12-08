@@ -2,7 +2,7 @@ import type { IntentResult } from '@triplef/agent/schemas';
 import type { InputMessage, ToolResult } from '@triplef/ai-sdk';
 import type { ToolSet } from 'ai';
 
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 
 /** Input for recovering classifier-selected tools omitted by the model. */
 export type CompleteMandatoryToolsParams = {

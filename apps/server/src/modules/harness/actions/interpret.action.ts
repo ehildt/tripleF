@@ -1,23 +1,19 @@
-import { Inject, Injectable } from '@nestjs/common';
-import {
-  buildIntentCorrectionPrompt,
-  languageCorrectionPrompt,
-} from '@triplef/agent/prompts';
+import { Injectable } from '@nestjs/common';
+import { languageCorrectionPrompt } from '@triplef/agent/prompts';
+import { formatCurrentTimestamp } from '@triplef/agent/prompts';
 import { type IntentResult } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 import { AiSdkService } from '@triplef/ai-sdk';
 import { CoreLoggerService } from '@triplef/core-logger';
 
-import type { MemoryClientConfig } from '../../memory-client/configs/memory-client-config.adapter.js';
-import { MEMORY_CLIENT_CONFIG } from '../../memory-client/constants/memory-client.constants.js';
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
-import { EodhdDiscoveryService } from '../../provider-overrides/services/eodhd-discovery.service.js';
-import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
 import { buildClassifyMessages } from '../helpers/interpret/build-classify-messages.helper.js';
+import { buildIntentCorrectionMessage } from '../helpers/interpret/build-intent-correction-message.helper.js';
 import { parseIntent } from '../helpers/interpret/parse-intent.helper.js';
+import { compileDomainPlan } from '../helpers/planning/compile-domain-plan.helper.js';
+import type { CompiledDomainPlan } from '../helpers/planning/compile-domain-plan.helper.types.js';
 import { consumeResponseStream } from '../helpers/stream/consume-response-stream.helper.js';
-import { filterEodhdToolsByCapabilities } from '../helpers/tools/filter-eodhd-tools-by-capabilities.helper.js';
-import { getEnabledToolNames } from '../helpers/tools/get-enabled-tool-names.helper.js';
+import { ClassifierCapabilityService } from '../services/planning/classifier-capability.service.js';
 
 import type {
   InterpretParams,
@@ -30,10 +26,7 @@ export class InterpretActionService {
   constructor(
     private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
-    private readonly providerOverrides: ProviderOverridesService,
-    private readonly eodhdDiscovery: EodhdDiscoveryService,
-    @Inject(MEMORY_CLIENT_CONFIG)
-    private readonly memoryConfig: MemoryClientConfig,
+    private readonly classifierCapabilities: ClassifierCapabilityService,
   ) {}
 
   /**
@@ -47,27 +40,22 @@ export class InterpretActionService {
    * No tools are executed and no response is produced here.
    */
   async execute(params: InterpretParams): Promise<InterpretResult> {
-    const enabledToolNames = filterEodhdToolsByCapabilities(
-      getEnabledToolNames(
-        this.providerOverrides.getConfig(),
-        // Memory tools (remember/recall) are classifier-visible only when the
-        // memory feature is on — they are gated by VECTOR_DATABASE_CONFIG, not the
-        // provider overrides, so they are merged here.
-        this.memoryConfig.enabled,
-      ),
-      this.eodhdDiscovery.getCached(),
-    );
-    const classifyMessages: InputMessage[] = buildClassifyMessages(
-      params.messages,
+    const { enabledToolNames, domainCapabilities } =
+      this.classifierCapabilities.getSnapshot();
+    const classifyMessages: InputMessage[] = buildClassifyMessages({
+      messages: params.messages,
       enabledToolNames,
-      params.language,
-      params.memoryProbe,
-      params.personaName,
-    );
+      language: params.language,
+      memoryProbe: params.memoryProbe,
+      personaName: params.personaName,
+      domainCapabilities,
+      currentTimestamp: formatCurrentTimestamp(),
+    });
 
     let totalInputTokens = 0;
     let totalOutputTokens = 0;
     let lastIntent: IntentResult | undefined;
+    let lastDomainPlan: CompiledDomainPlan | undefined;
 
     for (let attempt = 1; attempt <= MAX_INTERPRET_RETRIES; attempt++) {
       // Stream the classifier so its reasoning (thinking) reaches the client
@@ -98,8 +86,20 @@ export class InterpretActionService {
       this.throwIfCancelled(params.abortSignal);
 
       let intent: IntentResult;
+      let domainPlan: CompiledDomainPlan;
       try {
-        intent = parseIntent(params.requestId, content, enabledToolNames);
+        intent = parseIntent(
+          params.requestId,
+          content,
+          enabledToolNames,
+          domainCapabilities,
+        );
+        domainPlan = compileDomainPlan({
+          requestId: params.requestId,
+          plan: intent.executionPlan,
+          capabilities: domainCapabilities,
+          clarification: intent.needsClarification,
+        });
       } catch (error) {
         this.logger.warn(InterpretActionService.name, {
           msg: 'Intent parse failed',
@@ -111,11 +111,13 @@ export class InterpretActionService {
         // Structurally invalid JSON (incl. empty output) — retry with a
         // correction prompt, mirroring the response step's validateWithRetries.
         if (attempt === MAX_INTERPRET_RETRIES) throw error;
-        classifyMessages.push(this.buildJsonCorrectionMessage(error));
+        classifyMessages.push(buildIntentCorrectionMessage(error));
         continue;
       }
       lastIntent = intent;
+      lastDomainPlan = domainPlan;
       params.onIntent?.(intent);
+      params.onDomainPlan?.(domainPlan);
 
       this.logger.info(InterpretActionService.name, {
         msg: 'Intent classified',
@@ -128,6 +130,16 @@ export class InterpretActionService {
         prompt: intent.prompt,
         tools: intent.tools,
         plan: intent.plan,
+        executionPlan: intent.executionPlan,
+        selectedPlan: domainPlan.units.map(
+          ({ id, domain, required, activation }) => ({
+            id,
+            domain,
+            required,
+            activation,
+          }),
+        ),
+        domainSubscriptions: domainPlan.subscriptions.length,
         reasoning: intent.reasoning,
         contextSummary: intent.contextSummary,
         clarification: intent.needsClarification,
@@ -135,7 +147,10 @@ export class InterpretActionService {
         outputTokens,
       });
 
-      if (this.isLanguageValid(intent.language)) {
+      if (
+        typeof intent.language === 'string' &&
+        intent.language.trim().length > 0
+      ) {
         return {
           intent,
           inputTokens: totalInputTokens || undefined,
@@ -152,7 +167,10 @@ export class InterpretActionService {
       });
 
       if (attempt < MAX_INTERPRET_RETRIES) {
-        classifyMessages.push(this.buildLanguageCorrectionMessage());
+        classifyMessages.push({
+          role: 'system',
+          content: languageCorrectionPrompt,
+        });
       }
     }
 
@@ -160,6 +178,7 @@ export class InterpretActionService {
     // steps mirror the user's latest message instead of forcing English.
     if (lastIntent) {
       params.onIntent?.(lastIntent);
+      params.onDomainPlan?.(lastDomainPlan!);
 
       this.logger.warn(InterpretActionService.name, {
         msg: 'Interpret retries exhausted; language left unset',
@@ -182,23 +201,5 @@ export class InterpretActionService {
   private throwIfCancelled(signal?: AbortSignal): void {
     if (!signal?.aborted) return;
     throw new Error('Request cancelled', { cause: signal.reason });
-  }
-
-  private isLanguageValid(language?: string | null): boolean {
-    return typeof language === 'string' && language.trim().length > 0;
-  }
-
-  private buildLanguageCorrectionMessage(): InputMessage {
-    return { role: 'system', content: languageCorrectionPrompt };
-  }
-
-  private buildJsonCorrectionMessage(error: unknown): InputMessage {
-    const detail =
-      error instanceof Error && error.cause instanceof Error
-        ? error.cause.message
-        : error instanceof Error
-          ? error.message
-          : String(error);
-    return { role: 'system', content: buildIntentCorrectionPrompt(detail) };
   }
 }

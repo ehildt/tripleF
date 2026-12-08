@@ -6,7 +6,7 @@ import { tool, type ToolSet } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import { MandatoryToolCompletionService } from '../execution/mandatory-tool-completion.service.js';
 import { ResearchExecutionService } from '../research/research-execution.service.js';
 import { ToolModelService } from '../tools/tool-model.service.js';
@@ -69,6 +69,8 @@ function createContext(
       intent,
       toolResults: [],
       selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
       domainResults: [],
     },
     done: false,
@@ -88,7 +90,7 @@ function createImages(
   };
 }
 
-function toolSet(names: readonly string[]): ToolSet {
+function createToolSet(names: readonly string[]): ToolSet {
   return Object.fromEntries(
     names.map((name) => [name, tool({ inputSchema: z.unknown() })]),
   );
@@ -150,7 +152,7 @@ describe('ResearchExecutionService', () => {
   it('withholds Obsidian writes and deferred opens from the research wave', async () => {
     const { service, selection, toolModel } = await createService();
     vi.mocked(selection.selectToolsByName).mockImplementation((names) =>
-      toolSet(names),
+      createToolSet(names),
     );
     vi.mocked(toolModel.generateWithTools).mockResolvedValue({
       text: '',
@@ -191,7 +193,7 @@ describe('ResearchExecutionService', () => {
   it('builds one user turn and a mandatory tool-execution system prompt', async () => {
     const { service, selection, toolModel } = await createService();
     vi.mocked(selection.selectToolsByName).mockImplementation((names) =>
-      toolSet(names),
+      createToolSet(names),
     );
     const intent = createIntent({ tools: ['serperWebSearch'] });
     const ctx = createContext({
@@ -221,7 +223,7 @@ describe('ResearchExecutionService', () => {
   it('includes requested media counts in the tool execution prompt', async () => {
     const { service, selection, toolModel } = await createService();
     vi.mocked(selection.selectToolsByName).mockImplementation((names) =>
-      toolSet(names),
+      createToolSet(names),
     );
     const intent = createIntent({
       tools: ['serperImageSearch', 'serperVideoSearch'],
@@ -241,7 +243,7 @@ describe('ResearchExecutionService', () => {
   it('attaches prepared images to the latest user message', async () => {
     const { service, selection, toolModel } = await createService();
     vi.mocked(selection.selectToolsByName).mockImplementation((names) =>
-      toolSet(names),
+      createToolSet(names),
     );
     const intent = createIntent({
       template: 'describe',
@@ -271,7 +273,7 @@ describe('ResearchExecutionService', () => {
     const { service, selection, toolModel, completion, autoFetch } =
       await createService();
     vi.mocked(selection.selectToolsByName).mockImplementation((names) =>
-      toolSet(names),
+      createToolSet(names),
     );
     vi.mocked(toolModel.generateWithTools).mockResolvedValue({
       text: '',
@@ -309,7 +311,7 @@ describe('ResearchExecutionService', () => {
       'encyclopedia-search',
     ]);
     vi.mocked(selection.selectToolsByName).mockImplementation((names) =>
-      toolSet(names),
+      createToolSet(names),
     );
     const intent = createIntent();
     const ctx = createContext({ intent });

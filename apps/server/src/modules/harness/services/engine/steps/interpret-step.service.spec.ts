@@ -9,7 +9,7 @@ import { MemoryOverridesService } from '../../../../memory-client/services/memor
 import { MemoryPartitionRecordsService } from '../../../../memory-client/services/memory-partition-records.service.js';
 import { MemorySynopsesService } from '../../../../memory-client/services/memory-synopses.service.js';
 import { InterpretActionService } from '../../../actions/interpret.action.js';
-import { HarnessContext } from '../../context/harness-context.type.js';
+import { HarnessContext } from '../../context/harness-context.types.js';
 
 import { InterpretStepService } from './interpret-step.service.js';
 
@@ -23,7 +23,13 @@ function createContext(overrides?: Partial<HarnessContext>): HarnessContext {
     buffers: [],
     stream: false,
     steps: new Map(),
-    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
+    outputs: {
+      toolResults: [],
+      selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
+      domainResults: [],
+    },
     done: false,
     ...overrides,
   } as any;
@@ -115,6 +121,75 @@ describe('InterpretStepService', () => {
     expect(ctx.outputs.inputTokens).toBe(10);
     expect(ctx.outputs.outputTokens).toBe(5);
     expect(ctx.done).toBe(false);
+  });
+
+  it('stores the final compiled plan, dependencies, and subscriptions', async () => {
+    vi.mocked(action.execute).mockImplementation(async (params) => {
+      params.onDomainPlan?.({
+        units: [
+          {
+            id: 'research',
+            domain: 'research',
+            task: 'Investigate the requested topic.',
+            dependsOn: [],
+            required: true,
+            activation: 'classifier',
+          },
+        ],
+        dependencies: [
+          {
+            producerUnitId: 'research',
+            consumerUnitId: 'curate',
+            required: false,
+          },
+        ],
+        subscriptions: [
+          {
+            id: 'subscription.research-curate',
+            producerUnitId: 'research',
+            consumerUnitId: 'curate',
+            outputType: 'research.result',
+            schemaVersion: 1,
+            activation: 'subscription',
+            active: true,
+          },
+        ],
+      });
+      return {
+        intent: {
+          template: 'text',
+          prompt: 'default',
+          tools: [],
+          getDate: true,
+          imageCount: 0,
+          videoCount: 0,
+          reasoning: 'chat',
+          contextSummary: '',
+          needsClarification: false,
+          language: 'en',
+          contentLanguages: [],
+          contentCreator: '',
+          executionPlan: [],
+          plan: {},
+        },
+      };
+    });
+
+    const ctx = createContext();
+    await service.execute(ctx);
+
+    expect(ctx.outputs.selectedPlan.map(({ id }) => id)).toEqual(['research']);
+    expect(ctx.outputs.domainDependencies).toEqual([
+      {
+        producerUnitId: 'research',
+        consumerUnitId: 'curate',
+        required: false,
+      },
+    ]);
+    expect(ctx.outputs.domainSubscriptions).toHaveLength(1);
+    expect(ctx.outputs.domainSubscriptions[0].id).toBe(
+      'subscription.research-curate',
+    );
   });
 
   it('downgrades compare to evaluation when no images are attached', async () => {

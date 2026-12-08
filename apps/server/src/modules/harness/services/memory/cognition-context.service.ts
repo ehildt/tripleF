@@ -13,7 +13,7 @@ import { MemoryPartitionRecordsService } from '../../../memory-client/services/m
 import { flattenProfilePaths } from '../../helpers/cognition/flatten-profile-paths.helper.js';
 import { matchProfilePaths } from '../../helpers/cognition/match-profile-paths.helper.js';
 import { splitCognitionProfile } from '../../helpers/cognition/split-cognition-profile.helper.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 
 import type { CognitionContextResult } from './cognition-context.service.types.js';
 

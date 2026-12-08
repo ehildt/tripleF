@@ -33,6 +33,8 @@ function makeContext(messages: InputMessage[], intent?: IntentResult) {
       intent,
       toolResults: [],
       selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
       domainResults: [],
     },
   };

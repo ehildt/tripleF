@@ -2,22 +2,38 @@ import type { IntentResult } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 
 import type { ThinkMode } from '../../ollama/types/think-mode.type.js';
+import type { CompiledDomainPlan } from '../helpers/planning/compile-domain-plan.helper.types.js';
 
+/** Completed classifier output and its accumulated provider-neutral usage. */
 export type InterpretResult = {
+  /** Validated intent retained for the parent pipeline. */
   intent: IntentResult;
+  /** Total classifier input tokens across all attempts, when reported. */
   inputTokens?: number;
+  /** Total classifier output tokens across all attempts, when reported. */
   outputTokens?: number;
 };
 
+/** Inputs and callbacks for one interpretation pass. */
 export type InterpretParams = {
+  /** Root request identity used in diagnostics and deterministic plan IDs. */
   requestId: string;
+  /** Model selected for classification. */
   model: string;
+  /** Full conversation messages from which the classifier derives context. */
   messages: InputMessage[];
+  /** Ollama model retention policy forwarded to the provider. */
   keepAlive?: string;
+  /** Normalized thinking mode forwarded to the provider. */
   think?: ThinkMode;
+  /** Requested model context-window size. */
   numCtx?: number;
+  /** Cooperative cancellation signal for active model work. */
   abortSignal?: AbortSignal;
+  /** Receives each schema- and graph-validated intent. */
   onIntent?: (intent: IntentResult) => void;
+  /** Receives each valid compiled plan; clarification produces an empty plan. */
+  onDomainPlan?: (plan: CompiledDomainPlan) => void;
   /**
    * Streamed reasoning (thinking) deltas from the classifier — forwarded to
    * the client so the "understanding" phase shows thinking just like the

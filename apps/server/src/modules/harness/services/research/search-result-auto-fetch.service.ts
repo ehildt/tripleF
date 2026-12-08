@@ -6,7 +6,7 @@ import type { ToolSet } from 'ai';
 import { collectAutoFetchUrls } from '../../helpers/execute/collect-auto-fetch-urls.helper.js';
 import { wrapToolsWithExecutionEvents } from '../../helpers/execute/wrap-tools-with-execution-events.helper.js';
 import type { ToolExecutionEventHandler } from '../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import { ToolSelectionService } from '../tools/tool-selection.service.js';
 
 import {

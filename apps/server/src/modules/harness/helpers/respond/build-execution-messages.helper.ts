@@ -1,24 +1,17 @@
 import { buildContentSystemPrompt } from '@triplef/agent/prompts';
-import { resolveVariantInstructions } from '@triplef/agent/prompts';
-import { buildSnippetInstruction } from '@triplef/agent/prompts';
-import { SNIPPET_TEMPLATE_PRESETS } from '@triplef/agent/prompts';
 import { isImageTaskTemplate } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 
 import { selectStepHistory } from '../history/select-step-history.helper.js';
 
-import type { BuildExecutionMessagesParams } from './build-execution-messages.helper.types.js';
-import {
-  getOptionalKeys,
-  getRequiredKeys,
-} from './template-placeholders.constant.js';
-
-/** History-selection summary the caller logs after building the messages. */
-export interface HistorySelection {
-  mode: string;
-  keptCount: number;
-  droppedCount: number;
-}
+import type {
+  BuildExecutionMessagesParams,
+  HistorySelection,
+} from './build-execution-messages.helper.types.js';
+import { buildImageContextMessages } from './build-image-context-messages.helper.js';
+import { getOptionalTemplateKeys } from './get-optional-template-keys.helper.js';
+import { getRequiredTemplateKeys } from './get-required-template-keys.helper.js';
+import { resolveResponseInstructions } from './resolve-response-instructions.helper.js';
 
 interface BuildExecutionMessagesResult {
   messages: InputMessage[];
@@ -32,9 +25,12 @@ export function buildExecutionMessages(
   const { intent, messages, availableImages, sources, language } = params;
 
   const isImageTask = isImageTaskTemplate(intent.template);
-  const requiredKeys = getRequiredKeys(intent.template);
-  const optionalKeys = getOptionalKeys(intent.template);
-  const instructions = resolveInstructions(params);
+  const requiredKeys = getRequiredTemplateKeys(intent.template);
+  const optionalKeys = getOptionalTemplateKeys(intent.template);
+  const instructions = resolveResponseInstructions(
+    intent.template,
+    intent.prompt,
+  );
 
   const executionSystem = buildContentSystemPrompt({
     template: intent.template,
@@ -84,63 +80,4 @@ export function buildExecutionMessages(
       ...contextMessages,
     ],
   };
-}
-
-/**
- * Resolve the respond-step instruction text: snippet-composed templates
- * (news, article, evaluation) build from their snippet presets with the
- * request's enabled layouts; every other template keeps its variant text.
- */
-function resolveInstructions(params: BuildExecutionMessagesParams): string {
-  const preset = SNIPPET_TEMPLATE_PRESETS[params.intent.template];
-  if (!preset) {
-    return resolveVariantInstructions(
-      params.intent.template,
-      params.intent.prompt,
-    );
-  }
-  return buildSnippetInstruction(preset, preset.supportedLayouts);
-}
-
-function buildImageContextMessages(
-  allMessages: InputMessage[],
-  availableImages?: Array<Record<string, unknown>>,
-): InputMessage[] {
-  const isToolContextMessage = (m: InputMessage) =>
-    m.role === 'system' &&
-    (m.content.startsWith('[TOOL CONTEXT') ||
-      m.content.startsWith('[AVAILABLE IMAGES'));
-
-  const nonSystemMessages = allMessages.filter((m) => m.role !== 'system');
-
-  const imageMessage = nonSystemMessages.findLast(
-    (m) => m.role === 'user' && m.images && m.images.length > 0,
-  );
-  const toolContextMessage = allMessages.findLast(isToolContextMessage);
-
-  const contextMessages: InputMessage[] = [];
-
-  if (imageMessage) {
-    contextMessages.push(imageMessage);
-  } else {
-    const lastUser = nonSystemMessages.filter((m) => m.role === 'user').at(-1);
-    if (lastUser) contextMessages.push(lastUser);
-  }
-
-  if (toolContextMessage) {
-    contextMessages.push(toolContextMessage);
-  }
-
-  if (availableImages && availableImages.length > 0) {
-    contextMessages.push({
-      role: 'system',
-      content: `[AVAILABLE IMAGES — DO NOT OUTPUT]\n${JSON.stringify(
-        availableImages,
-        null,
-        2,
-      )}`,
-    });
-  }
-
-  return contextMessages;
 }

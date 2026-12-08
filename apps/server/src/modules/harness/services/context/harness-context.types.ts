@@ -1,10 +1,15 @@
-import type { DomainExecutionPlan, IntentResult } from '@triplef/agent/schemas';
+import type { IntentResult } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
 import type { StepExecutionContext } from '@triplef/dynamic-step-engine';
 
 import type { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
 import type { DocumentSection } from '../../helpers/documents/document-section.types.js';
 import type { IngestedImage } from '../../helpers/media/download-and-ingest-images.types.js';
+import type {
+  CompiledDomainUnit,
+  DomainDependency,
+  DomainSubscription,
+} from '../../helpers/planning/compile-domain-plan.helper.types.js';
 import type { buildChatRequest } from '../../helpers/request/build-chat-request.helper.js';
 import type { AssistantId, StepId } from '../engine/harness-step.types.js';
 import type { HarnessDomainResult } from '../execution/domain-result.model.js';
@@ -30,7 +35,11 @@ interface HarnessOutputs {
   /** Structured intent produced by the interpret step. */
   intent?: IntentResult;
   /** Server-selected domain units; empty for the legacy Assistant-only path. */
-  selectedPlan: DomainExecutionPlan;
+  selectedPlan: CompiledDomainUnit[];
+  /** Request-local control dependencies materialized by the plan compiler. */
+  domainDependencies: DomainDependency[];
+  /** Exact-version output subscriptions with deterministic activation identities. */
+  domainSubscriptions: DomainSubscription[];
   /** Required unit results ordered by selected-plan position, not completion time. */
   domainResults: HarnessDomainResult[];
   /** Tool results available to sanitization and response generation. */
