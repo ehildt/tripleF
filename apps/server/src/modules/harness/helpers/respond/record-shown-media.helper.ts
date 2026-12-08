@@ -1,4 +1,4 @@
-import type { HarnessContext } from '../../services/context/harness-context.type.js';
+import type { HarnessContext } from '../../services/context/harness-context.types.js';
 import type { ShownMediaService } from '../../services/response/shown-media.service.js';
 import type { GalleryItem } from '../media/build-gallery-items.helper.types.js';
 

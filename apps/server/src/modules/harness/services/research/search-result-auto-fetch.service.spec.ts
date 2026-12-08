@@ -5,7 +5,7 @@ import { tool } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import { ToolSelectionService } from '../tools/tool-selection.service.js';
 
 import { SearchResultAutoFetchService } from './search-result-auto-fetch.service.js';
@@ -49,7 +49,13 @@ function createContext(): HarnessContext {
     hasNewImages: false,
     abortSignal: new AbortController().signal,
     steps: new Map(),
-    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
+    outputs: {
+      toolResults: [],
+      selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
+      domainResults: [],
+    },
     done: false,
   };
 }

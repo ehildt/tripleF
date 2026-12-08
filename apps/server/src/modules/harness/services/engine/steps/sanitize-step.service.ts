@@ -16,7 +16,7 @@ import {
   extractVideoSearchItems,
 } from '../../../helpers/media/extract-media-from-tools.helper.js';
 import { resolveToolCategory } from '../../../helpers/tools/resolve-tool-category.helper.js';
-import { HarnessContext } from '../../context/harness-context.type.js';
+import { HarnessContext } from '../../context/harness-context.types.js';
 import { StepHandler } from '../harness-step.interface.js';
 
 import { mapDocumentSection } from './helpers/map-document-section.helper.js';

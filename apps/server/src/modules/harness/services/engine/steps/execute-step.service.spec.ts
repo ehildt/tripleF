@@ -4,7 +4,7 @@ import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HarnessContext } from '../../context/harness-context.type.js';
+import type { HarnessContext } from '../../context/harness-context.types.js';
 import { ExecuteWorkflowService } from '../../execution/execute-workflow.service.js';
 
 import { ExecuteStepService } from './execute-step.service.js';
@@ -56,6 +56,8 @@ function createContext(): HarnessContext {
     outputs: {
       toolResults: [],
       selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
       domainResults: [],
     },
     done: false,

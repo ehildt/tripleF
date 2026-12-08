@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { PreprocessedImage } from '../../../sharp/dtos/sharp-options.dto.js';
 import { SharpService } from '../../../sharp/services/sharp.service.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import { ImagePlanExecutionService } from '../vision/image-plan-execution.service.js';
 import type { ImagePlanPreparation } from '../vision/image-plan-execution.service.types.js';
 
@@ -50,13 +50,19 @@ function createContext(
     hasNewImages: true,
     abortSignal: new AbortController().signal,
     steps: new Map(),
-    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
+    outputs: {
+      toolResults: [],
+      selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
+      domainResults: [],
+    },
     done: false,
     ...overrides,
   };
 }
 
-function processedImage(
+function createProcessedImage(
   buffer: string,
   variant = 'original',
 ): PreprocessedImage {
@@ -96,7 +102,7 @@ describe('ImagePlanExecutionService', () => {
   it('resizes images by default and returns only enabled planned variants', async () => {
     const { service, sharp } = await createService();
     vi.mocked(sharp.resizeImages).mockResolvedValue([
-      processedImage('resized'),
+      createProcessedImage('resized'),
     ]);
     const ctx = createContext({
       filters: {
@@ -140,7 +146,7 @@ describe('ImagePlanExecutionService', () => {
   it('generates deduplicated enabled variants requested by plan and tools', async () => {
     const { service, sharp } = await createService();
     vi.mocked(sharp.generateVariants).mockResolvedValue([
-      processedImage('gray', 'grayscale'),
+      createProcessedImage('gray', 'grayscale'),
     ]);
     const ctx = createContext({
       filters: { preprocessing: { enabled: true } },

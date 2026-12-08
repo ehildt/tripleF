@@ -7,7 +7,7 @@ import { z } from 'zod';
 
 import { ObsidianStatusService } from '../../../provider-overrides/services/obsidian-status.service.js';
 import { ProviderOverridesService } from '../../../provider-overrides/services/provider-overrides.service.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import { ObsidianCurationService } from '../obsidian/obsidian-curation.service.js';
 import { ToolModelService } from '../tools/tool-model.service.js';
 import { ToolSelectionService } from '../tools/tool-selection.service.js';
@@ -51,12 +51,18 @@ function createContext(autoSave: boolean): HarnessContext {
     hasNewImages: false,
     abortSignal: new AbortController().signal,
     steps: new Map(),
-    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
+    outputs: {
+      toolResults: [],
+      selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
+      domainResults: [],
+    },
     done: false,
   };
 }
 
-function toolSet(names: readonly string[]): ToolSet {
+function createToolSet(names: readonly string[]): ToolSet {
   return Object.fromEntries(
     names.map((name) => [name, tool({ inputSchema: z.unknown() })]),
   );
@@ -103,7 +109,9 @@ describe('ObsidianCurationService', () => {
         {
           provide: ToolSelectionService,
           useValue: {
-            selectToolsByName: vi.fn((names: ToolName[]) => toolSet(names)),
+            selectToolsByName: vi.fn((names: ToolName[]) =>
+              createToolSet(names),
+            ),
           },
         },
         {

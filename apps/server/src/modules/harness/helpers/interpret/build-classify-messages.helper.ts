@@ -1,83 +1,52 @@
-import { buildStructuredJsonPrompt } from '@triplef/agent/prompts';
 import { buildIntentSelectionPrompt } from '@triplef/agent/prompts';
-import { formatCurrentTimestamp } from '@triplef/agent/prompts';
+import { buildStructuredJsonPrompt } from '@triplef/agent/prompts';
 import { buildClassifyTranscript } from '@triplef/agent/prompts';
 import type { InputMessage } from '@triplef/ai-sdk';
 
-function buildSystemPrompt(basePrompt: string): string {
-  const now = formatCurrentTimestamp();
-  return `${basePrompt}\n\nCurrent date and time: ${now}\nUse this temporal context when classifying time-sensitive requests.`;
-}
+import type { BuildClassifyMessagesParams } from './build-classify-messages.helper.types.js';
+import { buildClassifySystemPrompt } from './build-classify-system-prompt.helper.js';
+import { buildImageUserContent } from './build-image-user-content.helper.js';
 
 /**
- * Latest user text plus the attachment marker, so the classifier knows
- * the current request carries images without sending the images.
- */
-function buildImageUserContent(messages: InputMessage[]): string {
-  const userMessages = messages.filter((m) => m.role === 'user');
-  const latestText = userMessages.at(-1)?.content ?? '';
-
-  const imageCount =
-    userMessages.findLast((m) => m.images && m.images.length > 0)?.images
-      ?.length ?? 0;
-
-  const marker =
-    imageCount > 0
-      ? imageCount === 1
-        ? ' [1 image attached]'
-        : ` [${imageCount} images attached]`
-      : '';
-
-  return [latestText, marker].filter(Boolean).join(' ');
-}
-
-/**
- * Build the classify messages for the interpret step.
- *
- * The interpret step is the context gatekeeper: it derives the query-focused
- * contextSummary that downstream steps rely on, so it must see the full
- * conversation. Earlier turns move into a delimited transcript inside the
- * system message — reference-only data that the classifier cannot confuse
- * with the current request, which stays as the final user message.
+ * Build the classify messages for the interpret step. Earlier turns become a
+ * delimited transcript; the current request remains the final user message.
  */
 export function buildClassifyMessages(
-  messages: InputMessage[],
-  enabledToolNames: string[],
-  language?: string,
-  memoryProbe?: string,
-  personaName?: string,
+  params: BuildClassifyMessagesParams,
 ): InputMessage[] {
+  const {
+    messages,
+    enabledToolNames,
+    language,
+    memoryProbe,
+    personaName,
+    domainCapabilities,
+    currentTimestamp,
+  } = params;
   const prompt = `${buildIntentSelectionPrompt(
     enabledToolNames,
     language,
+    domainCapabilities,
   )}\n\n${buildStructuredJsonPrompt()}`;
-
-  const systemContent = buildSystemPrompt(prompt);
-
+  const systemContent = buildClassifySystemPrompt(prompt, currentTimestamp);
   const hasImages = messages.some(
-    (m) => m.role === 'user' && m.images && m.images.length > 0,
+    (message) =>
+      message.role === 'user' && message.images && message.images.length > 0,
   );
-
-  const nonSystem = messages.filter((m) => m.role !== 'system');
-
-  const latestUserIndex = nonSystem.findLastIndex((m) => m.role === 'user');
+  const nonSystem = messages.filter((message) => message.role !== 'system');
+  const latestUserIndex = nonSystem.findLastIndex(
+    (message) => message.role === 'user',
+  );
   const latestUser =
     latestUserIndex >= 0 ? nonSystem[latestUserIndex] : undefined;
-
-  // The transcript always covers every turn before the latest user message —
-  // including earlier user turns, whose constraints the classifier needs to
-  // resolve follow-ups. Image attachments are not sent; the latest message
-  // carries an attachment marker instead.
   const transcriptSource = nonSystem.slice(
     0,
     latestUserIndex < 0 ? nonSystem.length : latestUserIndex,
   );
   const transcript = buildClassifyTranscript(transcriptSource);
-
   const latestUserContent = hasImages
     ? buildImageUserContent(nonSystem)
     : (latestUser?.content ?? '');
-
   const identityLine = personaName
     ? `\n\nYOUR IDENTITY: the user named you "${personaName}". A bare address like "${personaName}?" is the user calling YOU — classify it as a plain conversational turn (template "text", prompt "default", no tools), never as a familiarity question about a public figure. A question ABOUT "${personaName}" as a topic (e.g. "tell me about ${personaName}") is still a topic question.`
     : '';

@@ -27,7 +27,7 @@ import { recordShownMedia } from '../../../helpers/respond/record-shown-media.he
 import { resolveRespondStatus } from '../../../helpers/respond/resolve-respond-status.helper.js';
 import { ensureShopOffers } from '../../../helpers/sanitize/ensure-shop-offers.helper.js';
 import { enforceAvailableMediaUrls } from '../../../helpers/tools/enforce-available-media-urls.helper.js';
-import { HarnessContext } from '../../context/harness-context.type.js';
+import { HarnessContext } from '../../context/harness-context.types.js';
 import { ShownMediaService } from '../../response/shown-media.service.js';
 import { StepHandler } from '../harness-step.interface.js';
 

@@ -118,6 +118,8 @@ describe('HarnessContextService', () => {
     expect(ctx.request.messages.some((m) => m.role === 'user')).toBe(true);
     expect(ctx.buffers).toEqual([]);
     expect(ctx.outputs.selectedPlan).toEqual([]);
+    expect(ctx.outputs.domainDependencies).toEqual([]);
+    expect(ctx.outputs.domainSubscriptions).toEqual([]);
     expect(ctx.outputs.domainResults).toEqual([]);
   });
 

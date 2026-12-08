@@ -62,3 +62,19 @@ ${LANGUAGE_NOISE_IMMUNITY_RULES}
 - Do not use English for clarification questions, reasoning, or summaries unless the browser language is English or the user explicitly requests English.
 ${CONTENT_LANGUAGE_RULE}`;
 }
+
+/** Correction prompt used when classifier language detection is absent. */
+export const languageCorrectionPrompt = `Your previous response was not valid.
+Error: the "language" field is required and must be an ISO-639 alpha-2 code.
+
+Return ONLY a single valid JSON object.
+All object keys must be quoted with double quotes.
+Do not add markdown code fences, explanations, or extra text.
+Ensure the "language" field is present and has the correct value.
+
+- language: detect from the latest user message. ${INTENT_LANGUAGE_FIELD_RULE} Pick the most likely ISO-639 alpha-2 code; never default to English.
+- All human-readable text (reasoning, contextSummary, clarificationQuestion) MUST be in the language identified by the "language" field.
+- Never use English unless the user wrote in English.
+
+FINAL REMINDER:
+- Return ONLY a single valid JSON object with all required keys, including "language". No markdown code fences, no explanations, no extra text.`;

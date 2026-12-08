@@ -31,7 +31,7 @@ import { applySourcePolicy } from '../../helpers/sanitize/apply-source-policy.he
 import { mapArticleToSearchResult } from '../../helpers/sanitize/map-article-to-search-result.helper.js';
 import { mapChunkToEncyclopediaPassage } from '../../helpers/sanitize/map-chunk-to-encyclopedia-passage.helper.js';
 import { mapChunkToReference } from '../../helpers/sanitize/map-chunk-to-reference.helper.js';
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 
 import {
   INTERNATIONAL_ARTICLE_LIMIT,

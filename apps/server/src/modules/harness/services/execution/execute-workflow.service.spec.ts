@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import type { IntentResult } from '@triplef/agent/schemas';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HarnessContext } from '../context/harness-context.type.js';
+import type { HarnessContext } from '../context/harness-context.types.js';
 import { ObsidianCurationService } from '../obsidian/obsidian-curation.service.js';
 import { ResearchExecutionService } from '../research/research-execution.service.js';
 import { ImagePlanExecutionService } from '../vision/image-plan-execution.service.js';
@@ -49,7 +49,13 @@ function createContext(): HarnessContext {
     hasNewImages: true,
     abortSignal: new AbortController().signal,
     steps: new Map(),
-    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
+    outputs: {
+      toolResults: [],
+      selectedPlan: [],
+      domainDependencies: [],
+      domainSubscriptions: [],
+      domainResults: [],
+    },
     done: false,
   };
 }

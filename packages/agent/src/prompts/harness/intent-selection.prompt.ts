@@ -7,6 +7,8 @@ import {
   TEMPLATE_RULES,
 } from './intent-selection/classification.prompt.js';
 import { CONTEXT_SUMMARY_RULES, TOPIC_SWITCH_RULES } from './intent-selection/context-summary.prompt.js';
+import { buildDomainDecompositionPrompt } from './intent-selection/domain-decomposition.prompt.js';
+import type { IntentDomainCapability } from './intent-selection/domain-decomposition.prompt.types.js';
 import { TEMPLATE_SELECTION_EXAMPLES } from './intent-selection/examples.prompt.js';
 import {
   CLARIFICATION_EXAMPLES,
@@ -65,7 +67,11 @@ import {
  * catalog and rules, then classification mechanics, examples, and the
  * follow-up/clarification playbook.
  */
-export function buildIntentSelectionPrompt(toolNames: string[], language?: string): string {
+export function buildIntentSelectionPrompt(
+  toolNames: string[],
+  language?: string,
+  domainCapabilities: readonly IntentDomainCapability[] = [],
+): string {
   return `You are a deterministic intent-classification engine for a multi-stage AI pipeline.
 You ONLY classify and understand the user request.
 You do NOT answer the user.
@@ -86,6 +92,9 @@ You must determine:
 3 primary user intent
 4 required tools to achieve the user's intent
 5 image processing plan (resize + optional variants) when images are attached
+6 additional domain execution units when an enabled domain pipeline is required
+
+${buildDomainDecompositionPrompt(domainCapabilities)}
 
 ${buildAvailableTemplates()}
 

@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { MEMORY_CLIENT_CONFIG } from '../../memory-client/constants/memory-client.constants.js';
 import { EodhdDiscoveryService } from '../../provider-overrides/services/eodhd-discovery.service.js';
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
+import { FinanceCapabilityService } from '../services/finance/finance-capability.service.js';
+import { ClassifierCapabilityService } from '../services/planning/classifier-capability.service.js';
 
 import { InterpretActionService } from './interpret.action.js';
 
@@ -17,6 +19,10 @@ const coreLoggerProvider = {
   provide: CoreLoggerService,
   useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },
 };
+const classifierCapabilityProviders = [
+  ClassifierCapabilityService,
+  FinanceCapabilityService,
+];
 
 /**
  * Build a mock `streamChat` result: a full-stream that emits the classifier's
@@ -46,6 +52,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        ...classifierCapabilityProviders,
         coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
@@ -284,6 +291,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        ...classifierCapabilityProviders,
         coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
@@ -366,6 +374,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        ...classifierCapabilityProviders,
         coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
@@ -472,6 +481,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        ...classifierCapabilityProviders,
         coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
@@ -551,6 +561,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        ...classifierCapabilityProviders,
         coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
@@ -634,6 +645,7 @@ describe('InterpretActionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
+        ...classifierCapabilityProviders,
         coreLoggerProvider,
         eodhdDiscoveryProvider,
         {
