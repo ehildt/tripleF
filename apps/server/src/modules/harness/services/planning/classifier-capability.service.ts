@@ -1,35 +1,31 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { ALL_TOOL_NAMES } from '@triplef/agent/schemas';
 
-import type { MemoryClientConfig } from '../../../memory-client/configs/memory-client-config.adapter.js';
-import { MEMORY_CLIENT_CONFIG } from '../../../memory-client/constants/memory-client.constants.js';
-import { ProviderOverridesService } from '../../../provider-overrides/services/provider-overrides.service.js';
-import { getEnabledToolNames } from '../../helpers/tools/get-enabled-tool-names.helper.js';
-import { FinanceCapabilityService } from '../finance/finance-capability.service.js';
+import type { DomainAvailabilityRequest } from '../../domains/registry/domain-availability.model.js';
+import { DomainRegistryService } from '../../domains/registry/domain-registry.service.js';
 
-import { getEnabledDomainCapabilities } from './helpers/get-enabled-domain-capabilities.helper.js';
 import type { ClassifierCapabilitySnapshot } from './classifier-capability.service.types.js';
 
-/** Compose provider, integration, memory, and domain policy for one classifier snapshot. */
+/** Expose the registry-driven capability snapshot to interpretation and plan compilation. */
 @Injectable()
 export class ClassifierCapabilityService {
-  constructor(
-    private readonly providerOverrides: ProviderOverridesService,
-    private readonly financeCapabilities: FinanceCapabilityService,
-    @Inject(MEMORY_CLIENT_CONFIG)
-    private readonly memoryConfig: MemoryClientConfig,
-  ) {}
+  constructor(private readonly domainRegistry: DomainRegistryService) {}
 
-  /** Resolve the only capability snapshot used by prompting, parsing, and compilation. */
-  getSnapshot(): ClassifierCapabilitySnapshot {
-    const configuredTools = getEnabledToolNames(
-      this.providerOverrides.getConfig(),
-      this.memoryConfig.enabled,
-    );
-    const enabledToolNames =
-      this.financeCapabilities.filterAvailableTools(configuredTools);
+  /**
+   * Materialize one domain snapshot. The legacy tool list is temporarily derived
+   * from the same availability data until isolated execution replaces it in 1D.
+   */
+  getSnapshot(
+    request?: DomainAvailabilityRequest,
+  ): ClassifierCapabilitySnapshot {
+    const snapshot = this.domainRegistry.getSnapshot(request);
+    const enabled = new Set(snapshot.enabledToolNames);
+    // webFetch remains the shared deterministic Research/legacy fetch bridge.
+    enabled.add('webFetch');
+
     return {
-      enabledToolNames,
-      domainCapabilities: getEnabledDomainCapabilities(enabledToolNames),
+      enabledToolNames: ALL_TOOL_NAMES.filter((name) => enabled.has(name)),
+      domainCapabilities: snapshot.capabilities,
     };
   }
 }

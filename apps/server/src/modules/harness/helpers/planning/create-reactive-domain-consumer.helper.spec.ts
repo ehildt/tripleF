@@ -24,7 +24,6 @@ const params: CreateReactiveDomainConsumerParams = {
       },
     ],
     produces: [],
-    enablingTools: [],
     reactiveTask: 'Curate the result',
   },
   descriptor: {
@@ -79,6 +78,21 @@ describe('createReactiveDomainConsumer', () => {
           { length: 8 },
           (_, index) => `unit-${index}`,
         ),
+      }),
+    ).toBeUndefined();
+  });
+
+  it('rejects a consumer with omitted input descriptors', () => {
+    expect(
+      createReactiveDomainConsumer({
+        ...params,
+        consumer: {
+          domain: 'obsidian',
+          description: 'Curate',
+          activation: 'both',
+          produces: [],
+          reactiveTask: 'Curate the result',
+        },
       }),
     ).toBeUndefined();
   });

@@ -1,0 +1,3 @@
+/** Finance-owned market research and chart-source requirements. */
+export const FINANCE_MARKET_QUERY_GUIDANCE = `STOCK MARKET: the client chart renders ONLY from the series streamed by eodhdHistory (and eodhdIntraday for the volume profile). You MUST call eodhdHistory for every instrument so the chart is not empty — do not skip it because you think the quote or narrative is enough.
+WEB SEARCH: issue SEVERAL *WebSearch queries in parallel, each with a distinct angle (latest company news, earnings/guidance, partners/suppliers/customers, sector outlook) — one generic query is not enough for a market answer.`;

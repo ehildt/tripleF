@@ -8,7 +8,7 @@ export function findCompatibleDomainDescriptors(
   consumer: DomainCapability,
 ): DomainDataDescriptor[] {
   return producer.produces.filter((output) =>
-    consumer.consumes.some(
+    (consumer.consumes ?? []).some(
       (input) =>
         input.dataType === output.dataType &&
         input.schemaVersion === output.schemaVersion,

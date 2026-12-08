@@ -71,6 +71,7 @@ export class InterpretStepService implements StepHandler {
     let { intent, inputTokens, outputTokens } =
       await this.interpretAction.execute({
         requestId: ctx.requestId,
+        filters: ctx.filters,
         model: ctx.model,
         messages: ctx.request.messages,
         keepAlive: ctx.request.keep_alive,
@@ -239,6 +240,7 @@ export class InterpretStepService implements StepHandler {
     try {
       result = await this.interpretAction.execute({
         requestId: ctx.requestId,
+        filters: ctx.filters,
         model: ctx.model,
         messages: ctx.request.messages,
         keepAlive: ctx.request.keep_alive,

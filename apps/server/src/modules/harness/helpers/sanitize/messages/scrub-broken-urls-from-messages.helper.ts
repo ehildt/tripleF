@@ -1,0 +1,22 @@
+import type { InputMessage } from '@triplef/ai-sdk';
+
+/** Blank broken image URLs out of string message contents. */
+export function scrubBrokenUrlsFromMessages(
+  messages: InputMessage[],
+  brokenImageUrls: Set<string>,
+): InputMessage[] {
+  if (brokenImageUrls.size === 0) return messages;
+
+  const escapedUrls = Array.from(brokenImageUrls, (url) =>
+    url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+  );
+
+  return messages.map((message) => {
+    if (typeof message.content !== 'string') return message;
+    let content = message.content;
+    for (const escapedUrl of escapedUrls) {
+      content = content.replace(new RegExp(escapedUrl, 'g'), ' ');
+    }
+    return { ...message, content };
+  });
+}

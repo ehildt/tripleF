@@ -8,6 +8,7 @@ import { CoreLoggerService } from '@triplef/core-logger';
 
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
 import { buildClassifyMessages } from '../helpers/interpret/build-classify-messages.helper.js';
+import { buildIntentClassifiedLog } from '../helpers/interpret/build-intent-classified-log.helper.js';
 import { buildIntentCorrectionMessage } from '../helpers/interpret/build-intent-correction-message.helper.js';
 import { parseIntent } from '../helpers/interpret/parse-intent.helper.js';
 import { compileDomainPlan } from '../helpers/planning/compile-domain-plan.helper.js';
@@ -41,7 +42,7 @@ export class InterpretActionService {
    */
   async execute(params: InterpretParams): Promise<InterpretResult> {
     const { enabledToolNames, domainCapabilities } =
-      this.classifierCapabilities.getSnapshot();
+      this.classifierCapabilities.getSnapshot({ filters: params.filters });
     const classifyMessages: InputMessage[] = buildClassifyMessages({
       messages: params.messages,
       enabledToolNames,
@@ -69,7 +70,6 @@ export class InterpretActionService {
           numCtx: params.numCtx,
           think: params.think,
         }),
-        tools: {},
         abortSignal: params.abortSignal,
       });
 
@@ -87,6 +87,7 @@ export class InterpretActionService {
 
       let intent: IntentResult;
       let domainPlan: CompiledDomainPlan;
+
       try {
         intent = parseIntent(
           params.requestId,
@@ -119,44 +120,28 @@ export class InterpretActionService {
       params.onIntent?.(intent);
       params.onDomainPlan?.(domainPlan);
 
-      this.logger.info(InterpretActionService.name, {
-        msg: 'Intent classified',
-        requestId: params.requestId,
-        step: 'interpret',
-        model: params.model,
-        attempt,
-        language: intent.language,
-        template: intent.template,
-        prompt: intent.prompt,
-        tools: intent.tools,
-        plan: intent.plan,
-        executionPlan: intent.executionPlan,
-        selectedPlan: domainPlan.units.map(
-          ({ id, domain, required, activation }) => ({
-            id,
-            domain,
-            required,
-            activation,
-          }),
-        ),
-        domainSubscriptions: domainPlan.subscriptions.length,
-        reasoning: intent.reasoning,
-        contextSummary: intent.contextSummary,
-        clarification: intent.needsClarification,
-        inputTokens,
-        outputTokens,
-      });
+      this.logger.info(
+        InterpretActionService.name,
+        buildIntentClassifiedLog({
+          requestId: params.requestId,
+          model: params.model,
+          attempt,
+          intent,
+          domainPlan,
+          inputTokens,
+          outputTokens,
+        }),
+      );
 
       if (
         typeof intent.language === 'string' &&
         intent.language.trim().length > 0
-      ) {
+      )
         return {
           intent,
           inputTokens: totalInputTokens || undefined,
           outputTokens: totalOutputTokens || undefined,
         };
-      }
 
       this.logger.warn(InterpretActionService.name, {
         msg: 'Intent language missing',
@@ -166,12 +151,11 @@ export class InterpretActionService {
         template: intent.template,
       });
 
-      if (attempt < MAX_INTERPRET_RETRIES) {
+      if (attempt < MAX_INTERPRET_RETRIES)
         classifyMessages.push({
           role: 'system',
           content: languageCorrectionPrompt,
         });
-      }
     }
 
     // All retries exhausted — leave the language unset and let downstream

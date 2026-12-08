@@ -1,7 +1,7 @@
 import type {
   ExtractedImageItem,
   ExtractedVideoItem,
-} from '../media/extract-media-from-tools.types.js';
+} from '../../domains/media/helpers/extract-media-from-tools.types.js';
 import { videoUrlKeys } from '../url-trust/video-url-keys.helper.js';
 
 import { blankReusedStoryThumbnail } from './helpers/blank-reused-story-thumbnail.helper.js';

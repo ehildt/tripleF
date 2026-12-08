@@ -133,4 +133,31 @@ describe('ToolModelService', () => {
       }),
     ).resolves.toEqual({ text: '', toolResults: [], usage: undefined });
   });
+
+  it('forwards the AI SDK active-tool and sequential-concurrency options', async () => {
+    const { service, aiSdk } = await createService();
+    vi.mocked(aiSdk.generateWithTools).mockResolvedValue({
+      text: '',
+      toolResults: [],
+    });
+
+    await service.generateWithTools({
+      ctx: createContext(),
+      messages: [],
+      tools: {},
+      maxSteps: 3,
+      activeTools: ['serperWebSearch'],
+      toolCallConcurrency: 1,
+      hasMandatoryTools: true,
+      logStep: 'execute',
+    });
+
+    expect(aiSdk.generateWithTools).toHaveBeenCalledWith(
+      expect.objectContaining({
+        maxSteps: 3,
+        activeTools: ['serperWebSearch'],
+        toolCallConcurrency: 1,
+      }),
+    );
+  });
 });

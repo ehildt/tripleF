@@ -83,8 +83,8 @@ The tripleF (3F) agent domain — structured-output schemas, prompt builders, an
 
 ## Subpath exports
 
-- `@triplef/agent/schemas` — Zod schemas and `z.infer` types for intent classification, bounded domain execution plans, versioned domain data/output events, Assistant composition, serializable Vision work, response templates, and memory extraction/consolidation/profile, plus URL-trust and Zod-shape helpers (`formatZodShape`, `deriveSchemaKeys`) and the `EncyclopediaSelectInput`/`EncyclopediaSelectResult` retrieval-selection contract.
-- `@triplef/agent/prompts` — harness and memory prompt builders, classifier-safe domain capability descriptions and decomposition rules, the snippet system, and `buildStructuredPrompt` (renders a schema's JSON shape into a prompt template).
+- `@triplef/agent/schemas` — Zod schemas and `z.infer` types for intent classification, bounded domain execution plans, versioned domain data/output events, typed built-in domain results, Assistant composition, serializable Vision work, response templates, and memory extraction/consolidation/profile, plus URL-trust and Zod-shape helpers (`formatZodShape`, `deriveSchemaKeys`) and the `EncyclopediaSelectInput`/`EncyclopediaSelectResult` retrieval-selection contract.
+- `@triplef/agent/prompts` — harness and memory prompt builders, domain-scoped worker prompts with explicit tasks/tool lists, classifier-safe domain capability descriptions and decomposition rules, the snippet system, and `buildStructuredPrompt` (renders a schema's JSON shape into a prompt template).
 - `@triplef/agent/tools` — search/tool factories (Serper, Bright Data, YouTube, web-fetch, image-variants, memory) with a decoupled `ToolDependencies` contract.
 
 ## Usage

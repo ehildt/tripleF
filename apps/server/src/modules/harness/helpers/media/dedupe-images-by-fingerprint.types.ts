@@ -1,4 +1,4 @@
-import type { ExtractedImageItem } from './extract-media-from-tools.types.js';
+import type { ExtractedImageItem } from '../../domains/media/helpers/extract-media-from-tools.types.js';
 
 export interface DedupeImagesByFingerprintOptions {
   timeoutMs?: number;
