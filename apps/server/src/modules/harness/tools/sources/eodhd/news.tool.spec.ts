@@ -25,7 +25,7 @@ async function executeNews(deps: ToolDependencies) {
   if (!newsTool.execute) throw new Error('Expected news execute to be defined');
   return newsTool.execute(
     { ticker: 'NVDA.US', limit: 5 },
-    { toolCallId: 'news-test', messages: [] },
+    { toolCallId: 'news-test', messages: [], context: {} },
   );
 }
 

@@ -44,9 +44,9 @@ import { WarmModelDto } from '../dtos/warm-model.dto.js';
 import { WarmModelResponseDto } from '../dtos/warm-model-response.dto.js';
 import { buildCatalogEtag } from '../helpers/catalog-etag.helper.js';
 import { parseSessionMetadata } from '../helpers/json/parse-session-metadata.helper.js';
-import { DocumentConversionService } from '../services/document-conversion.service.js';
-import type { ConvertedDocumentResult } from '../services/document-conversion.service.types.js';
-import { HarnessQueueService } from '../services/harness-queue.service.js';
+import { DocumentConversionService } from '../services/documents/document-conversion.service.js';
+import type { ConvertedDocumentResult } from '../services/documents/document-conversion.service.types.js';
+import { HarnessQueueService } from '../services/queue/harness-queue.service.js';
 
 import { mapPromptPreview } from './helpers/map-prompt-preview.helper.js';
 import { mapSessionImage } from './helpers/map-session-image.helper.js';

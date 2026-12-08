@@ -1,4 +1,4 @@
-import type { HarnessContext } from '../services/harness-context.type.js';
+import type { HarnessContext } from '../services/context/harness-context.type.js';
 
 /** Stable activity keys shared with the client's `activity.*` translations. */
 export const HARNESS_ACTIVITY_KEYS = {

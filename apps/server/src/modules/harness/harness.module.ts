@@ -16,35 +16,37 @@ import { SanitizeActionService } from './actions/sanitize.action.js';
 import { NumCtxConfigService } from './configs/numctx-config.service.js';
 import { SourceBudgetConfigService } from './configs/source-budget-config.service.js';
 import { HarnessController } from './controllers/harness.controller.js';
-import { CloudImageIngestionService } from './services/cloud-image-ingestion.service.js';
-import { CognitionContextService } from './services/cognition-context.service.js';
-import { DocumentConversionService } from './services/document-conversion.service.js';
-import { ExecuteWorkflowService } from './services/execute-workflow.service.js';
-import { HarnessCancellationService } from './services/harness-cancellation.service.js';
-import { HarnessChatStreamingService } from './services/harness-chat-streaming.service.js';
-import { HarnessContextService } from './services/harness-context.service.js';
-import { HarnessQueueService } from './services/harness-queue.service.js';
-import { HarnessStepEngineService } from './services/harness-step-engine.service.js';
-import { ImagePlanExecutionService } from './services/image-plan-execution.service.js';
-import { MandatoryToolCompletionService } from './services/mandatory-tool-completion.service.js';
-import { MediaSanitizationService } from './services/media-sanitization.service.js';
-import { MediaUrlValidatorService } from './services/media-url-validator.service.js';
-import { ObsidianCurationService } from './services/obsidian-curation.service.js';
-import { PdfPageDescribeService } from './services/pdf-page-describe.service.js';
-import { ResearchExecutionService } from './services/research-execution.service.js';
-import { ResponseValidatorService } from './services/response-validator.service.js';
-import { SearchResultAutoFetchService } from './services/search-result-auto-fetch.service.js';
-import { ShownMediaService } from './services/shown-media.service.js';
-import { SourceContextService } from './services/source-context.service.js';
-import { StepRegistryService } from './services/step-registry.service.js';
-import { ExecuteStepService } from './services/steps/execute-step.service.js';
-import { InterpretStepService } from './services/steps/interpret-step.service.js';
-import { MemoryProfileStepService } from './services/steps/memory-profile-step.service.js';
-import { RespondStepService } from './services/steps/respond-step.service.js';
-import { SanitizeStepService } from './services/steps/sanitize-step.service.js';
-import { VectorizeStepService } from './services/steps/vectorize-step.service.js';
-import { ToolModelService } from './services/tool-model.service.js';
-import { ToolSelectionService } from './services/tool-selection.service.js';
+import { HarnessContextService } from './services/context/harness-context.service.js';
+import { DocumentConversionService } from './services/documents/document-conversion.service.js';
+import { AssistantStepRegistrationService } from './services/engine/assistant-step-registration.service.js';
+import { CoreLifecycleStepRegistrationService } from './services/engine/core-lifecycle-step-registration.service.js';
+import { HarnessStepEngineService } from './services/engine/harness-step-engine.service.js';
+import { HarnessStepRegistryService } from './services/engine/harness-step-registry.service.js';
+import { ExecuteStepService } from './services/engine/steps/execute-step.service.js';
+import { InterpretStepService } from './services/engine/steps/interpret-step.service.js';
+import { MemoryProfileStepService } from './services/engine/steps/memory-profile-step.service.js';
+import { RespondStepService } from './services/engine/steps/respond-step.service.js';
+import { SanitizeStepService } from './services/engine/steps/sanitize-step.service.js';
+import { VectorizeStepService } from './services/engine/steps/vectorize-step.service.js';
+import { ExecuteWorkflowService } from './services/execution/execute-workflow.service.js';
+import { MandatoryToolCompletionService } from './services/execution/mandatory-tool-completion.service.js';
+import { MediaSanitizationService } from './services/media/media-sanitization.service.js';
+import { MediaUrlValidatorService } from './services/media/media-url-validator.service.js';
+import { CognitionContextService } from './services/memory/cognition-context.service.js';
+import { ObsidianCurationService } from './services/obsidian/obsidian-curation.service.js';
+import { HarnessCancellationService } from './services/queue/harness-cancellation.service.js';
+import { HarnessQueueService } from './services/queue/harness-queue.service.js';
+import { ResearchExecutionService } from './services/research/research-execution.service.js';
+import { SearchResultAutoFetchService } from './services/research/search-result-auto-fetch.service.js';
+import { SourceContextService } from './services/research/source-context.service.js';
+import { HarnessChatStreamingService } from './services/response/harness-chat-streaming.service.js';
+import { ResponseValidatorService } from './services/response/response-validator.service.js';
+import { ShownMediaService } from './services/response/shown-media.service.js';
+import { ToolModelService } from './services/tools/tool-model.service.js';
+import { ToolSelectionService } from './services/tools/tool-selection.service.js';
+import { CloudImageIngestionService } from './services/vision/cloud-image-ingestion.service.js';
+import { ImagePlanExecutionService } from './services/vision/image-plan-execution.service.js';
+import { PdfPageDescribeService } from './services/vision/pdf-page-describe.service.js';
 
 @Module({})
 export class HarnessModule {
@@ -61,7 +63,7 @@ export class HarnessModule {
       HarnessContextService,
       HarnessQueueService,
       HarnessStepEngineService,
-      StepRegistryService,
+      HarnessStepRegistryService,
       InterpretStepService,
       InterpretActionService,
       ExecuteStepService,
@@ -98,7 +100,9 @@ export class HarnessModule {
       HarnessContextService,
       HarnessQueueService,
       HarnessStepEngineService,
-      StepRegistryService,
+      CoreLifecycleStepRegistrationService,
+      AssistantStepRegistrationService,
+      HarnessStepRegistryService,
       InterpretStepService,
       InterpretActionService,
       ExecuteStepService,

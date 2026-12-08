@@ -103,6 +103,22 @@ describe('InterpretActionService', () => {
     expect(service).toBeDefined();
   });
 
+  it('does not parse or retry an aborted empty stream', async () => {
+    const controller = new AbortController();
+    controller.abort(new Error('user-cancelled'));
+    (aiSdkService.streamChat as any).mockResolvedValue(mockStream(''));
+
+    await expect(
+      service.execute({
+        model: 'model',
+        requestId: 'req-cancelled',
+        messages: [{ role: 'user', content: 'hello' }],
+        abortSignal: controller.signal,
+      }),
+    ).rejects.toThrow('Request cancelled');
+    expect(aiSdkService.streamChat).toHaveBeenCalledTimes(1);
+  });
+
   it('accepts null clarificationQuestion when clarification is not needed', async () => {
     (aiSdkService.streamChat as any).mockResolvedValue(
       mockStream(

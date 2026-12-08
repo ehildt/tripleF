@@ -1,4 +1,3 @@
-import type { AssistantMediaReference } from './assistant-media-reference.model';
 import type { AssistantToolResult } from './serper-api.model';
 import type { SocketEvent } from './socket-event.model';
 
@@ -110,10 +109,6 @@ export interface AssistantCompletedData {
   images?: Array<Record<string, string>>;
   /** Structured results collected from executed tools. */
   toolResults?: AssistantToolResult[];
-  /** Images available for insertion into the response. */
-  availableImages?: AssistantMediaReference[];
-  /** Videos available for insertion into the response. */
-  availableVideos?: AssistantMediaReference[];
   /** Upload metadata used to restore response attachments. */
   meta?: AssistantResponseMetadata[];
   /** Original prompt echoed by the harness when supplied. */

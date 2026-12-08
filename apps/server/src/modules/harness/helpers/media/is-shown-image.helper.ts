@@ -1,4 +1,4 @@
-import type { ShownMediaKeys } from '../../services/shown-media.service.types.js';
+import type { ShownMediaKeys } from '../../services/response/shown-media.service.types.js';
 
 import { extractObjectStorageHash } from './extract-object-storage-hash.helper.js';
 import {
