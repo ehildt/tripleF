@@ -8,12 +8,12 @@ import { MemoryPartitionRecordsService } from '../../memory-client/services/memo
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
 import { SharpService } from '../../sharp/services/sharp.service.js';
 import { SourceBudgetConfigService } from '../configs/source-budget-config.service.js';
+import { CognitionContextService } from '../domains/memory/cognition-context.service.js';
+import { CloudImageIngestionService } from '../domains/vision/cloud-image-ingestion.service.js';
 import { MediaSanitizationService } from '../services/media/media-sanitization.service.js';
 import { MediaUrlValidatorService } from '../services/media/media-url-validator.service.js';
-import { CognitionContextService } from '../services/memory/cognition-context.service.js';
-import { SourceContextService } from '../services/research/source-context.service.js';
 import { ShownMediaService } from '../services/response/shown-media.service.js';
-import { CloudImageIngestionService } from '../services/vision/cloud-image-ingestion.service.js';
+import { SourceContextService } from '../services/sanitize/source-context.service.js';
 
 import { SanitizeActionService } from './sanitize.action.js';
 

@@ -13,7 +13,6 @@ import { buildImageFingerprint } from '../../helpers/media/build-image-fingerpri
 import { buildVisionExclusionNotice } from '../../helpers/media/build-vision-exclusion-notice.helper.js';
 import { isImageContentType } from '../../helpers/media-classification/is-image-content-type.helper.js';
 import { buildChatRequest } from '../../helpers/request/build-chat-request.helper.js';
-import { stripImagesFromMessages } from '../../helpers/sanitize/strip-images-from-messages.helper.js';
 import { HarnessContext } from '../context/harness-context.types.js';
 import { DocumentConversionService } from '../documents/document-conversion.service.js';
 import type { AssistantId } from '../engine/harness-step.types.js';
@@ -188,7 +187,9 @@ export class HarnessContextService {
     );
 
     if (visionExcluded) {
-      request.messages = stripImagesFromMessages(request.messages);
+      request.messages = request.messages.map((message) =>
+        message.images?.length ? { ...message, images: undefined } : message,
+      );
     }
 
     const lastUserPrompt = filters.prompt

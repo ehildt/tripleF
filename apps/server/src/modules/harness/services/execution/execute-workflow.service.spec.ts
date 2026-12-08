@@ -2,13 +2,14 @@ import { Test } from '@nestjs/testing';
 import type { IntentResult } from '@triplef/agent/schemas';
 import { describe, expect, it, vi } from 'vitest';
 
+import { ObsidianCurationService } from '../../domains/obsidian/obsidian-curation.service.js';
+import { SearchResultAutoFetchService } from '../../domains/research/search-result-auto-fetch.service.js';
+import { ImagePlanExecutionService } from '../../domains/vision/image-plan-execution.service.js';
+import type { ImagePlanPreparation } from '../../domains/vision/image-plan-execution.service.types.js';
 import type { HarnessContext } from '../context/harness-context.types.js';
-import { ObsidianCurationService } from '../obsidian/obsidian-curation.service.js';
-import { ResearchExecutionService } from '../research/research-execution.service.js';
-import { ImagePlanExecutionService } from '../vision/image-plan-execution.service.js';
-import type { ImagePlanPreparation } from '../vision/image-plan-execution.service.types.js';
 
 import { ExecuteWorkflowService } from './execute-workflow.service.js';
+import { LegacyToolExecutionService } from './legacy-tool-execution.service.js';
 
 function createIntent(): IntentResult {
   return {
@@ -73,8 +74,12 @@ describe('ExecuteWorkflowService', () => {
           },
         },
         {
-          provide: ResearchExecutionService,
-          useValue: { executeResearch: vi.fn() },
+          provide: LegacyToolExecutionService,
+          useValue: { execute: vi.fn() },
+        },
+        {
+          provide: SearchResultAutoFetchService,
+          useValue: { fetchSearchResultPages: vi.fn().mockResolvedValue([]) },
         },
         {
           provide: ObsidianCurationService,
@@ -85,13 +90,15 @@ describe('ExecuteWorkflowService', () => {
     return {
       service: module.get(ExecuteWorkflowService),
       images: module.get(ImagePlanExecutionService),
-      research: module.get(ResearchExecutionService),
+      execution: module.get(LegacyToolExecutionService),
+      autoFetch: module.get(SearchResultAutoFetchService),
       curation: module.get(ObsidianCurationService),
     };
   }
 
   it('sequences the domain services and composes their complete output', async () => {
-    const { service, images, research, curation } = await createService();
+    const { service, images, execution, autoFetch, curation } =
+      await createService();
     const ctx = createContext();
     const intent = createIntent();
     const preparation: ImagePlanPreparation = {
@@ -103,16 +110,22 @@ describe('ExecuteWorkflowService', () => {
     const researchResults = [
       { toolName: 'serperWebSearch', result: { results: [] } },
     ];
+    const autoFetchResults = [
+      { toolName: 'webFetch', result: { content: 'page' } },
+    ];
     const curationResults = [
       { toolName: 'obsidianCreateNote', result: { created: true } },
     ];
     vi.mocked(images.prepareImages).mockResolvedValue(preparation);
-    vi.mocked(research.executeResearch).mockResolvedValue({
+    vi.mocked(execution.execute).mockResolvedValue({
       toolResults: researchResults,
       toolRequestedVariants: ['grayscale'],
       inputTokens: 10,
       outputTokens: 5,
     });
+    vi.mocked(autoFetch.fetchSearchResultPages).mockResolvedValue(
+      autoFetchResults,
+    );
     vi.mocked(curation.curateVault).mockResolvedValue({
       toolResults: curationResults,
       inputTokens: 7,
@@ -144,17 +157,23 @@ describe('ExecuteWorkflowService', () => {
     });
 
     expect(images.prepareImages).toHaveBeenCalledWith({ ctx, intent });
-    expect(research.executeResearch).toHaveBeenCalledWith({
+    expect(execution.execute).toHaveBeenCalledWith({
       ctx,
       intent,
       images: preparation,
       onToolEvent,
       onChartData,
     });
+    expect(autoFetch.fetchSearchResultPages).toHaveBeenCalledWith({
+      ctx,
+      intent,
+      toolResults: researchResults,
+      onToolEvent,
+    });
     expect(curation.curateVault).toHaveBeenCalledWith({
       ctx,
       intent,
-      researchResults,
+      researchResults: [...researchResults, ...autoFetchResults],
       onToolEvent,
     });
     expect(images.generateRequestedVariants).toHaveBeenCalledWith({
@@ -164,11 +183,14 @@ describe('ExecuteWorkflowService', () => {
     });
     expect(
       vi.mocked(images.prepareImages).mock.invocationCallOrder[0],
+    ).toBeLessThan(vi.mocked(execution.execute).mock.invocationCallOrder[0]);
+    expect(
+      vi.mocked(execution.execute).mock.invocationCallOrder[0],
     ).toBeLessThan(
-      vi.mocked(research.executeResearch).mock.invocationCallOrder[0],
+      vi.mocked(autoFetch.fetchSearchResultPages).mock.invocationCallOrder[0],
     );
     expect(
-      vi.mocked(research.executeResearch).mock.invocationCallOrder[0],
+      vi.mocked(autoFetch.fetchSearchResultPages).mock.invocationCallOrder[0],
     ).toBeLessThan(vi.mocked(curation.curateVault).mock.invocationCallOrder[0]);
     expect(
       vi.mocked(curation.curateVault).mock.invocationCallOrder[0],
@@ -186,7 +208,11 @@ describe('ExecuteWorkflowService', () => {
           variant: 'grayscale',
         },
       ],
-      toolResults: [...researchResults, ...curationResults],
+      toolResults: [
+        ...researchResults,
+        ...autoFetchResults,
+        ...curationResults,
+      ],
       inputTokens: 17,
       outputTokens: 8,
       obsidianWorkingNotePath: 'tripleF/Note.md',
@@ -196,7 +222,7 @@ describe('ExecuteWorkflowService', () => {
   });
 
   it('omits token usage when no model call reported usage', async () => {
-    const { service, images, research, curation } = await createService();
+    const { service, images, execution, curation } = await createService();
     const ctx = createContext();
     const preparation: ImagePlanPreparation = {
       buffers: [],
@@ -205,7 +231,7 @@ describe('ExecuteWorkflowService', () => {
       requestedVariants: [],
     };
     vi.mocked(images.prepareImages).mockResolvedValue(preparation);
-    vi.mocked(research.executeResearch).mockResolvedValue({
+    vi.mocked(execution.execute).mockResolvedValue({
       toolResults: [],
       toolRequestedVariants: [],
       inputTokens: 0,

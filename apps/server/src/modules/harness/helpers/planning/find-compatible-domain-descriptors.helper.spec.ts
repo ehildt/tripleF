@@ -20,9 +20,8 @@ function createCapability(
     domain,
     description: domain,
     activation: 'both',
-    consumes,
+    ...(consumes.length > 0 ? { consumes } : {}),
     produces,
-    enablingTools: [],
   };
 }
 
@@ -40,6 +39,15 @@ describe('findCompatibleDomainDescriptors', () => {
       findCompatibleDomainDescriptors(
         producer,
         createCapability('obsidian', [{ ...descriptor, schemaVersion: 2 }]),
+      ),
+    ).toEqual([]);
+  });
+
+  it('treats omitted consumer inputs as no compatible descriptors', () => {
+    expect(
+      findCompatibleDomainDescriptors(
+        createCapability('research', [], [descriptor]),
+        createCapability('obsidian'),
       ),
     ).toEqual([]);
   });

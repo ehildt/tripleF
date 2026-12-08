@@ -7,7 +7,7 @@ import type { AssistantCompositionInput, AssistantCompositionResult } from './as
 import { AssistantCompositionDataDescriptor, AssistantCompositionInputSchema } from './assistant-composition.schema.js';
 import type { AssistantConversationInput } from './assistant-conversation.schema.js';
 
-function makeConversation(): AssistantConversationInput {
+function createConversation(): AssistantConversationInput {
   return {
     messages: [{ role: 'user', content: 'Describe the image' }],
     task: 'Compose the final image description',
@@ -16,7 +16,7 @@ function makeConversation(): AssistantConversationInput {
   };
 }
 
-function makeVisionOutput(): Extract<VisionResult, { operation: 'describe' }> {
+function createVisionOutput(): Extract<VisionResult, { operation: 'describe' }> {
   return {
     operation: 'describe',
     outputType: VisionDescribeDataDescriptor.dataType,
@@ -32,18 +32,18 @@ function makeVisionOutput(): Extract<VisionResult, { operation: 'describe' }> {
   };
 }
 
-function makeResult(unitId = 'vision-main'): AssistantCompositionResult {
+function createResult(unitId = 'vision-main'): AssistantCompositionResult {
   return {
     unitId,
     domain: 'vision',
     outputRef: `request-1/${unitId}/vision.describe`,
-    output: makeVisionOutput(),
+    output: createVisionOutput(),
   };
 }
 
-function makeComposition(results: AssistantCompositionResult[] = [makeResult()]): AssistantCompositionInput {
+function createComposition(results: AssistantCompositionResult[] = [createResult()]): AssistantCompositionInput {
   return {
-    conversation: makeConversation(),
+    conversation: createConversation(),
     responseTemplate: 'describe',
     results,
   };
@@ -51,18 +51,44 @@ function makeComposition(results: AssistantCompositionResult[] = [makeResult()])
 
 describe('AssistantCompositionInputSchema', () => {
   it('accepts ordered, typed required vision results', () => {
-    const input = makeComposition([makeResult('vision-first'), makeResult('vision-second')]);
+    const input = createComposition([createResult('vision-first'), createResult('vision-second')]);
     expect(AssistantCompositionDataDescriptor.schema.parse(input)).toEqual(input);
+    expect(AssistantCompositionDataDescriptor.schemaVersion).toBe(2);
     expect(input.results.map((result) => result.unitId)).toEqual(['vision-first', 'vision-second']);
   });
 
+  it.each([
+    ['research', { sources: [] }],
+    ['media', { images: [], videos: [] }],
+    ['commerce', { offers: [] }],
+    ['places', { places: [], reviews: [] }],
+    ['finance', { instruments: [], quotes: [], articles: [], charts: [] }],
+    ['obsidian', { status: 'no_action', notes: [] }],
+    ['memory', { facts: [], mutations: [] }],
+    ['knowledge', { passages: [], documents: [] }],
+  ] as const)('accepts the typed %s result branch', (domain, output) => {
+    const result = {
+      unitId: `${domain}-unit`,
+      domain,
+      outputRef: `request-1/${domain}-unit`,
+      output,
+    };
+
+    expect(
+      AssistantCompositionInputSchema.parse({
+        ...createComposition([]),
+        results: [result],
+      }).results[0],
+    ).toEqual(result);
+  });
+
   it('rejects malformed typed vision output', () => {
-    const output = makeVisionOutput();
+    const output = createVisionOutput();
     output.result.title = '';
-    const invalid = { ...makeResult(), output };
+    const invalid = { ...createResult(), output };
     expect(
       AssistantCompositionInputSchema.safeParse({
-        ...makeComposition(),
+        ...createComposition(),
         results: [invalid],
       }).success,
     ).toBe(false);
@@ -70,12 +96,12 @@ describe('AssistantCompositionInputSchema', () => {
 
   it('rejects undeclared producer domains instead of accepting arbitrary JSON', () => {
     const invalid = {
-      ...makeResult(),
+      ...createResult(),
       domain: 'unknown',
     };
     expect(
       AssistantCompositionInputSchema.safeParse({
-        ...makeComposition(),
+        ...createComposition(),
         results: [invalid],
       }).success,
     ).toBe(false);

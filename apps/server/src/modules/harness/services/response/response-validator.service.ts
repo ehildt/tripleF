@@ -5,8 +5,8 @@ import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 import { normalizeJsonResponse } from '../../helpers/json/normalize-json-response.helper.js';
 import { getOptionalTemplateKeys } from '../../helpers/respond/get-optional-template-keys.helper.js';
 import { getRequiredTemplateKeys } from '../../helpers/respond/get-required-template-keys.helper.js';
-import { sanitizeBlockedImageUrls } from '../../helpers/sanitize/sanitize-blocked-image-urls.helper.js';
-import { stripUrlsFromTextFields } from '../../helpers/sanitize/strip-urls-from-text-fields.helper.js';
+import { sanitizeBlockedImageUrls } from '../../helpers/sanitize/response/sanitize-blocked-image-urls.helper.js';
+import { stripUrlsFromTextFields } from '../../helpers/sanitize/response/strip-urls-from-text-fields.helper.js';
 
 import { validateCompareOutput } from './response-validators/compare.validator.js';
 import { createSnippetValidator } from './response-validators/create-snippet-validator.helper.js';

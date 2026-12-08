@@ -14,8 +14,6 @@ A NestJS module for the Vercel AI SDK with Ollama — streaming and generation c
 <!-- DEPBADGE:START -->
 <div align="center">
 
-
-
 # StatusBadges
 
 ![github](https://img.shields.io/github/release/ehildt/tripleF?labelColor=333&style=for-the-badge&cacheSeconds=3600&color=b16425&logo=github&logoColor=b16425&logoWidth=40&branch=main)
@@ -27,8 +25,6 @@ A NestJS module for the Vercel AI SDK with Ollama — streaming and generation c
 <br>
 
 <div align="center">
-
-
 
 # DevDependencies
 
@@ -65,8 +61,6 @@ A NestJS module for the Vercel AI SDK with Ollama — streaming and generation c
 
 <div align="center">
 
-
-
 # PeerDependencies
 
 [![@nestjs/common](https://img.shields.io/badge/_nestjs_common-v12.6.3-88de2b.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=88de2b&logoWidth=40&style=flat)](https://github.com/nestjs/nest)
@@ -81,6 +75,7 @@ A NestJS module for the Vercel AI SDK with Ollama — streaming and generation c
 
 - **NestJS-native** — a dynamic module (`registerAsync`) wiring the AI SDK services to caller-supplied `AiSdkConfig`.
 - **Streaming & generation** — `streamChat`, `generateChat`, `compactContent`, and `generateWithTools` backed by `ollama-ai-provider-v2`.
+- **Scoped tool execution** — `generateWithTools` accepts optional `activeTools` and `toolCallConcurrency` settings so callers can restrict model-visible tools and enforce sequential tool side effects.
 
 ## Installation
 

@@ -6,6 +6,8 @@ import { SocketIOService } from '@triplef/socketio';
 import { ObjectStorageService } from '../../../../object-storage/services/object-storage.service.js';
 import { RespondActionService } from '../../../actions/respond.action.js';
 import { HARNESS_EVENT_TYPES } from '../../../constants/harness-event-types.constant.js';
+import { extractShopOffers } from '../../../domains/commerce/helpers/extract-shop-offers.helper.js';
+import { extractImageSearchItems } from '../../../domains/media/helpers/extract-image-search-items.helper.js';
 import { emitHarnessEvent } from '../../../emitters/emit-harness-event.emitter.js';
 import {
   HARNESS_ACTIVITY_KEYS,
@@ -17,15 +19,13 @@ import {
 } from '../../../helpers/media/build-gallery-items.helper.js';
 import type { GalleryItem } from '../../../helpers/media/build-gallery-items.helper.types.js';
 import { dedupeGalleryItems } from '../../../helpers/media/dedupe-gallery-items.helper.js';
-import { extractImageSearchItems } from '../../../helpers/media/extract-media-from-tools.helper.js';
-import { extractShopOffers } from '../../../helpers/media/extract-shop-offers.helper.js';
 import { filterExistingGalleryItems } from '../../../helpers/media/filter-existing-gallery-items.helper.js';
 import { mergeLocalImagesIntoResponseData } from '../../../helpers/respond/merge-local-images-into-response-data.helper.js';
 import { parseResponseStats } from '../../../helpers/respond/parse-response-stats.helper.js';
 import { reconcileDiscardedReferences } from '../../../helpers/respond/reconcile-discarded-references.helper.js';
 import { recordShownMedia } from '../../../helpers/respond/record-shown-media.helper.js';
 import { resolveRespondStatus } from '../../../helpers/respond/resolve-respond-status.helper.js';
-import { ensureShopOffers } from '../../../helpers/sanitize/ensure-shop-offers.helper.js';
+import { ensureShopOffers } from '../../../helpers/sanitize/response/ensure-shop-offers.helper.js';
 import { enforceAvailableMediaUrls } from '../../../helpers/tools/enforce-available-media-urls.helper.js';
 import { HarnessContext } from '../../context/harness-context.types.js';
 import { ShownMediaService } from '../../response/shown-media.service.js';

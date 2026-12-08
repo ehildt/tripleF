@@ -1,10 +1,10 @@
 import type { ToolResult } from '@triplef/ai-sdk';
 
-import type { IngestedImage } from '../../helpers/media/download-and-ingest-images.types.js';
 import type {
   ExtractedImageItem,
   ExtractedVideoItem,
-} from '../../helpers/media/extract-media-from-tools.types.js';
+} from '../../domains/media/helpers/extract-media-from-tools.types.js';
+import type { IngestedImage } from '../../helpers/media/download-and-ingest-images.types.js';
 
 /** Sanitized tool results and verified media produced before source-policy and message assembly. */
 export interface MediaSanitizationResult {

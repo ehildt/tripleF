@@ -8,6 +8,9 @@ import { MemoryEncyclopediaService } from '../../../memory-client/services/memor
 import { MemoryPartitionRecordsService } from '../../../memory-client/services/memory-partition-records.service.js';
 import { ProviderOverridesService } from '../../../provider-overrides/services/provider-overrides.service.js';
 import { StockHistoryService } from '../../../stock-data/services/stock-history.service.js';
+import { ASSISTANT_DOMAIN_DEFINITION } from '../../domains/assistant/assistant.definition.js';
+import { COMMERCE_DOMAIN_DEFINITION } from '../../domains/commerce/commerce.definition.js';
+import { RESEARCH_DOMAIN_DEFINITION } from '../../domains/research/research.definition.js';
 import { ToolSelectionService } from '../tools/tool-selection.service.js';
 
 describe('ToolSelectionService', () => {
@@ -208,5 +211,54 @@ describe('ToolSelectionService', () => {
       status: 'done',
       result: {},
     });
+  });
+
+  it('selects only tools declared by the domain or its explicit inheritance', () => {
+    vi.spyOn(service, 'getDefaultTools').mockReturnValue({
+      serperWebSearch: {} as any,
+      webFetch: {} as any,
+    });
+
+    const tools = service.selectDomainTools({
+      definition: RESEARCH_DOMAIN_DEFINITION,
+      enabledToolNames: ['serperWebSearch', 'webFetch'],
+    });
+
+    expect(Object.keys(tools)).toEqual(['serperWebSearch', 'webFetch']);
+  });
+
+  it('accepts a domain with omitted owned and inherited tools', () => {
+    vi.spyOn(service, 'getDefaultTools').mockReturnValue({});
+
+    expect(
+      service.selectDomainTools({
+        definition: ASSISTANT_DOMAIN_DEFINITION,
+        enabledToolNames: [],
+      }),
+    ).toEqual({});
+  });
+
+  it('rejects an available tool that is foreign to the domain', () => {
+    vi.spyOn(service, 'getDefaultTools').mockReturnValue({
+      webFetch: {} as any,
+    });
+
+    expect(() =>
+      service.selectDomainTools({
+        definition: COMMERCE_DOMAIN_DEFINITION,
+        enabledToolNames: ['webFetch'],
+      }),
+    ).toThrow('Tool "webFetch" is not declared for domain "commerce"');
+  });
+
+  it('rejects a declared domain tool when the executable catalog cannot provide it', () => {
+    vi.spyOn(service, 'getDefaultTools').mockReturnValue({});
+
+    expect(() =>
+      service.selectDomainTools({
+        definition: RESEARCH_DOMAIN_DEFINITION,
+        enabledToolNames: ['serperWebSearch'],
+      }),
+    ).toThrow('Tool "serperWebSearch" is unavailable for domain "research"');
   });
 });

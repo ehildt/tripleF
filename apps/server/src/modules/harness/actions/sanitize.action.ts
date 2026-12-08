@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import type { ToolResult } from '@triplef/ai-sdk';
 
-import { buildFinalMessagesForSanitize } from '../helpers/sanitize/build-final-messages.helper.js';
-import { scrubBrokenUrlsFromMessages } from '../helpers/sanitize/scrub-broken-urls-from-messages.helper.js';
+import { CognitionContextService } from '../domains/memory/cognition-context.service.js';
+import { buildFinalMessagesForSanitize } from '../helpers/sanitize/final-messages/build-final-messages.helper.js';
+import { scrubBrokenUrlsFromMessages } from '../helpers/sanitize/messages/scrub-broken-urls-from-messages.helper.js';
 import type { HarnessContext } from '../services/context/harness-context.types.js';
 import { MediaSanitizationService } from '../services/media/media-sanitization.service.js';
-import { CognitionContextService } from '../services/memory/cognition-context.service.js';
-import { SourceContextService } from '../services/research/source-context.service.js';
+import { SourceContextService } from '../services/sanitize/source-context.service.js';
 
 import { mapImageToAvailable } from './helpers/map-image-to-available.helper.js';
 import { mapVideoToAvailable } from './helpers/map-video-to-available.helper.js';
@@ -37,29 +37,13 @@ export class SanitizeActionService {
     const cognition = await this.cognitionContext.buildContext(ctx);
 
     const messages = scrubBrokenUrlsFromMessages(
-      buildFinalMessagesForSanitize(
+      buildFinalMessagesForSanitize({
         ctx,
         buffers,
-        media.toolResults,
-        sources.images,
-        sources.videos,
-        sources.articles,
-        sources.references,
-        sources.referencesSelection,
-        sources.encyclopediaPassages,
-        sources.shopOffers,
-        sources.reviews,
-        sources.places,
-        sources.internationalArticles,
-        sources.internationalVideos,
-        cognition.profile,
-        cognition.persona,
-        cognition.corrections,
-        cognition.insights,
-        cognition.convictions,
-        cognition.episodes,
-        cognition.clusters,
-      ),
+        toolResults: media.toolResults,
+        sources,
+        cognition,
+      }),
       new Set([...media.brokenMediaUrls, ...media.brokenPageUrls]),
     );
 

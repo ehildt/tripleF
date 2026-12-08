@@ -6,10 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MemoryEncyclopediaService } from '../../../memory-client/services/memory-encyclopedia.service.js';
 import { ObjectStorageService } from '../../../object-storage/services/object-storage.service.js';
+import { PdfPageDescribeService } from '../../domains/vision/pdf-page-describe.service.js';
 import type { DocumentManifest } from '../../helpers/documents/document-manifest.helper.js';
 import { buildManifestJson } from '../../helpers/documents/document-manifest.helper.js';
 import { reencodePdfPageImages } from '../../helpers/documents/re-encode-pdf-pages.helper.js';
-import { PdfPageDescribeService } from '../vision/pdf-page-describe.service.js';
 
 import { DocumentConversionService } from './document-conversion.service.js';
 

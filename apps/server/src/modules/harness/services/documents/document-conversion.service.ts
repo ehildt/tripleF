@@ -6,6 +6,7 @@ import { PdfService } from '@triplef/pdf';
 
 import { MemoryEncyclopediaService } from '../../../memory-client/services/memory-encyclopedia.service.js';
 import { ObjectStorageService } from '../../../object-storage/services/object-storage.service.js';
+import { PdfPageDescribeService } from '../../domains/vision/pdf-page-describe.service.js';
 import type { FastifyMultipartMeta } from '../../dtos/harness-job.dto.js';
 import {
   classifyDocumentKind,
@@ -27,7 +28,6 @@ import { mapPageImage } from '../helpers/map-page-image.helper.js';
 import { mapPageMeta } from '../helpers/map-page-meta.helper.js';
 import { resolveSelectedPageIndexes } from '../helpers/resolve-selected-page-indexes.helper.js';
 import { shouldSynthesizePages } from '../helpers/should-synthesize-pages.helper.js';
-import { PdfPageDescribeService } from '../vision/pdf-page-describe.service.js';
 
 import type {
   BuiltDocumentManifest,

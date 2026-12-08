@@ -13,6 +13,10 @@ export type ToolModelCallParams = {
   tools: ToolSet;
   /** Maximum model/tool rounds; omit for a single round. */
   maxSteps?: number;
+  /** Optional AI SDK active-tool allowlist matching the selected tools. */
+  activeTools?: string[];
+  /** Optional AI SDK tool concurrency; 1 enforces sequential execution. */
+  toolCallConcurrency?: number;
   /** Whether classifier-selected tools require an initial tool call. */
   hasMandatoryTools: boolean;
   /** Harness phase attached to fallback log entries. */

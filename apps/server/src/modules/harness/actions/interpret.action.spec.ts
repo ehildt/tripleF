@@ -4,10 +4,30 @@ import { CoreLoggerService } from '@triplef/core-logger';
 import { describe, expect, it, vi } from 'vitest';
 
 import { MEMORY_CLIENT_CONFIG } from '../../memory-client/constants/memory-client.constants.js';
+import { MemoryCognitionService } from '../../memory-client/services/memory-cognition.service.js';
+import { MemoryEncyclopediaService } from '../../memory-client/services/memory-encyclopedia.service.js';
+import { MemoryPartitionRecordsService } from '../../memory-client/services/memory-partition-records.service.js';
 import { EodhdDiscoveryService } from '../../provider-overrides/services/eodhd-discovery.service.js';
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
-import { FinanceCapabilityService } from '../services/finance/finance-capability.service.js';
+import { StockHistoryService } from '../../stock-data/services/stock-history.service.js';
+import { AssistantDomainService } from '../domains/assistant/assistant-domain.service.js';
+import { CommerceWorkerService } from '../domains/commerce/commerce-worker.service.js';
+import { FinanceCapabilityService } from '../domains/finance/finance-capability.service.js';
+import { FinanceWorkerService } from '../domains/finance/finance-worker.service.js';
+import { KnowledgeDomainService } from '../domains/knowledge/knowledge-domain.service.js';
+import { MediaWorkerService } from '../domains/media/media-worker.service.js';
+import { MemoryDomainService } from '../domains/memory/memory-domain.service.js';
+import { ObsidianDomainService } from '../domains/obsidian/obsidian-domain.service.js';
+import { PlacesWorkerService } from '../domains/places/places-worker.service.js';
+import { DOMAIN_REGISTRATIONS } from '../domains/registry/domain-registry.constant.js';
+import { DomainRegistryService } from '../domains/registry/domain-registry.service.js';
+import type { DomainRegistration } from '../domains/registry/domain-worker.model.js';
+import { DomainWorkerExecutorService } from '../domains/registry/domain-worker-executor.service.js';
+import { ResearchWorkerService } from '../domains/research/research-worker.service.js';
+import { SearchResultAutoFetchService } from '../domains/research/search-result-auto-fetch.service.js';
+import { VisionDomainService } from '../domains/vision/vision-domain.service.js';
 import { ClassifierCapabilityService } from '../services/planning/classifier-capability.service.js';
+import { ToolSelectionService } from '../services/tools/tool-selection.service.js';
 
 import { InterpretActionService } from './interpret.action.js';
 
@@ -21,7 +41,46 @@ const coreLoggerProvider = {
 };
 const classifierCapabilityProviders = [
   ClassifierCapabilityService,
+  DomainRegistryService,
+  ToolSelectionService,
   FinanceCapabilityService,
+  AssistantDomainService,
+  VisionDomainService,
+  ResearchWorkerService,
+  MediaWorkerService,
+  CommerceWorkerService,
+  PlacesWorkerService,
+  ObsidianDomainService,
+  MemoryDomainService,
+  KnowledgeDomainService,
+  {
+    provide: DOMAIN_REGISTRATIONS,
+    useFactory: (
+      ...registrations: readonly DomainRegistration[]
+    ): readonly DomainRegistration[] => registrations,
+    inject: [
+      AssistantDomainService,
+      VisionDomainService,
+      ResearchWorkerService,
+      MediaWorkerService,
+      CommerceWorkerService,
+      PlacesWorkerService,
+      FinanceWorkerService,
+      ObsidianDomainService,
+      MemoryDomainService,
+      KnowledgeDomainService,
+    ],
+  },
+  FinanceWorkerService,
+  { provide: StockHistoryService, useValue: { getHistory: vi.fn() } },
+  { provide: MemoryPartitionRecordsService, useValue: {} },
+  { provide: MemoryCognitionService, useValue: {} },
+  { provide: MemoryEncyclopediaService, useValue: {} },
+  { provide: DomainWorkerExecutorService, useValue: { execute: vi.fn() } },
+  {
+    provide: SearchResultAutoFetchService,
+    useValue: { fetchSearchResultPages: vi.fn() },
+  },
 ];
 
 /**
@@ -151,6 +210,9 @@ describe('InterpretActionService', () => {
     expect(result.intent.needsClarification).toBe(false);
     expect(result.intent.clarificationQuestion).toBeNull();
     expect(result.intent.plan).toEqual({});
+    expect(
+      vi.mocked(aiSdkService.streamChat).mock.calls[0][0],
+    ).not.toHaveProperty('tools');
   });
 
   it('returns clarification without invoking tools', async () => {
