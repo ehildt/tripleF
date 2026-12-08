@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { HarnessContext } from '../../services/harness-context.type.js';
-
 import { buildFinalMessagesForSanitize } from './build-final-messages.helper.js';
+
+type FinalMessagesContext = Parameters<typeof buildFinalMessagesForSanitize>[0];
 
 /**
  * Pins the cognition system blocks: content and order matter — the model
@@ -18,7 +18,7 @@ function buildWithCognition(cognition: {
   episodes?: string[];
   clusters?: string[];
 }) {
-  const ctx = { request: { messages: [] } } as HarnessContext;
+  const ctx = { request: { messages: [] } };
   return buildFinalMessagesForSanitize(
     ctx,
     [],
@@ -46,7 +46,7 @@ function buildWithCognition(cognition: {
 
 /** The bracketed tag of each rendered system message. */
 function tags(messages: Array<{ content: unknown }>): string[] {
-  return messages.map((m) => String(m.content).match(/^\[[^\]]+\]/)?.[0]);
+  return messages.map((m) => String(m.content).match(/^\[[^\]]+\]/)?.[0] ?? '');
 }
 
 describe('buildFinalMessagesForSanitize cognition context', () => {
@@ -107,7 +107,7 @@ describe('buildFinalMessagesForSanitize cognition context', () => {
 
 describe('buildFinalMessagesForSanitize encyclopedia passages', () => {
   it('renders no encyclopedia blocks when there are no passages', () => {
-    const ctx = { request: { messages: [] } } as HarnessContext;
+    const ctx = { request: { messages: [] } };
     const messages = buildFinalMessagesForSanitize(
       ctx,
       [],
@@ -123,7 +123,7 @@ describe('buildFinalMessagesForSanitize encyclopedia passages', () => {
   });
 
   it('renders verbatim content passages and result snippets separately', () => {
-    const ctx = { request: { messages: [] } } as HarnessContext;
+    const ctx = { request: { messages: [] } };
     const messages = buildFinalMessagesForSanitize(
       ctx,
       [],
@@ -161,7 +161,7 @@ describe('buildFinalMessagesForSanitize encyclopedia passages', () => {
   });
 
   it('renders passages without a title or url gracefully', () => {
-    const ctx = { request: { messages: [] } } as HarnessContext;
+    const ctx = { request: { messages: [] } };
     const messages = buildFinalMessagesForSanitize(
       ctx,
       [],
@@ -180,7 +180,9 @@ describe('buildFinalMessagesForSanitize encyclopedia passages', () => {
 });
 
 describe('buildFinalMessagesForSanitize message assembly', () => {
-  function ctxWithMessages(overrides: Record<string, unknown> = {}) {
+  function ctxWithMessages(
+    overrides: Partial<FinalMessagesContext> = {},
+  ): FinalMessagesContext {
     return {
       request: {
         messages: [
@@ -190,7 +192,7 @@ describe('buildFinalMessagesForSanitize message assembly', () => {
       },
       outputs: { intent: { template: 'article' } },
       ...overrides,
-    } as unknown as HarnessContext;
+    };
   }
 
   it('attaches buffers to the last user message', () => {
@@ -211,10 +213,10 @@ describe('buildFinalMessagesForSanitize message assembly', () => {
   });
 
   it('appends a user message with images when no user message exists', () => {
-    const ctx = {
+    const ctx: FinalMessagesContext = {
       request: { messages: [{ role: 'system', content: 'base' }] },
       outputs: { intent: { template: 'article' } },
-    } as unknown as HarnessContext;
+    };
     const messages = buildFinalMessagesForSanitize(
       ctx,
       [Buffer.from('img')],

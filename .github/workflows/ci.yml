@@ -133,6 +133,13 @@ jobs:
             coverage-flag: pdf
             artifact: pdf-dist
             artifact-path: packages/pdf/dist/
+          - name: dynamic-step-engine
+            filter: '@triplef/dynamic-step-engine'
+            build: build
+            prod-build: ''
+            coverage-flag: dynamic-step-engine
+            artifact: dynamic-step-engine-dist
+            artifact-path: packages/dynamic-step-engine/dist/
 
     steps:
       - uses: actions/checkout@v7

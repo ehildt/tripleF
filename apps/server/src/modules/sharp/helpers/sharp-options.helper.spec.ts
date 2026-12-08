@@ -129,7 +129,7 @@ describe('parsePreprocessingPayload', () => {
       defaults,
     );
 
-    expect(options!.resize.maxWidth).toBe(512);
-    expect(options!.resize.maxHeight).toBeNull();
+    expect(options?.resize?.maxWidth).toBe(512);
+    expect(options?.resize?.maxHeight).toBeNull();
   });
 });

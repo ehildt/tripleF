@@ -1,5 +1,5 @@
-import type { MediaUrlValidatorService } from '../../services/media-url-validator.service.js';
-import type { MediaValidationResult } from '../../services/media-url-validator.service.js';
+import type { MediaUrlValidatorService } from '../../services/media/media-url-validator.service.js';
+import type { MediaValidationResult } from '../../services/media/media-url-validator.service.js';
 import type {
   ExtractedImageItem,
   ExtractedVideoItem,

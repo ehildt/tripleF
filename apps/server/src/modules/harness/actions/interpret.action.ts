@@ -93,6 +93,10 @@ export class InterpretActionService {
       totalInputTokens += inputTokens;
       totalOutputTokens += outputTokens;
 
+      // An aborted stream can end with empty content rather than a provider
+      // exception. Cancellation must bypass JSON parsing and retry handling.
+      this.throwIfCancelled(params.abortSignal);
+
       let intent: IntentResult;
       try {
         intent = parseIntent(params.requestId, content, enabledToolNames);
@@ -172,6 +176,12 @@ export class InterpretActionService {
       inputTokens: totalInputTokens || undefined,
       outputTokens: totalOutputTokens || undefined,
     };
+  }
+
+  /** Stop before parsing or retrying when the client aborted the stream. */
+  private throwIfCancelled(signal?: AbortSignal): void {
+    if (!signal?.aborted) return;
+    throw new Error('Request cancelled', { cause: signal.reason });
   }
 
   private isLanguageValid(language?: string | null): boolean {

@@ -1,0 +1,81 @@
+{
+  "name": "@triplef/dynamic-step-engine",
+  "description": "A NestJS dynamic step engine with generic registries, request-local snapshots, dependency-aware execution, activation predicates, and cancellation.",
+  "version": "2.0.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs"
+    },
+    "./dynamic-step-engine": {
+      "types": "./dist/dynamic-step-engine/index.d.ts",
+      "import": "./dist/dynamic-step-engine/index.mjs"
+    }
+  },
+  "main": "dist/index.mjs",
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ehildt/tripleF.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "author": {
+    "email": "eugen.hildt@gmail.com"
+  },
+  "bugs": {
+    "email": "eugen.hildt@gmail.com"
+  },
+  "scripts": {
+    "prepare": "husky",
+    "build": "pnpm tsup",
+    "depcheck": "npx depcheck .",
+    "depcruise": "npx dependency-cruiser -c .depcruise.mjs --ts-config tsconfig.json src",
+    "format": "prettier --write .",
+    "lint": "eslint ./src",
+    "lint-staged": "npx lint-staged --allow-empty",
+    "ncu:update": "npx npm-check-updates -u --format group --dep prod,dev,optional,packageManager,peer",
+    "ncu:interactive": "npx npm-check-updates -u --interactive --format group",
+    "ncu:validate": "npx npm-check-updates -e 2 --packageFile=./package.json",
+    "prebuild": "rimraf dist",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:cov": "vitest run --coverage",
+    "lint:unused": "npx ts-unused-exports ./tsconfig.exclude.json --maxIssues=0 --excludePathsFromReport='src/index.ts;src/dynamic-step-engine/index.ts'"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.1.0",
+    "@eslint/js": "^10.0.1",
+    "@nestjs/testing": "^12.6.3",
+    "@types/eslint": "^9.6.1",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "depcheck": "^1.4.7",
+    "dependency-cruiser": "^18.9.0",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-prettier": "^5.5.7",
+    "eslint-plugin-simple-import-sort": "^14.0.0",
+    "eslint-plugin-sonarjs": "^4.2.3",
+    "globals": "^17.15.0",
+    "husky": "^9.1.7",
+    "jiti": "^2.7.0",
+    "lint-staged": "^17.7.0",
+    "npm-check-updates": "^23.1.1",
+    "prettier": "^3.10.2",
+    "rimraf": "^6.1.4",
+    "ts-unused-exports": "^11.0.1",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "@nestjs/common": "^12.6.3"
+  }
+}

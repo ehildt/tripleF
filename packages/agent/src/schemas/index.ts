@@ -2,6 +2,7 @@ export * from './constants/blocked-image-hosts.constant.js';
 export * from './constants/embeddable-video-providers.constant.js';
 export * from './constants/media-counts.constant.js';
 export * from './constants/url-trust.constant.js';
+export * from './domain-execution.schema.js';
 export * from './encyclopedia-classify.schema.js';
 export * from './encyclopedia-document.model.js';
 export * from './encyclopedia-search.model.js';

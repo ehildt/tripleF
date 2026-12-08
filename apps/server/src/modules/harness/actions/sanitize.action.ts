@@ -3,10 +3,10 @@ import type { ToolResult } from '@triplef/ai-sdk';
 
 import { buildFinalMessagesForSanitize } from '../helpers/sanitize/build-final-messages.helper.js';
 import { scrubBrokenUrlsFromMessages } from '../helpers/sanitize/scrub-broken-urls-from-messages.helper.js';
-import { CognitionContextService } from '../services/cognition-context.service.js';
-import type { HarnessContext } from '../services/harness-context.type.js';
-import { MediaSanitizationService } from '../services/media-sanitization.service.js';
-import { SourceContextService } from '../services/source-context.service.js';
+import type { HarnessContext } from '../services/context/harness-context.type.js';
+import { MediaSanitizationService } from '../services/media/media-sanitization.service.js';
+import { CognitionContextService } from '../services/memory/cognition-context.service.js';
+import { SourceContextService } from '../services/research/source-context.service.js';
 
 import { mapImageToAvailable } from './helpers/map-image-to-available.helper.js';
 import { mapVideoToAvailable } from './helpers/map-video-to-available.helper.js';

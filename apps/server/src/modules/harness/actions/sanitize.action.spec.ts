@@ -8,12 +8,12 @@ import { MemoryPartitionRecordsService } from '../../memory-client/services/memo
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
 import { SharpService } from '../../sharp/services/sharp.service.js';
 import { SourceBudgetConfigService } from '../configs/source-budget-config.service.js';
-import { CloudImageIngestionService } from '../services/cloud-image-ingestion.service.js';
-import { CognitionContextService } from '../services/cognition-context.service.js';
-import { MediaSanitizationService } from '../services/media-sanitization.service.js';
-import { MediaUrlValidatorService } from '../services/media-url-validator.service.js';
-import { ShownMediaService } from '../services/shown-media.service.js';
-import { SourceContextService } from '../services/source-context.service.js';
+import { MediaSanitizationService } from '../services/media/media-sanitization.service.js';
+import { MediaUrlValidatorService } from '../services/media/media-url-validator.service.js';
+import { CognitionContextService } from '../services/memory/cognition-context.service.js';
+import { SourceContextService } from '../services/research/source-context.service.js';
+import { ShownMediaService } from '../services/response/shown-media.service.js';
+import { CloudImageIngestionService } from '../services/vision/cloud-image-ingestion.service.js';
 
 import { SanitizeActionService } from './sanitize.action.js';
 
@@ -742,7 +742,7 @@ describe('SanitizeActionService', () => {
         m.content.startsWith('[YOUR PROFILE OF THIS USER'),
     );
     expect(contextMessage).toBeDefined();
-    expect(String(contextMessage.content)).toContain('likes');
+    expect(String(contextMessage?.content)).toContain('likes');
 
     const insightsMessage = result.messages.find(
       (m: any) =>
@@ -751,7 +751,9 @@ describe('SanitizeActionService', () => {
         m.content.startsWith('[RELEVANT PRIVATE COGNITION'),
     );
     expect(insightsMessage).toBeDefined();
-    expect(String(insightsMessage.content)).toContain('discussed engine swaps');
+    expect(String(insightsMessage?.content)).toContain(
+      'discussed engine swaps',
+    );
   });
 
   it('marks contested insights and convictions as contested', async () => {
@@ -837,7 +839,7 @@ describe('SanitizeActionService', () => {
         m.content.startsWith('[TOPIC CONTEXT'),
     );
     expect(clustersMessage).toBeDefined();
-    expect(String(clustersMessage.content)).toContain('Cars: All about cars');
+    expect(String(clustersMessage?.content)).toContain('Cars: All about cars');
   });
 
   it('selects references through the memory client when a query exists', async () => {

@@ -7,17 +7,16 @@ import { vi } from 'vitest';
 
 import { LifecycleService } from '../../dead-letter/services/lifecycle.service.js';
 import { HarnessJobPayload } from '../dtos/harness-job.dto.js';
-import { HarnessCancellationService } from '../services/harness-cancellation.service.js';
-import { HarnessChatStreamingService } from '../services/harness-chat-streaming.service.js';
-import { HarnessContextService } from '../services/harness-context.service.js';
-import { HarnessStepEngineService } from '../services/harness-step-engine.service.js';
-import { StepRegistryService } from '../services/step-registry.service.js';
-import { ExecuteStepService } from '../services/steps/execute-step.service.js';
-import { InterpretStepService } from '../services/steps/interpret-step.service.js';
-import { MemoryProfileStepService } from '../services/steps/memory-profile-step.service.js';
-import { RespondStepService } from '../services/steps/respond-step.service.js';
-import { SanitizeStepService } from '../services/steps/sanitize-step.service.js';
-import { VectorizeStepService } from '../services/steps/vectorize-step.service.js';
+import { HarnessContextService } from '../services/context/harness-context.service.js';
+import { HarnessStepEngineService } from '../services/engine/harness-step-engine.service.js';
+import { ExecuteStepService } from '../services/engine/steps/execute-step.service.js';
+import { InterpretStepService } from '../services/engine/steps/interpret-step.service.js';
+import { MemoryProfileStepService } from '../services/engine/steps/memory-profile-step.service.js';
+import { RespondStepService } from '../services/engine/steps/respond-step.service.js';
+import { SanitizeStepService } from '../services/engine/steps/sanitize-step.service.js';
+import { VectorizeStepService } from '../services/engine/steps/vectorize-step.service.js';
+import { HarnessCancellationService } from '../services/queue/harness-cancellation.service.js';
+import { HarnessChatStreamingService } from '../services/response/harness-chat-streaming.service.js';
 
 import { HarnessProcessor } from './harness.processor.js';
 
@@ -65,15 +64,9 @@ describe('HarnessProcessor', () => {
           provide: CoreLoggerService,
           useValue: {
             log: vi.fn(),
+            info: vi.fn(),
             warn: vi.fn(),
             error: vi.fn(),
-          },
-        },
-        {
-          provide: StepRegistryService,
-          useValue: {
-            addStep: vi.fn().mockReturnThis(),
-            getRegistry: vi.fn().mockReturnValue(new Map()),
           },
         },
         {

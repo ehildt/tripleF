@@ -10,6 +10,7 @@ import { normalizeNode } from '../../vector-database/helpers/normalize-node.help
 import { normalizeSubject } from '../../vector-database/helpers/normalize-subject.helper.js';
 
 import { normalizeCategory } from './normalize-category.helper.js';
+import { normalizeExtractionMetadata } from './normalize-extraction-metadata.helper.js';
 import { normalizeTags } from './normalize-tags.helper.js';
 
 /**
@@ -44,7 +45,9 @@ export function parseExtraction(text: string): MemoryExtraction {
       { cause: parseError },
     );
   }
-  const validated = ExtractionSchema.safeParse(parsed);
+  const validated = ExtractionSchema.safeParse(
+    normalizeExtractionMetadata(parsed),
+  );
   if (!validated.success) {
     throw new Error(
       `Extraction failed the schema: ${validated.error.issues

@@ -3,7 +3,7 @@ import { CoreLoggerService } from '@triplef/core-logger';
 import { SocketIOService } from '@triplef/socketio';
 
 import { HARNESS_EVENT_TYPES } from '../../harness/constants/harness-event-types.constant.js';
-import { HarnessQueueService } from '../../harness/services/harness-queue.service.js';
+import { HarnessQueueService } from '../../harness/services/queue/harness-queue.service.js';
 import { buildSocketEvent } from '../helpers/build-socket-event.helper.js';
 
 @Injectable()

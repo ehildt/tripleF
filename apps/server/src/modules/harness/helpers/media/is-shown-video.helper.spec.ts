@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { ShownMediaKeys } from '../../services/shown-media.service.types.js';
+import type { ShownMediaKeys } from '../../services/response/shown-media.service.types.js';
 
 import { isShownVideo } from './is-shown-video.helper.js';
 
