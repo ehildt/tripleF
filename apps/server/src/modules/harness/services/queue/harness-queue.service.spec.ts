@@ -10,7 +10,7 @@ import { HARNESS_QUEUE } from '../../../queue/constants/queue.constants.js';
 import { HarnessCancellationService } from './harness-cancellation.service.js';
 import { HarnessQueueService } from './harness-queue.service.js';
 
-vi.mock('../helpers/media/build-image-fingerprint.helper.js', () => ({
+vi.mock('../../helpers/media/build-image-fingerprint.helper.js', () => ({
   buildImageFingerprint: vi.fn().mockResolvedValue('fingerprint'),
 }));
 

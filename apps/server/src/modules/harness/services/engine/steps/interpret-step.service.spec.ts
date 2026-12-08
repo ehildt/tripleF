@@ -23,7 +23,7 @@ function createContext(overrides?: Partial<HarnessContext>): HarnessContext {
     buffers: [],
     stream: false,
     steps: new Map(),
-    outputs: { toolResults: [] },
+    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
     done: false,
     ...overrides,
   } as any;

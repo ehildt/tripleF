@@ -1,5 +1,5 @@
 import { DEFAULT_MEDIA_COUNT } from '../../../schemas/constants/media-counts.constant.js';
-import { type IntentResult } from '../../../schemas/intent.schema.js';
+import { type IntentResult } from '../../../schemas/harness/intent.schema.js';
 import { formatCurrentTimestamp } from '../helpers/format-current-timestamp.helper.js';
 
 import { buildExecuteLanguageInstruction } from './helpers/execute-language.helper.js';

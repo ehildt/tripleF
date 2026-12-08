@@ -14,8 +14,6 @@ The tripleF (3F) agent domain — structured-output schemas, prompt builders, an
 <!-- DEPBADGE:START -->
 <div align="center">
 
-
-
 # StatusBadges
 
 ![github](https://img.shields.io/github/release/ehildt/tripleF?labelColor=333&style=for-the-badge&cacheSeconds=3600&color=b16425&logo=github&logoColor=b16425&logoWidth=40&branch=main)
@@ -27,8 +25,6 @@ The tripleF (3F) agent domain — structured-output schemas, prompt builders, an
 <br>
 
 <div align="center">
-
-
 
 # Dependencies
 
@@ -42,8 +38,6 @@ The tripleF (3F) agent domain — structured-output schemas, prompt builders, an
 <br>
 
 <div align="center">
-
-
 
 # DevDependencies
 
@@ -79,8 +73,6 @@ The tripleF (3F) agent domain — structured-output schemas, prompt builders, an
 
 <div align="center">
 
-
-
 # PeerDependencies
 
 [![ai](https://img.shields.io/badge/ai-v7.1.0-1d30af.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=1d30af&logoWidth=40&style=flat)](https://github.com/vercel/ai)
@@ -91,7 +83,7 @@ The tripleF (3F) agent domain — structured-output schemas, prompt builders, an
 
 ## Subpath exports
 
-- `@triplef/agent/schemas` — Zod schemas and `z.infer` types for intent classification, response templates, and memory extraction/consolidation/profile, plus URL-trust and Zod-shape helpers (`formatZodShape`, `deriveSchemaKeys`) and the `EncyclopediaSelectInput`/`EncyclopediaSelectResult` retrieval-selection contract.
+- `@triplef/agent/schemas` — Zod schemas and `z.infer` types for intent classification, bounded domain execution plans, versioned domain data/output events, Assistant composition, serializable Vision work, response templates, and memory extraction/consolidation/profile, plus URL-trust and Zod-shape helpers (`formatZodShape`, `deriveSchemaKeys`) and the `EncyclopediaSelectInput`/`EncyclopediaSelectResult` retrieval-selection contract.
 - `@triplef/agent/prompts` — harness and memory prompt builders, the snippet system, and `buildStructuredPrompt` (renders a schema's JSON shape into a prompt template).
 - `@triplef/agent/tools` — search/tool factories (Serper, Bright Data, YouTube, web-fetch, image-variants, memory) with a decoupled `ToolDependencies` contract.
 

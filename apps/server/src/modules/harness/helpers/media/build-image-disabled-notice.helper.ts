@@ -1,4 +1,4 @@
-import type { HarnessJobPayload } from '../dtos/harness-job.dto.js';
+import type { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
 
 /** Explain the temporary Assistant-only exclusion without blaming model support. */
 export function buildImageDisabledNotice(

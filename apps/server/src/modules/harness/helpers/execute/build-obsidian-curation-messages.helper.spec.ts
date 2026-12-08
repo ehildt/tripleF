@@ -21,6 +21,7 @@ function makeIntent(overrides: Partial<IntentResult> = {}): IntentResult {
     contentCreator: '',
     plan: {},
     ...overrides,
+    executionPlan: overrides.executionPlan ?? [],
   };
 }
 

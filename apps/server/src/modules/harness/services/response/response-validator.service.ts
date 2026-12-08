@@ -3,12 +3,12 @@ import { SNIPPET_TEMPLATE_PRESETS } from '@triplef/agent/prompts';
 import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
 import { normalizeJsonResponse } from '../../helpers/json/normalize-json-response.helper.js';
-import { sanitizeBlockedImageUrls } from '../../helpers/sanitize/sanitize-blocked-image-urls.helper.js';
-import { stripUrlsFromTextFields } from '../../helpers/sanitize/strip-urls-from-text-fields.helper.js';
 import {
   getOptionalKeys,
   getRequiredKeys,
-} from '../../helpers/template-placeholders.constant.js';
+} from '../../helpers/respond/template-placeholders.constant.js';
+import { sanitizeBlockedImageUrls } from '../../helpers/sanitize/sanitize-blocked-image-urls.helper.js';
+import { stripUrlsFromTextFields } from '../../helpers/sanitize/strip-urls-from-text-fields.helper.js';
 
 import { validateCompareOutput } from './response-validators/compare.validator.js';
 import { createSnippetValidator } from './response-validators/create-snippet-validator.helper.js';

@@ -1,4 +1,4 @@
-import { HARNESS_ACTIVITY_KEYS } from '../harness-activity.helper.js';
+import { HARNESS_ACTIVITY_KEYS } from '../activity/harness-activity.helper.js';
 
 import type { ResolveRespondStatusContext } from './resolve-respond-status.helper.types.js';
 

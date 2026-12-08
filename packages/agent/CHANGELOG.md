@@ -4,6 +4,7 @@
 
 ### Minor Changes
 
+- Add Phase 1A bounded domain execution plans, shared versioned data descriptors and output events, Assistant conversation/composition/message/final-response contracts, and serializable Vision task/result/processed-media/PDF-page contracts. Reuse the existing describe/compare/OCR response schemas with public inferred types and exact-version descriptors. Continues #173.
 - bf3319e: Remove the unused tool logging surface. `ToolDependencies` no longer requires a logger, the exported `ToolLogger` contract is removed, and provider tools no longer emit log side effects. Tool inputs, results, errors, retries, and recovery behavior remain unchanged. Continues #158.
 
 ## 4.0.0

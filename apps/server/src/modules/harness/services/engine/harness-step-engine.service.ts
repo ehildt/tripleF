@@ -3,7 +3,7 @@ import { CoreLoggerService } from '@triplef/core-logger';
 import type { StepRegistrySnapshot } from '@triplef/dynamic-step-engine';
 import { StepEngineService } from '@triplef/dynamic-step-engine';
 
-import { resolveErrorMessage } from '../../helpers/resolve-error-message.helper.js';
+import { resolveErrorMessage } from '../../helpers/errors/resolve-error-message.helper.js';
 import type { HarnessContext } from '../context/harness-context.type.js';
 
 import type { HarnessStepContract } from './harness-step.model.js';

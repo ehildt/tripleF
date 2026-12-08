@@ -24,6 +24,7 @@ function intent(template: IntentResult['template']): IntentResult {
     language: 'en',
     contentLanguages: [],
     contentCreator: '',
+    executionPlan: [],
     plan: {},
   };
 }

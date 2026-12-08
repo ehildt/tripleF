@@ -5,13 +5,13 @@ import { SNIPPET_TEMPLATE_PRESETS } from '@triplef/agent/prompts';
 import { isImageTaskTemplate } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 
-import { selectStepHistory } from '../select-step-history.helper.js';
+import { selectStepHistory } from '../history/select-step-history.helper.js';
+
+import type { BuildExecutionMessagesParams } from './build-execution-messages.helper.types.js';
 import {
   getOptionalKeys,
   getRequiredKeys,
-} from '../template-placeholders.constant.js';
-
-import type { BuildExecutionMessagesParams } from './build-execution-messages.helper.types.js';
+} from './template-placeholders.constant.js';
 
 /** History-selection summary the caller logs after building the messages. */
 export interface HistorySelection {
