@@ -1,12 +1,13 @@
-import type { IntentResult } from '@triplef/agent/schemas';
+import type { DomainExecutionPlan, IntentResult } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
 import type { StepExecutionContext } from '@triplef/dynamic-step-engine';
 
 import type { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
-import type { buildChatRequest } from '../../helpers/build-chat-request.helper.js';
 import type { DocumentSection } from '../../helpers/documents/document-section.types.js';
 import type { IngestedImage } from '../../helpers/media/download-and-ingest-images.types.js';
+import type { buildChatRequest } from '../../helpers/request/build-chat-request.helper.js';
 import type { AssistantId, StepId } from '../engine/harness-step.types.js';
+import type { HarnessDomainResult } from '../execution/domain-result.model.js';
 
 /** Storage reference for a file attached to the current turn. */
 interface HarnessFileReference {
@@ -28,6 +29,10 @@ interface HarnessMediaReference {
 interface HarnessOutputs {
   /** Structured intent produced by the interpret step. */
   intent?: IntentResult;
+  /** Server-selected domain units; empty for the legacy Assistant-only path. */
+  selectedPlan: DomainExecutionPlan;
+  /** Required unit results ordered by selected-plan position, not completion time. */
+  domainResults: HarnessDomainResult[];
   /** Tool results available to sanitization and response generation. */
   toolResults: ToolResult[];
   /** Downloaded cloud images retained for the rewrite prompt. */

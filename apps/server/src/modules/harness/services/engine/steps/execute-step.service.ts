@@ -4,11 +4,11 @@ import { SocketIOService } from '@triplef/socketio';
 
 import { HARNESS_EVENT_TYPES } from '../../../constants/harness-event-types.constant.js';
 import { emitHarnessEvent } from '../../../emitters/emit-harness-event.emitter.js';
-import type { ToolExecutionEvent } from '../../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
 import {
   HARNESS_ACTIVITY_KEYS,
   resolveHarnessActivityLanguage,
-} from '../../../helpers/harness-activity.helper.js';
+} from '../../../helpers/activity/harness-activity.helper.js';
+import type { ToolExecutionEvent } from '../../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
 import { HarnessContext } from '../../context/harness-context.type.js';
 import { ExecuteWorkflowService } from '../../execution/execute-workflow.service.js';
 import { StepHandler } from '../harness-step.interface.js';

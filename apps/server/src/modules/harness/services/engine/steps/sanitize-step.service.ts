@@ -10,7 +10,7 @@ import { emitHarnessEvent } from '../../../emitters/emit-harness-event.emitter.j
 import {
   HARNESS_ACTIVITY_KEYS,
   resolveHarnessActivityLanguage,
-} from '../../../helpers/harness-activity.helper.js';
+} from '../../../helpers/activity/harness-activity.helper.js';
 import {
   extractImageSearchItems,
   extractVideoSearchItems,

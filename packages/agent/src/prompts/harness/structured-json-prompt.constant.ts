@@ -1,5 +1,5 @@
 import { DEFAULT_MEDIA_COUNT, MORE_MEDIA_COUNT } from '../../schemas/constants/media-counts.constant.js';
-import { IntentSchema } from '../../schemas/intent.schema.js';
+import { IntentSchema } from '../../schemas/harness/intent.schema.js';
 import { buildStructuredPrompt } from '../helpers/build-structured-prompt.helper.js';
 
 import { INTENT_LANGUAGE_FIELD_RULE } from './intent-selection/language-rules.prompt.js';

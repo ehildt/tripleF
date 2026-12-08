@@ -30,6 +30,8 @@ function createContext(overrides?: Partial<HarnessContext>): HarnessContext {
     outputs: {
       intent: { template: 'news', tools: [] } as any,
       toolResults: [{ toolName: 'webSearch', result: { results: [] } }],
+      selectedPlan: [],
+      domainResults: [],
     },
     done: false,
     ...overrides,
@@ -136,6 +138,8 @@ describe('SanitizeStepService', () => {
         toolResults: [
           { toolName: 'memory-partition-recall', result: { records: [] } },
         ],
+        selectedPlan: [],
+        domainResults: [],
       },
     });
     (action.execute as any).mockResolvedValue({

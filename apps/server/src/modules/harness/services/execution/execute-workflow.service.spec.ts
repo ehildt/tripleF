@@ -24,6 +24,7 @@ function createIntent(): IntentResult {
     language: 'en',
     contentLanguages: [],
     contentCreator: '',
+    executionPlan: [],
     plan: {},
   };
 }
@@ -48,7 +49,7 @@ function createContext(): HarnessContext {
     hasNewImages: true,
     abortSignal: new AbortController().signal,
     steps: new Map(),
-    outputs: { toolResults: [] },
+    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
     done: false,
   };
 }

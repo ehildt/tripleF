@@ -7,9 +7,10 @@ import type { IntentResult, VariantName } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 
 import type { FastifyMultipartMeta } from '../../dtos/harness-job.dto.js';
-import { buildFilenames } from '../build-filenames.helper.js';
+import { selectStepHistory } from '../history/select-step-history.helper.js';
 import type { HistorySelection } from '../respond/build-execution-messages.helper.js';
-import { selectStepHistory } from '../select-step-history.helper.js';
+
+import { buildFilenames } from './build-filenames.helper.js';
 
 /** Messages and history accounting produced for the execute model call. */
 interface ExecuteMessagesResult {

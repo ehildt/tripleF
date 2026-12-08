@@ -136,7 +136,7 @@ describe('HarnessChatStreamingService', () => {
       roomId: 'room-1',
       event: 'harness',
       stream: false,
-      outputs: { toolResults: [] },
+      outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
     } as any;
 
     await service.streamResult(ctx);

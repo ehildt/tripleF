@@ -43,8 +43,8 @@ The 3F server is a **NestJS 12 application on Fastify 5** with URI versioning (`
 Dashboard ─POST /api/v1/harness(multipart)─▶ HarnessController
     prompt[] + images + x-harness-llm header + query(requestId, sessionId,
     conversationId, roomId, stream, numCtx, event, think, sessionMetadata…)
-        │ validate DTOs, log intake (HarnessStepLogger)
-        │ upload image parts, build job envelope
+        │ validate DTOs, log intake (HarnessController + CoreLogger)
+        │ store image parts, build the metadata-only job envelope
         ▼
 HarnessQueueService.emit ─▶ BullMQ / KeyDB ─▶ 202 Accepted
     { realtime: { event, roomId, requestId } }

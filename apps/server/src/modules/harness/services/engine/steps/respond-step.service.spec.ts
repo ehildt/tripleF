@@ -20,7 +20,7 @@ function createContext(): HarnessContext {
     buffers: [],
     stream: false,
     steps: new Map(),
-    outputs: { toolResults: [] },
+    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
     done: false,
   } as any;
 }
@@ -88,6 +88,7 @@ describe('RespondStepService', () => {
       language: 'en',
       contentLanguages: [],
       contentCreator: '',
+      executionPlan: [],
       plan: {},
     };
 
@@ -128,12 +129,13 @@ describe('RespondStepService', () => {
       language: 'en',
       contentLanguages: [],
       contentCreator: '',
+      executionPlan: [],
       plan: {},
     };
 
     await service.executeAssistant(ctx);
 
-    expect(ctx.outputs.intent.tools).toEqual([]);
+    expect(ctx.outputs.intent?.tools).toEqual([]);
     expect(action.execute).toHaveBeenCalledWith(
       expect.objectContaining({
         model: 'model',

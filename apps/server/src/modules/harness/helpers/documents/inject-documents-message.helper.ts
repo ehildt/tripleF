@@ -1,6 +1,6 @@
 import type { InputMessage } from '@triplef/ai-sdk';
 
-import type { DocumentSection } from './documents/document-section.types.js';
+import type { DocumentSection } from './document-section.types.js';
 
 /**
  * Build the model-facing message carrying extracted document text, one

@@ -6,13 +6,13 @@ import { ObjectStorageService } from '../../../object-storage/services/object-st
 import { OllamaConfigService } from '../../../ollama/configs/ollama-config.service.js';
 import { SharpService } from '../../../sharp/services/sharp.service.js';
 import { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
-import { buildChatRequest } from '../../helpers/build-chat-request.helper.js';
-import { buildImageDisabledNotice } from '../../helpers/build-image-disabled-notice.helper.js';
-import { buildVisionExclusionNotice } from '../../helpers/build-vision-exclusion-notice.helper.js';
 import type { DocumentSection } from '../../helpers/documents/document-section.types.js';
 import { parseSessionMetadata } from '../../helpers/json/parse-session-metadata.helper.js';
+import { buildImageDisabledNotice } from '../../helpers/media/build-image-disabled-notice.helper.js';
 import { buildImageFingerprint } from '../../helpers/media/build-image-fingerprint.helper.js';
+import { buildVisionExclusionNotice } from '../../helpers/media/build-vision-exclusion-notice.helper.js';
 import { isImageContentType } from '../../helpers/media-classification/is-image-content-type.helper.js';
+import { buildChatRequest } from '../../helpers/request/build-chat-request.helper.js';
 import { stripImagesFromMessages } from '../../helpers/sanitize/strip-images-from-messages.helper.js';
 import { HarnessContext } from '../context/harness-context.type.js';
 import { DocumentConversionService } from '../documents/document-conversion.service.js';
@@ -231,6 +231,8 @@ export class HarnessContextService {
       steps: stepsMap,
       outputs: {
         toolResults: [],
+        selectedPlan: [],
+        domainResults: [],
       },
       done: false,
     };

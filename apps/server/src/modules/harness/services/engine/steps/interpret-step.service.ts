@@ -25,11 +25,11 @@ import { InterpretActionService } from '../../../actions/interpret.action.js';
 import type { InterpretResult } from '../../../actions/interpret.action.types.js';
 import { HARNESS_EVENT_TYPES } from '../../../constants/harness-event-types.constant.js';
 import { emitHarnessEvent } from '../../../emitters/emit-harness-event.emitter.js';
-import { splitCognitionProfile } from '../../../helpers/cognition/split-cognition-profile.helper.js';
 import {
   HARNESS_ACTIVITY_KEYS,
   resolveHarnessActivityLanguage,
-} from '../../../helpers/harness-activity.helper.js';
+} from '../../../helpers/activity/harness-activity.helper.js';
+import { splitCognitionProfile } from '../../../helpers/cognition/split-cognition-profile.helper.js';
 import type { HarnessContext } from '../../context/harness-context.type.js';
 import { StepHandler } from '../harness-step.interface.js';
 

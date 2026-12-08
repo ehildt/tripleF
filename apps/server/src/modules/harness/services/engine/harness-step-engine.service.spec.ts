@@ -22,7 +22,7 @@ function createContext(partial: Partial<HarnessContext> = {}): HarnessContext {
     abortSignal: new AbortController().signal,
     activeDomains: [],
     steps: new Map<StepId, StepState>([['interpret', { status: 'idle' }]]),
-    outputs: { toolResults: [] },
+    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
     done: false,
     ...partial,
   } as HarnessContext;

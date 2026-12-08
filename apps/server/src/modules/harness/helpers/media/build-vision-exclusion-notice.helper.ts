@@ -1,4 +1,4 @@
-import type { HarnessJobPayload } from '../dtos/harness-job.dto.js';
+import type { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
 
 export function buildVisionExclusionNotice(
   model: string,

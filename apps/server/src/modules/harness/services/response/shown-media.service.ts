@@ -30,6 +30,7 @@ export class ShownMediaService {
       sessionId,
       conversationId,
     );
+
     if (keys.size === 0) return { images: new Set(), videos: new Set() };
 
     return {
@@ -52,6 +53,7 @@ export class ShownMediaService {
         mapShownMediaKey(mediaKey, ShownMediaKind.Video),
       ),
     ];
+
     if (entries.length === 0) return 0;
 
     return this.repository.recordMany(

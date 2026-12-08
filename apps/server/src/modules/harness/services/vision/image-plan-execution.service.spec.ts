@@ -24,6 +24,7 @@ function createIntent(overrides: Partial<IntentResult> = {}): IntentResult {
     contentCreator: '',
     plan: {},
     ...overrides,
+    executionPlan: overrides.executionPlan ?? [],
   };
 }
 
@@ -49,7 +50,7 @@ function createContext(
     hasNewImages: true,
     abortSignal: new AbortController().signal,
     steps: new Map(),
-    outputs: { toolResults: [] },
+    outputs: { toolResults: [], selectedPlan: [], domainResults: [] },
     done: false,
     ...overrides,
   };

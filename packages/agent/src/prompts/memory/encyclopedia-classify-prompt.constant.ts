@@ -1,4 +1,4 @@
-import { EncyclopediaClassifySchema } from '../../schemas/encyclopedia-classify.schema.js';
+import { EncyclopediaClassifySchema } from '../../schemas/encyclopedia/encyclopedia-classify.schema.js';
 import { buildStructuredPrompt } from '../helpers/build-structured-prompt.helper.js';
 
 import { buildVocabularySection } from './vocabulary-section.helper.js';

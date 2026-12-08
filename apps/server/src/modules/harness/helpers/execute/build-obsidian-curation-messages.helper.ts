@@ -2,7 +2,7 @@ import { buildObsidianCurationPrompt } from '@triplef/agent/prompts';
 import { OBSIDIAN_TOOL_NAMES } from '@triplef/agent/schemas';
 import type { InputMessage } from '@triplef/ai-sdk';
 
-import { selectStepHistory } from '../select-step-history.helper.js';
+import { selectStepHistory } from '../history/select-step-history.helper.js';
 
 import type { BuildObsidianCurationMessagesParams } from './build-obsidian-curation-messages.helper.types.js';
 import { buildObsidianResearchContext } from './build-obsidian-research-context.helper.js';
