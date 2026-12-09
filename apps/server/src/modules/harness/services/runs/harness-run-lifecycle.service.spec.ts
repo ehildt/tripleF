@@ -2,12 +2,14 @@ import type { CoreLoggerService } from '@triplef/core-logger';
 import type { Job } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { HarnessDomainRun } from '../../../../generated/prisma/client.js';
 import type { LifecycleService } from '../../../dead-letter/services/lifecycle.service.js';
 import type { HarnessContext } from '../context/harness-context.types.js';
 import type { HarnessChatStreamingService } from '../response/harness-chat-streaming.service.js';
 
-import type { HarnessRunRepository } from './harness-run.repository.js';
+import { createHarnessParentInputHash } from './helpers/create-harness-parent-input-hash.helper.js';
 import { HarnessRunLifecycleService } from './harness-run-lifecycle.service.js';
+import type { RunLifecycleRepository } from './run-lifecycle.repository.js';
 
 function createJob(data?: unknown): Job<unknown> {
   return {
@@ -28,7 +30,7 @@ function createServices() {
     start: vi.fn(),
     finish: vi.fn().mockResolvedValue('finished'),
     correctStreamingFailure: vi.fn().mockResolvedValue('finished'),
-  } as unknown as HarnessRunRepository;
+  } as unknown as RunLifecycleRepository;
   const dlqLifecycle = {
     onJobFailed: vi.fn(),
     markApplicationFailure: vi.fn(),
@@ -63,9 +65,23 @@ describe('HarnessRunLifecycleService', () => {
       requestId: 'request-1',
       rootJobId: 'root-1',
       attempt: 4,
+      inputHash: createHarnessParentInputHash(job.data),
     };
 
-    await expect(service.start(job)).resolves.toEqual(expected);
+    const stored: HarnessDomainRun = {
+      ...expected,
+      status: 'running',
+      planVersion: null,
+      planHash: null,
+      interpretation: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      startedAt: new Date(),
+      finishedAt: null,
+    };
+    vi.mocked(runRepository.start).mockResolvedValue(stored);
+
+    await expect(service.start(job)).resolves.toBe(stored);
     expect(runRepository.start).toHaveBeenCalledWith(expected);
   });
 

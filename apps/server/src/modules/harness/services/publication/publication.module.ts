@@ -3,23 +3,33 @@ import { DynamicModule, Module } from '@nestjs/common';
 import { DatabaseModule } from '../../../database/database.module.js';
 import { DomainsModule } from '../../domains/domains.module.js';
 
-import { HarnessPublicationRepository } from './harness-publication.repository.js';
+import { DomainUnitCompletionRepository } from './domain-unit-completion.repository.js';
+import { HandoffRepository } from './handoff.repository.js';
+import { OutboxRepository } from './outbox.repository.js';
 import { OutboxRelayService } from './outbox-relay.service.js';
+import { OutputCommitService } from './output-commit.service.js';
 import { OutputPublicationService } from './output-publication.service.js';
+import { PublicationPrismaService } from './publication-prisma.service.js';
 import { PublicationRecoveryService } from './publication-recovery.service.js';
+import { UnitCompletionService } from './unit-completion.service.js';
 
 /** Owns durable handoff/outbox persistence without activating output dispatch. */
 @Module({})
 export class PublicationModule {
   private static readonly registration: DynamicModule = {
     module: PublicationModule,
-    exports: [OutputPublicationService],
+    exports: [HandoffRepository, OutputPublicationService],
     imports: [DatabaseModule.register(), DomainsModule.register()],
     providers: [
-      HarnessPublicationRepository,
+      DomainUnitCompletionRepository,
+      HandoffRepository,
       OutboxRelayService,
+      OutboxRepository,
+      OutputCommitService,
       OutputPublicationService,
+      PublicationPrismaService,
       PublicationRecoveryService,
+      UnitCompletionService,
     ],
   };
 

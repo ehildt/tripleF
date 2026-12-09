@@ -82,19 +82,20 @@ enum HarnessDomainActivation {
  * Durable root state for one logical harness request and its compiled plan.
  */
 model HarnessDomainRun {
-  requestId     String                      @id @db.VarChar(255)
-  rootJobId     String                      @db.VarChar(255)
-  attempt       Int                         @default(1)
-  status        HarnessDomainRunStatus      @default(pending)
-  planVersion   Int?
-  planHash      String?                     @db.Char(64)
-  createdAt     DateTime                    @default(now())
-  updatedAt     DateTime                    @default(now()) @updatedAt
-  startedAt     DateTime?
-  finishedAt    DateTime?
-  units         HarnessDomainUnit[]
-  dependencies  HarnessDomainDependency[]
-  subscriptions HarnessDomainSubscription[]
+  requestId      String                      @id @db.VarChar(255)
+  rootJobId      String                      @db.VarChar(255)
+  attempt        Int                         @default(1)
+  status         HarnessDomainRunStatus      @default(pending)
+  planVersion    Int?
+  planHash       String?                     @db.Char(64)
+  interpretation Json?
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @default(now()) @updatedAt
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  units          HarnessDomainUnit[]
+  dependencies   HarnessDomainDependency[]
+  subscriptions  HarnessDomainSubscription[]
 
   @@index([rootJobId, attempt])
   @@map("harness_domain_run")
@@ -104,25 +105,27 @@ model HarnessDomainRun {
  * Durable task, policy, and dispatch state for one request-local domain unit.
  */
 model HarnessDomainUnit {
-  requestId  String                  @db.VarChar(255)
-  unitId     String                  @db.VarChar(64)
-  domain     String                  @db.VarChar(64)
-  task       String                  @db.VarChar(4000)
-  input      Json?
-  position   Int
+  requestId       String                  @db.VarChar(255)
+  unitId          String                  @db.VarChar(64)
+  domain          String                  @db.VarChar(64)
+  task            String                  @db.VarChar(4000)
+  input           Json?
+  position        Int
   /**
    * Required units block final parent composition; reactive units never do.
    */
-  required   Boolean
-  activation HarnessDomainActivation
-  state      HarnessDomainUnitState  @default(pending)
-  childJobId String?                 @unique @db.VarChar(80)
-  outputRef  String?                 @db.VarChar(2048)
-  queuedAt   DateTime?
-  createdAt  DateTime                @default(now())
-  updatedAt  DateTime                @default(now()) @updatedAt
-  run        HarnessDomainRun        @relation(fields: [requestId], references: [requestId], onDelete: Cascade)
-  handoffs   HarnessDomainHandoff[]
+  required        Boolean
+  activation      HarnessDomainActivation
+  state           HarnessDomainUnitState  @default(pending)
+  childJobId      String?                 @unique @db.VarChar(80)
+  outputRef       String?                 @db.VarChar(2048)
+  executionResult Json?
+  error           String?                 @db.VarChar(2000)
+  queuedAt        DateTime?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @default(now()) @updatedAt
+  run             HarnessDomainRun        @relation(fields: [requestId], references: [requestId], onDelete: Cascade)
+  handoffs        HarnessDomainHandoff[]
 
   @@id([requestId, unitId])
   @@unique([requestId, unitId, domain])
@@ -139,6 +142,7 @@ model HarnessDomainDependency {
   producerUnitId String           @db.VarChar(64)
   consumerUnitId String           @db.VarChar(64)
   required       Boolean
+  outputRef      String?          @db.VarChar(2048)
   createdAt      DateTime         @default(now())
   run            HarnessDomainRun @relation(fields: [requestId], references: [requestId], onDelete: Cascade)
 

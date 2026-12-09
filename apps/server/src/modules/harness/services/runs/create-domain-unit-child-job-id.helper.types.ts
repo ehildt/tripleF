@@ -4,6 +4,8 @@ import type { CompiledDomainUnit } from '../../helpers/planning/compile-domain-p
 export interface CreateDomainUnitChildJobIdParams {
   /** Originating request identity; never the BullMQ job name. */
   requestId: string;
+  /** Current root generation; fresh edited roots cannot reuse retained child jobs. */
+  rootJobId: string;
   /** Request-local execution-unit identity. */
   unitId: CompiledDomainUnit['id'];
   /** Server-owned activation source for this unit invocation. */

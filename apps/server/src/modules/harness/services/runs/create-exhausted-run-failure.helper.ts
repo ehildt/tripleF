@@ -4,7 +4,7 @@ import { ZodError } from 'zod';
 import { HarnessRootJobIdSchema } from '../../jobs/job-identity.schema.js';
 import { normalizeHarnessJobPayload } from '../../jobs/normalize-harness-job-payload.helper.js';
 
-import type { FinishHarnessDomainRunParams } from './harness-run.repository.types.js';
+import type { FinishHarnessDomainRunParams } from './run-lifecycle.repository.types.js';
 
 /** Build a guarded terminal transition after BullMQ exhausts a parent job. */
 export function createExhaustedRunFailure(
@@ -15,6 +15,7 @@ export function createExhaustedRunFailure(
     if (payload.kind !== 'parent-request') return null;
 
     const reason = job.failedReason?.toLowerCase() ?? '';
+
     return {
       requestId: payload.requestId,
       rootJobId: HarnessRootJobIdSchema.parse(job.id),

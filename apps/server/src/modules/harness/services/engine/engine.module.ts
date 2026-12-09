@@ -4,6 +4,7 @@ import { ExecutionModule } from '../execution/execution.module.js';
 import { ResponseModule } from '../response/response.module.js';
 import { SanitizationModule } from '../sanitize/sanitization.module.js';
 
+import { ExecuteStepService } from './steps/execute-step.service.js';
 import { InterpretationModule } from './steps/interpretation/interpretation.module.js';
 import { MemoryStepsModule } from './steps/memory-steps.module.js';
 import { AssistantStepRegistrationService } from './assistant-step-registration.service.js';
@@ -27,6 +28,7 @@ export class EngineModule {
     providers: [
       AssistantStepRegistrationService,
       CoreLifecycleStepRegistrationService,
+      ExecuteStepService,
       HarnessStepEngineService,
       HarnessStepRegistryService,
     ],

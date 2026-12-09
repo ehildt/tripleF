@@ -8,8 +8,14 @@ export function createDomainUnitChildJobId(
 ): string {
   const digest = createHash('sha256')
     .update(
-      JSON.stringify([params.requestId, params.unitId, params.activation]),
+      JSON.stringify([
+        params.requestId,
+        params.rootJobId,
+        params.unitId,
+        params.activation,
+      ]),
     )
     .digest('hex');
+
   return `domain-unit-${digest}`;
 }
