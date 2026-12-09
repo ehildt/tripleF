@@ -7,7 +7,8 @@ import { HARNESS_QUEUE } from '../../../queue/constants/queue.constants.js';
 import { OutputDispatchJobPayloadSchema } from '../../jobs/payloads/output-dispatch-job-payload.schema.js';
 
 import { createOutputDispatchJobId } from './helpers/create-output-dispatch-job-id.helper.js';
-import { HarnessPublicationRepository } from './harness-publication.repository.js';
+import { HandoffRepository } from './handoff.repository.js';
+import { OutboxRepository } from './outbox.repository.js';
 import type { HarnessOutboxRelaySummary } from './outbox-relay.service.types.js';
 import { HarnessDomainOutputEnvelopeSchema } from './output-envelope.schema.js';
 import {
@@ -20,41 +21,60 @@ import {
 export class OutboxRelayService {
   constructor(
     @InjectQueue(HARNESS_QUEUE) private readonly queue: Queue,
-    private readonly repository: HarnessPublicationRepository,
+    private readonly handoffs: HandoffRepository,
+    private readonly outbox: OutboxRepository,
   ) {}
 
-  /** Relay one bounded batch; uncertain queue outcomes remain recoverable. */
+  /** Drain bounded committed batches; uncertain queue outcomes remain recoverable. */
   async relayPending(): Promise<HarnessOutboxRelaySummary> {
-    const now = new Date();
-    await this.repository.deleteExpired(now);
-
-    const records = await this.repository.listUnpublished(
-      HARNESS_OUTBOX_RELAY_BATCH_SIZE,
-    );
-
     const summary: HarnessOutboxRelaySummary = {
-      listed: records.length,
+      listed: 0,
       published: 0,
       expired: 0,
+      invalid: 0,
       alreadyHandled: 0,
     };
 
-    for (const record of records) await this.relayRecord(record, summary);
-    return summary;
+    while (true) {
+      await this.handoffs.deleteExpired(new Date());
+
+      const records = await this.outbox.listUnpublished(
+        HARNESS_OUTBOX_RELAY_BATCH_SIZE,
+      );
+
+      summary.listed += records.length;
+      for (const record of records) await this.relayRecord(record, summary);
+      if (records.length < HARNESS_OUTBOX_RELAY_BATCH_SIZE) return summary;
+    }
   }
 
   private async relayRecord(
     record: HarnessDomainOutbox,
     summary: HarnessOutboxRelaySummary,
   ): Promise<void> {
-    const envelope = HarnessDomainOutputEnvelopeSchema.parse(record.envelope);
+    const parsed = HarnessDomainOutputEnvelopeSchema.safeParse(record.envelope);
+    if (!parsed.success) {
+      const failed = await this.outbox.markFailed({
+        eventId: record.eventId,
+        failedAt: new Date(),
+        error: 'Harness domain output envelope is invalid',
+      });
+
+      if (failed) summary.invalid += 1;
+      else summary.alreadyHandled += 1;
+      return;
+    }
+
+    const envelope = parsed.data;
     const now = new Date();
+
     if (Date.parse(envelope.expiresAt) <= now.getTime()) {
-      const failed = await this.repository.markFailed({
+      const failed = await this.outbox.markFailed({
         eventId: envelope.eventId,
         failedAt: now,
         error: 'Harness domain output expired before publication',
       });
+
       if (failed) summary.expired += 1;
       else summary.alreadyHandled += 1;
       return;
@@ -62,6 +82,7 @@ export class OutboxRelayService {
 
     const dispatchJobId = createOutputDispatchJobId({
       eventId: envelope.eventId,
+      rootJobId: record.rootJobId,
     });
 
     const payload = OutputDispatchJobPayloadSchema.parse({
@@ -84,7 +105,7 @@ export class OutboxRelayService {
         `Harness output dispatch could not be queued for event ${envelope.eventId}`,
       );
 
-    const published = await this.repository.markPublished({
+    const published = await this.outbox.markPublished({
       eventId: envelope.eventId,
       dispatchJobId,
       publishedAt: new Date(),

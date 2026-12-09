@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CoreLoggerService } from '@triplef/core-logger';
 import type { Job } from 'bullmq';
 
+import type { HarnessDomainRun } from '../../../../generated/prisma/client.js';
 import { LifecycleService } from '../../../dead-letter/services/lifecycle.service.js';
 import type { HarnessContext } from '../context/harness-context.types.js';
 import { HarnessChatStreamingService } from '../response/harness-chat-streaming.service.js';
@@ -9,26 +10,22 @@ import { resolveFinalContentError } from '../response/helpers/resolve-final-cont
 
 import { createExhaustedRunFailure } from './create-exhausted-run-failure.helper.js';
 import { createHarnessRunStart } from './create-harness-run-start.helper.js';
-import { HarnessRunRepository } from './harness-run.repository.js';
-import type {
-  FinishHarnessDomainRunParams,
-  StartHarnessDomainRunParams,
-} from './harness-run.repository.types.js';
+import { RunLifecycleRepository } from './run-lifecycle.repository.js';
+import type { FinishHarnessDomainRunParams } from './run-lifecycle.repository.types.js';
 
 /** Owns guarded run transitions and their coordination with the DLQ lifecycle. */
 @Injectable()
 export class HarnessRunLifecycleService {
   constructor(
-    private readonly runRepository: HarnessRunRepository,
+    private readonly runRepository: RunLifecycleRepository,
     private readonly dlqLifecycle: LifecycleService,
     private readonly chatStreaming: HarnessChatStreamingService,
     private readonly logger: CoreLoggerService,
   ) {}
 
-  async start(job: Job<unknown>): Promise<StartHarnessDomainRunParams> {
+  async start(job: Job<unknown>): Promise<HarnessDomainRun> {
     const params = createHarnessRunStart(job);
-    await this.runRepository.start(params);
-    return params;
+    return this.runRepository.start(params);
   }
 
   /** Finalize before streaming; only a newly finalized current attempt may emit. */

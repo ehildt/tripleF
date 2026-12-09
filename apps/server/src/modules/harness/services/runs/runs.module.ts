@@ -4,21 +4,32 @@ import { DatabaseModule } from '../../../database/database.module.js';
 import { DeadLetterModule } from '../../../dead-letter/dead-letter.module.js';
 import { ResponseModule } from '../response/response.module.js';
 
-import { HarnessRunRepository } from './harness-run.repository.js';
+import { DomainPlanRepository } from './domain-plan.repository.js';
+import { DomainRoutingRepository } from './domain-routing.repository.js';
+import { DomainUnitClaimRepository } from './domain-unit-claim.repository.js';
 import { HarnessRunLifecycleService } from './harness-run-lifecycle.service.js';
+import { RunLifecycleRepository } from './run-lifecycle.repository.js';
+import { RunPrismaService } from './run-prisma.service.js';
 
-/** Owns durable run transitions, terminal coordination, and unit claims. */
+/** Owns durable run lifecycle, plan topology, unit claims, and routing reads. */
 @Module({})
 export class RunsModule {
   private static readonly registration: DynamicModule = {
     module: RunsModule,
-    exports: [HarnessRunLifecycleService, HarnessRunRepository],
+    exports: [DomainPlanRepository, HarnessRunLifecycleService],
     imports: [
       DatabaseModule.register(),
       DeadLetterModule.register(),
       ResponseModule.register(),
     ],
-    providers: [HarnessRunLifecycleService, HarnessRunRepository],
+    providers: [
+      DomainPlanRepository,
+      DomainRoutingRepository,
+      DomainUnitClaimRepository,
+      HarnessRunLifecycleService,
+      RunLifecycleRepository,
+      RunPrismaService,
+    ],
   };
 
   /** Preserve one module identity across optionless imports. */

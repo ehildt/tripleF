@@ -46,6 +46,7 @@ export type HarnessDomainUnitMinAggregateOutputType = {
   state: $Enums.HarnessDomainUnitState | null
   childJobId: string | null
   outputRef: string | null
+  error: string | null
   queuedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -62,6 +63,7 @@ export type HarnessDomainUnitMaxAggregateOutputType = {
   state: $Enums.HarnessDomainUnitState | null
   childJobId: string | null
   outputRef: string | null
+  error: string | null
   queuedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -79,6 +81,8 @@ export type HarnessDomainUnitCountAggregateOutputType = {
   state: number
   childJobId: number
   outputRef: number
+  executionResult: number
+  error: number
   queuedAt: number
   createdAt: number
   updatedAt: number
@@ -105,6 +109,7 @@ export type HarnessDomainUnitMinAggregateInputType = {
   state?: true
   childJobId?: true
   outputRef?: true
+  error?: true
   queuedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -121,6 +126,7 @@ export type HarnessDomainUnitMaxAggregateInputType = {
   state?: true
   childJobId?: true
   outputRef?: true
+  error?: true
   queuedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -138,6 +144,8 @@ export type HarnessDomainUnitCountAggregateInputType = {
   state?: true
   childJobId?: true
   outputRef?: true
+  executionResult?: true
+  error?: true
   queuedAt?: true
   createdAt?: true
   updatedAt?: true
@@ -242,6 +250,8 @@ export type HarnessDomainUnitGroupByOutputType = {
   state: $Enums.HarnessDomainUnitState
   childJobId: string | null
   outputRef: string | null
+  executionResult: runtime.JsonValue | null
+  error: string | null
   queuedAt: Date | null
   createdAt: Date
   updatedAt: Date
@@ -282,6 +292,8 @@ export type HarnessDomainUnitWhereInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFilter<"HarnessDomainUnit"> | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
   outputRef?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
+  executionResult?: Prisma.JsonNullableFilter<"HarnessDomainUnit">
+  error?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
   queuedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
@@ -301,6 +313,8 @@ export type HarnessDomainUnitOrderByWithRelationInput = {
   state?: Prisma.SortOrder
   childJobId?: Prisma.SortOrderInput | Prisma.SortOrder
   outputRef?: Prisma.SortOrderInput | Prisma.SortOrder
+  executionResult?: Prisma.SortOrderInput | Prisma.SortOrder
+  error?: Prisma.SortOrderInput | Prisma.SortOrder
   queuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -325,6 +339,8 @@ export type HarnessDomainUnitWhereUniqueInput = Prisma.AtLeast<{
   activation?: Prisma.EnumHarnessDomainActivationFilter<"HarnessDomainUnit"> | $Enums.HarnessDomainActivation
   state?: Prisma.EnumHarnessDomainUnitStateFilter<"HarnessDomainUnit"> | $Enums.HarnessDomainUnitState
   outputRef?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
+  executionResult?: Prisma.JsonNullableFilter<"HarnessDomainUnit">
+  error?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
   queuedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
@@ -344,6 +360,8 @@ export type HarnessDomainUnitOrderByWithAggregationInput = {
   state?: Prisma.SortOrder
   childJobId?: Prisma.SortOrderInput | Prisma.SortOrder
   outputRef?: Prisma.SortOrderInput | Prisma.SortOrder
+  executionResult?: Prisma.SortOrderInput | Prisma.SortOrder
+  error?: Prisma.SortOrderInput | Prisma.SortOrder
   queuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -369,6 +387,8 @@ export type HarnessDomainUnitScalarWhereWithAggregatesInput = {
   state?: Prisma.EnumHarnessDomainUnitStateWithAggregatesFilter<"HarnessDomainUnit"> | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.StringNullableWithAggregatesFilter<"HarnessDomainUnit"> | string | null
   outputRef?: Prisma.StringNullableWithAggregatesFilter<"HarnessDomainUnit"> | string | null
+  executionResult?: Prisma.JsonNullableWithAggregatesFilter<"HarnessDomainUnit">
+  error?: Prisma.StringNullableWithAggregatesFilter<"HarnessDomainUnit"> | string | null
   queuedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"HarnessDomainUnit"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"HarnessDomainUnit"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"HarnessDomainUnit"> | Date | string
@@ -385,6 +405,8 @@ export type HarnessDomainUnitCreateInput = {
   state?: $Enums.HarnessDomainUnitState
   childJobId?: string | null
   outputRef?: string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
   queuedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -404,6 +426,8 @@ export type HarnessDomainUnitUncheckedCreateInput = {
   state?: $Enums.HarnessDomainUnitState
   childJobId?: string | null
   outputRef?: string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
   queuedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -421,6 +445,8 @@ export type HarnessDomainUnitUpdateInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -440,6 +466,8 @@ export type HarnessDomainUnitUncheckedUpdateInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -458,6 +486,8 @@ export type HarnessDomainUnitCreateManyInput = {
   state?: $Enums.HarnessDomainUnitState
   childJobId?: string | null
   outputRef?: string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
   queuedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -474,6 +504,8 @@ export type HarnessDomainUnitUpdateManyMutationInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -491,6 +523,8 @@ export type HarnessDomainUnitUncheckedUpdateManyInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -529,6 +563,8 @@ export type HarnessDomainUnitCountOrderByAggregateInput = {
   state?: Prisma.SortOrder
   childJobId?: Prisma.SortOrder
   outputRef?: Prisma.SortOrder
+  executionResult?: Prisma.SortOrder
+  error?: Prisma.SortOrder
   queuedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -549,6 +585,7 @@ export type HarnessDomainUnitMaxOrderByAggregateInput = {
   state?: Prisma.SortOrder
   childJobId?: Prisma.SortOrder
   outputRef?: Prisma.SortOrder
+  error?: Prisma.SortOrder
   queuedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -565,6 +602,7 @@ export type HarnessDomainUnitMinOrderByAggregateInput = {
   state?: Prisma.SortOrder
   childJobId?: Prisma.SortOrder
   outputRef?: Prisma.SortOrder
+  error?: Prisma.SortOrder
   queuedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -658,6 +696,8 @@ export type HarnessDomainUnitCreateWithoutRunInput = {
   state?: $Enums.HarnessDomainUnitState
   childJobId?: string | null
   outputRef?: string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
   queuedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -675,6 +715,8 @@ export type HarnessDomainUnitUncheckedCreateWithoutRunInput = {
   state?: $Enums.HarnessDomainUnitState
   childJobId?: string | null
   outputRef?: string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
   queuedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -722,6 +764,8 @@ export type HarnessDomainUnitScalarWhereInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFilter<"HarnessDomainUnit"> | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
   outputRef?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
+  executionResult?: Prisma.JsonNullableFilter<"HarnessDomainUnit">
+  error?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
   queuedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
@@ -738,6 +782,8 @@ export type HarnessDomainUnitCreateWithoutHandoffsInput = {
   state?: $Enums.HarnessDomainUnitState
   childJobId?: string | null
   outputRef?: string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
   queuedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -756,6 +802,8 @@ export type HarnessDomainUnitUncheckedCreateWithoutHandoffsInput = {
   state?: $Enums.HarnessDomainUnitState
   childJobId?: string | null
   outputRef?: string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
   queuedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -788,6 +836,8 @@ export type HarnessDomainUnitUpdateWithoutHandoffsInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -806,6 +856,8 @@ export type HarnessDomainUnitUncheckedUpdateWithoutHandoffsInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -822,6 +874,8 @@ export type HarnessDomainUnitCreateManyRunInput = {
   state?: $Enums.HarnessDomainUnitState
   childJobId?: string | null
   outputRef?: string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: string | null
   queuedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -838,6 +892,8 @@ export type HarnessDomainUnitUpdateWithoutRunInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -855,6 +911,8 @@ export type HarnessDomainUnitUncheckedUpdateWithoutRunInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -872,6 +930,8 @@ export type HarnessDomainUnitUncheckedUpdateManyWithoutRunInput = {
   state?: Prisma.EnumHarnessDomainUnitStateFieldUpdateOperationsInput | $Enums.HarnessDomainUnitState
   childJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -920,6 +980,8 @@ export type HarnessDomainUnitSelect<ExtArgs extends runtime.Types.Extensions.Int
   state?: boolean
   childJobId?: boolean
   outputRef?: boolean
+  executionResult?: boolean
+  error?: boolean
   queuedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -940,6 +1002,8 @@ export type HarnessDomainUnitSelectCreateManyAndReturn<ExtArgs extends runtime.T
   state?: boolean
   childJobId?: boolean
   outputRef?: boolean
+  executionResult?: boolean
+  error?: boolean
   queuedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -958,6 +1022,8 @@ export type HarnessDomainUnitSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   state?: boolean
   childJobId?: boolean
   outputRef?: boolean
+  executionResult?: boolean
+  error?: boolean
   queuedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -976,12 +1042,14 @@ export type HarnessDomainUnitSelectScalar = {
   state?: boolean
   childJobId?: boolean
   outputRef?: boolean
+  executionResult?: boolean
+  error?: boolean
   queuedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type HarnessDomainUnitOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"requestId" | "unitId" | "domain" | "task" | "input" | "position" | "required" | "activation" | "state" | "childJobId" | "outputRef" | "queuedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["harnessDomainUnit"]>
+export type HarnessDomainUnitOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"requestId" | "unitId" | "domain" | "task" | "input" | "position" | "required" | "activation" | "state" | "childJobId" | "outputRef" | "executionResult" | "error" | "queuedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["harnessDomainUnit"]>
 export type HarnessDomainUnitInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
   handoffs?: boolean | Prisma.HarnessDomainUnit$handoffsArgs<ExtArgs>
@@ -1016,6 +1084,8 @@ export type $HarnessDomainUnitPayload<ExtArgs extends runtime.Types.Extensions.I
     state: $Enums.HarnessDomainUnitState
     childJobId: string | null
     outputRef: string | null
+    executionResult: runtime.JsonValue | null
+    error: string | null
     queuedAt: Date | null
     createdAt: Date
     updatedAt: Date
@@ -1455,6 +1525,8 @@ export interface HarnessDomainUnitFieldRefs {
   readonly state: Prisma.FieldRef<"HarnessDomainUnit", 'HarnessDomainUnitState'>
   readonly childJobId: Prisma.FieldRef<"HarnessDomainUnit", 'String'>
   readonly outputRef: Prisma.FieldRef<"HarnessDomainUnit", 'String'>
+  readonly executionResult: Prisma.FieldRef<"HarnessDomainUnit", 'Json'>
+  readonly error: Prisma.FieldRef<"HarnessDomainUnit", 'String'>
   readonly queuedAt: Prisma.FieldRef<"HarnessDomainUnit", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"HarnessDomainUnit", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"HarnessDomainUnit", 'DateTime'>

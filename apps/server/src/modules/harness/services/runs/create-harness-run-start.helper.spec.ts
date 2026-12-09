@@ -1,5 +1,6 @@
 import type { Job } from 'bullmq';
 
+import { createHarnessParentInputHash } from './helpers/create-harness-parent-input-hash.helper.js';
 import { createHarnessRunStart } from './create-harness-run-start.helper.js';
 
 function createJob(overrides: Partial<Job<unknown>> = {}): Job<unknown> {
@@ -22,6 +23,7 @@ describe('createHarnessRunStart', () => {
       requestId: 'request-1',
       rootJobId: 'root-1',
       attempt: 3,
+      inputHash: createHarnessParentInputHash(createJob().data),
     });
   });
 

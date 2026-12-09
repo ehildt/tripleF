@@ -8,6 +8,7 @@ export function createHarnessContext(
     requestId: 'req-1',
     rootJobId: 'root-1',
     runAttempt: 1,
+    inputHash: 'a'.repeat(64),
     filters: {},
     model: 'model',
     request: { messages: [], options: {}, model: 'model', keep_alive: '5m' },

@@ -7,7 +7,7 @@ export function createOutputDispatchJobId(
   params: CreateOutputDispatchJobIdParams,
 ): string {
   const digest = createHash('sha256')
-    .update(JSON.stringify([params.eventId]))
+    .update(JSON.stringify([params.eventId, params.rootJobId]))
     .digest('hex');
   return `output-dispatch-${digest}`;
 }
