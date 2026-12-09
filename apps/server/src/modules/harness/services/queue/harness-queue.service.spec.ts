@@ -93,10 +93,27 @@ describe('HarnessQueueService', () => {
       [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
     );
     expect(queue.add).toHaveBeenCalledWith('req-1', {
+      kind: 'parent-request',
+      requestId: 'req-1',
       meta: req.meta,
       filters: req.filters,
     });
     expect(job).toEqual({ id: 1 });
+  });
+
+  it('rejects non-serializable payloads before storage or queue side effects', async () => {
+    const req = {
+      buffers: [],
+      meta: [],
+      filters: {
+        requestId: 'req-1',
+        runtimeValue: new Map([['key', 'value']]),
+      },
+    } as any;
+
+    await expect(service.emit(req)).rejects.toThrow();
+    expect(objectStorage.uploadBuffers).not.toHaveBeenCalled();
+    expect(queue.add).not.toHaveBeenCalled();
   });
 
   it('rolls back object-storage upload when queue add fails', async () => {
@@ -112,6 +129,13 @@ describe('HarnessQueueService', () => {
 
     expect(objectStorage.deleteBuffers).toHaveBeenCalledWith('req-1');
     expect(job).toBeUndefined();
+  });
+
+  it('propagates cancellation backend failures', async () => {
+    const error = new Error('queue unavailable');
+    queue.getJobs.mockRejectedValue(error);
+
+    await expect(service.cancel('req-1')).rejects.toBe(error);
   });
 
   it('removes a waiting job and cleans up object storage on cancel', async () => {

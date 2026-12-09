@@ -13,6 +13,7 @@ import { buildImageFingerprint } from '../../helpers/media/build-image-fingerpri
 import { buildVisionExclusionNotice } from '../../helpers/media/build-vision-exclusion-notice.helper.js';
 import { isImageContentType } from '../../helpers/media-classification/is-image-content-type.helper.js';
 import { buildChatRequest } from '../../helpers/request/build-chat-request.helper.js';
+import { normalizeHarnessJobPayload } from '../../jobs/normalize-harness-job-payload.helper.js';
 import { HarnessContext } from '../context/harness-context.types.js';
 import { DocumentOriginalsService } from '../documents/originals/document-originals.service.js';
 import type { AssistantId } from '../engine/harness-step.types.js';
@@ -33,12 +34,15 @@ export class HarnessContextService {
   ) {}
 
   async buildContext(job: Job<HarnessJobPayload>): Promise<HarnessContext> {
-    const { filters } = job.data;
-    const requestId = job.name;
+    const payload = normalizeHarnessJobPayload(job.data);
+    if (payload.kind !== 'parent-request') {
+      throw new Error('Harness context requires a parent-request job');
+    }
+    const { filters, meta } = payload;
+    const requestId = payload.requestId;
     const sessionId = filters.sessionId;
     const memoryPartition = filters.memoryPartition;
     const memoryCognition = filters.memoryCognition;
-    const { meta } = job.data;
     // Milestone 0 activates only the primary Assistant. Later phases replace
     // this static selection with the validated classifier execution plan.
     const activeDomains: AssistantId[] = ['assistant'];

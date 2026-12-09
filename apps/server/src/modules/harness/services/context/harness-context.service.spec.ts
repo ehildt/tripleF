@@ -12,10 +12,18 @@ import { HarnessContextService } from '../context/harness-context.service.js';
 import { DocumentOriginalsService } from '../documents/originals/document-originals.service.js';
 import { HarnessStepRegistryService } from '../engine/harness-step-registry.service.js';
 
-function createJob(payload: HarnessJobPayload): Job<HarnessJobPayload> {
+type HarnessJobPayloadInput = Omit<HarnessJobPayload, 'kind' | 'requestId'> & {
+  requestId?: string;
+};
+
+function createJob(payload: HarnessJobPayloadInput): Job<HarnessJobPayload> {
   return {
     name: 'req-1',
-    data: payload,
+    data: {
+      ...payload,
+      kind: 'parent-request',
+      requestId: payload.requestId ?? 'req-1',
+    },
   } as Job<HarnessJobPayload>;
 }
 
@@ -123,6 +131,37 @@ describe('HarnessContextService', () => {
     expect(ctx.outputs.domainDependencies).toEqual([]);
     expect(ctx.outputs.domainSubscriptions).toEqual([]);
     expect(ctx.outputs.domainResults).toEqual([]);
+  });
+
+  it('uses the explicit payload request ID instead of the BullMQ job name', async () => {
+    const job = createJob({
+      requestId: 'payload-request',
+      meta: [],
+      filters: { model: 'model', prompt: [{ role: 'user', content: 'hello' }] },
+    });
+    job.name = 'different-job-name';
+
+    await expect(service.buildContext(job)).resolves.toMatchObject({
+      requestId: 'payload-request',
+    });
+  });
+
+  it('normalizes a legacy queued parent through filters.requestId', async () => {
+    const job = {
+      name: 'unrelated-job-name',
+      data: {
+        meta: [],
+        filters: {
+          requestId: 'legacy-request',
+          model: 'model',
+          prompt: [{ role: 'user', content: 'hello' }],
+        },
+      },
+    } as unknown as Job<HarnessJobPayload>;
+
+    await expect(service.buildContext(job)).resolves.toMatchObject({
+      requestId: 'legacy-request',
+    });
   });
 
   it('downloads buffers when images are provided', async () => {

@@ -10,6 +10,7 @@ import {
   Post,
   Query,
   Res,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { CoreLoggerService } from '@triplef/core-logger';
@@ -50,6 +51,9 @@ import { HarnessQueueService } from '../services/queue/harness-queue.service.js'
 
 import { mapPromptPreview } from './helpers/map-prompt-preview.helper.js';
 import { mapSessionImage } from './helpers/map-session-image.helper.js';
+import { matchesIfNoneMatch } from './helpers/matches-if-none-match.helper.js';
+import { normalizePromptMessages } from './helpers/normalize-prompt-messages.helper.js';
+import { sortCatalogModels } from './helpers/sort-catalog-models.helper.js';
 
 /** Response body returned after select-time document conversion. */
 interface ConvertedDocumentsResponse {
@@ -93,7 +97,7 @@ export class HarnessController {
   async harnessStream(
     @HarnessLLMHeader() model: string,
     @HarnessStreamQuery() query: HarnessStreamQueryDto,
-    @PromptField() prompt?: Array<Prompt>,
+    @PromptField() prompt?: Prompt | Prompt[],
     @AttachmentsField() attachments?: Array<MultipartFile>,
     @OriginalsField() originals?: Array<MultipartFile>,
     @DocumentTextLimitField() documentTextLimit?: number,
@@ -101,21 +105,27 @@ export class HarnessController {
     if (!model) throw new BadRequestException('Missing x-harness-llm header');
 
     const { requestId, roomId, stream, numCtx, event, think, language } = query;
+    const normalizedPrompt = normalizePromptMessages(prompt);
     const sessionMetadata = parseSessionMetadata(query.sessionMetadata);
     const frontendHashes = sessionMetadata?.images?.map((img) => img.hash);
     const frontendOriginalHashes = sessionMetadata?.originals?.map(
       (original) => original.hash,
     );
+
     const attachmentResults = await this.harnessQueueService.toFilePayloads(
       attachments ?? [],
       frontendHashes,
     );
+
     const originalResults = await this.harnessQueueService.toFilePayloads(
       originals ?? [],
       frontendOriginalHashes,
       false,
     );
-    const results = [...attachmentResults, ...originalResults];
+
+    const results = [...attachmentResults, ...originalResults].filter(
+      (result) => result.buffer && result.meta,
+    );
 
     this.logger.info(HarnessController.name, {
       msg: 'Harness request received',
@@ -128,16 +138,7 @@ export class HarnessController {
       roomId,
       hasNewImages: query.hasNewImages,
       newImageCount: results.length,
-      promptMessages: Array.isArray(prompt)
-        ? prompt.map(mapPromptPreview)
-        : prompt
-          ? [
-              {
-                role: (prompt as Prompt).role,
-                content: (prompt as Prompt).content?.slice(0, 200),
-              },
-            ]
-          : undefined,
+      promptMessages: normalizedPrompt?.map(mapPromptPreview),
       sessionMetadataImages: sessionMetadata?.images?.map(mapSessionImage),
     });
 
@@ -146,9 +147,9 @@ export class HarnessController {
     // durably stored first — otherwise the first preview request races the
     // putObject and 404s. Enqueueing stays inside emit (fast, fire-and-forget
     // from the client's perspective once the upload is done).
-    await this.harnessQueueService.emit({
-      buffers: results.map((r) => r.buffer).filter(Boolean),
-      meta: results.map((r) => r.meta).filter(Boolean),
+    const job = await this.harnessQueueService.emit({
+      buffers: results.map((result) => result.buffer),
+      meta: results.map((result) => result.meta),
       filters: {
         model,
         requestId,
@@ -159,7 +160,7 @@ export class HarnessController {
         roomId,
         stream,
         numCtx,
-        prompt,
+        prompt: normalizedPrompt,
         event,
         think,
         hasNewImages: query.hasNewImages,
@@ -172,6 +173,11 @@ export class HarnessController {
         obsidianConversationFolder: query.obsidianConversationFolder,
       },
     });
+
+    if (!job)
+      throw new ServiceUnavailableException(
+        'Harness request could not be queued',
+      );
 
     return {
       realtime: {
@@ -212,13 +218,17 @@ export class HarnessController {
     @Res() res: FastifyReply,
   ): Promise<FastifyReply> {
     const models = await this.ollamaApiService.getModels();
+
     const payload = {
       ...models,
+      models: sortCatalogModels(models.models),
       numCtxOptions: this.numCtxConfigService.config,
     };
+
     const etag = buildCatalogEtag(payload);
     res.header('ETag', etag);
-    if (ifNoneMatch === etag) return res.status(HttpStatus.NOT_MODIFIED).send();
+    if (matchesIfNoneMatch(ifNoneMatch, etag))
+      return res.status(HttpStatus.NOT_MODIFIED).send();
     return res.send(payload);
   }
 }
