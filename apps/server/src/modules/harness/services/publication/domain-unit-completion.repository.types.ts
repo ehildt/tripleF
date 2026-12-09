@@ -18,12 +18,16 @@ export interface DomainUnitRunFenceParams {
   rootJobId: string;
   /** Current one-based durable run attempt. */
   attempt: number;
+  /** Current one-based BullMQ child execution attempt. */
+  executionAttempt: number;
 }
 
 /** Complete durable state required for a producer done transition. */
 export interface CompleteDomainUnitParams extends DomainUnitRunFenceParams {
   /** Producer domain enforced by the completion write. */
   domain: string;
+  /** Required producers need a running root; reactive producers may follow completion. */
+  required: boolean;
   /** Reference-only durable output identity. */
   outputRef: string;
   /** Validated internal execution projection without binary buffers. */

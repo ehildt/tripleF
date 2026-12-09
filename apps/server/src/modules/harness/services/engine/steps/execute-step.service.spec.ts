@@ -1,18 +1,13 @@
 import { Test } from '@nestjs/testing';
 import type { IntentResult } from '@triplef/agent/schemas';
 import { CoreLoggerService } from '@triplef/core-logger';
-import { SocketIOService } from '@triplef/socketio';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { HarnessContext } from '../../context/harness-context.types.js';
+import { DomainExecutionEventService } from '../../execution/domain-execution-event.service.js';
 import { ExecuteWorkflowService } from '../../execution/execute-workflow.service.js';
 
 import { ExecuteStepService } from './execute-step.service.js';
-
-type ActivityEnvelope = {
-  type: string;
-  data: { key?: string };
-};
 
 function createIntent(tools: IntentResult['tools'] = []): IntentResult {
   return {
@@ -81,28 +76,35 @@ describe('ExecuteStepService', () => {
           useValue: { execute: vi.fn() },
         },
         {
-          provide: SocketIOService,
-          useValue: { emit: vi.fn(), emitTo: vi.fn() },
+          provide: DomainExecutionEventService,
+          useValue: {
+            emitStatus: vi.fn(),
+            emitObsidianWorkingNote: vi.fn(),
+            emitObsidianConversationFolder: vi.fn(),
+          },
         },
       ],
     }).compile();
     return {
       service: module.get(ExecuteStepService),
       workflow: module.get(ExecuteWorkflowService),
-      io: module.get(SocketIOService),
+      events: module.get(DomainExecutionEventService),
     };
   }
 
   it('dispatches validated intent and updates context with workflow output', async () => {
-    const { service, workflow } = await createService();
+    const { service, workflow, events } = await createService();
     vi.mocked(workflow.execute).mockResolvedValue({
-      buffers: [Buffer.from('processed')],
-      processedMeta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
-      toolResults: [{ toolName: 'webSearch', result: { x: 1 } }],
-      domainResults: [],
-      domainEvents: [],
-      inputTokens: 20,
-      outputTokens: 10,
+      status: 'completed',
+      result: {
+        buffers: [Buffer.from('processed')],
+        processedMeta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
+        toolResults: [{ toolName: 'webSearch', result: { x: 1 } }],
+        domainResults: [],
+        domainEvents: [],
+        inputTokens: 20,
+        outputTokens: 10,
+      },
     });
     const ctx = createContext();
     const intent = createIntent();
@@ -110,11 +112,7 @@ describe('ExecuteStepService', () => {
 
     await service.execute(ctx);
 
-    expect(workflow.execute).toHaveBeenCalledWith({
-      ctx,
-      onToolEvent: expect.any(Function),
-      onChartData: expect.any(Function),
-    });
+    expect(workflow.execute).toHaveBeenCalledWith({ ctx });
     expect(ctx.buffers).toEqual([Buffer.from('processed')]);
     expect(ctx.processedMeta).toEqual([
       { name: 'test.png', type: 'image/png', hash: 'abc' },
@@ -124,36 +122,19 @@ describe('ExecuteStepService', () => {
     ]);
     expect(ctx.outputs.inputTokens).toBe(20);
     expect(ctx.outputs.outputTokens).toBe(10);
+    expect(events.emitStatus).not.toHaveBeenCalled();
   });
 
-  it('plans neutrally and reviews completed memory work without claiming web activity', async () => {
-    const { service, workflow, io } = await createService();
-    vi.mocked(workflow.execute).mockImplementation(async ({ onToolEvent }) => {
-      onToolEvent?.({
-        name: 'memory-partition-recall',
-        category: 'memoryRecall',
-        status: 'start',
-      });
-      onToolEvent?.({
-        name: 'memory-partition-recall',
-        category: 'memoryRecall',
-        status: 'done',
-      });
-      return {
-        buffers: [],
-        processedMeta: [],
-        toolResults: [],
-        domainResults: [],
-        domainEvents: [],
-      };
-    });
+  it('marks the execute phase for BullMQ suspension without finalizing the request', async () => {
+    const { service, workflow, events } = await createService();
+    vi.mocked(workflow.execute).mockResolvedValue({ status: 'waiting' });
     const ctx = createContext();
-    ctx.outputs.intent = createIntent([]);
+    ctx.outputs.intent = createIntent();
     ctx.outputs.selectedPlan = [
       {
-        id: 'memory-1',
-        domain: 'memory',
-        task: 'Recall the relevant preference',
+        id: 'research-1',
+        domain: 'research',
+        task: 'Find current sources',
         dependsOn: [],
         required: true,
         activation: 'classifier',
@@ -162,27 +143,29 @@ describe('ExecuteStepService', () => {
 
     await service.execute(ctx);
 
-    const activityKeys = vi
-      .mocked(io.emit)
-      .mock.calls.map(([, envelope]) => envelope as unknown as ActivityEnvelope)
-      .filter((envelope) => envelope.type === 'harness:activity')
-      .map((envelope) => envelope.data.key);
-    expect(activityKeys).toEqual([
+    expect(ctx.suspension).toBe('domain-children');
+    expect(ctx.done).toBe(true);
+    expect(ctx.doneReason).toBeUndefined();
+    expect(events.emitStatus).toHaveBeenCalledWith(
+      ctx,
       'activity.choosingAction',
-      'activity.reviewingResults',
-    ]);
-    expect(activityKeys).not.toContain('activity.searching');
+    );
+    expect(workflow.execute).toHaveBeenCalledWith({ ctx });
   });
 
   it('emits a newly established Obsidian conversation folder once', async () => {
-    const { service, workflow, io } = await createService();
+    const { service, workflow, events } = await createService();
     vi.mocked(workflow.execute).mockResolvedValue({
-      buffers: [],
-      processedMeta: [],
-      toolResults: [],
-      domainResults: [],
-      domainEvents: [],
-      obsidianConversationFolder: 'tripleF/Space Roguelike - conversation-123',
+      status: 'completed',
+      result: {
+        buffers: [],
+        processedMeta: [],
+        toolResults: [],
+        domainResults: [],
+        domainEvents: [],
+        obsidianConversationFolder:
+          'tripleF/Space Roguelike - conversation-123',
+      },
     });
     const ctx = createContext();
     ctx.filters.conversationId = 'conversation-123';
@@ -191,16 +174,11 @@ describe('ExecuteStepService', () => {
 
     await service.execute(ctx);
 
-    expect(io.emit).toHaveBeenCalledWith(
-      'chat',
-      expect.objectContaining({
-        type: 'harness:obsidian-conversation-folder',
-        data: {
-          conversationId: 'conversation-123',
-          path: 'tripleF/Space Roguelike - conversation-123',
-        },
-      }),
+    expect(events.emitObsidianConversationFolder).toHaveBeenCalledWith(
+      ctx,
+      'tripleF/Space Roguelike - conversation-123',
     );
+    expect(events.emitObsidianConversationFolder).toHaveBeenCalledTimes(1);
   });
 
   it('throws when interpret output is missing', async () => {

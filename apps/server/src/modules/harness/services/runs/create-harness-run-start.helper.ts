@@ -20,5 +20,6 @@ export function createHarnessRunStart(
     rootJobId: HarnessRootJobIdSchema.parse(job.id),
     attempt: job.attemptsMade + 1,
     inputHash: createHarnessParentInputHash(job.data),
+    parentPayload: payload,
   };
 }

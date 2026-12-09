@@ -2,28 +2,29 @@ import { Injectable } from '@nestjs/common';
 import { CoreLoggerService } from '@triplef/core-logger';
 import { Job } from 'bullmq';
 
-import { HarnessContextService } from '../context/harness-context.service.js';
 import { HarnessStepEngineService } from '../engine/harness-step-engine.service.js';
+import { PublicationRecoveryService } from '../publication/publication-recovery.service.js';
 import { HarnessCancellationService } from '../queue/harness-cancellation.service.js';
 import { HarnessRunLifecycleService } from '../runs/harness-run-lifecycle.service.js';
-import { createHarnessParentInputHash } from '../runs/helpers/create-harness-parent-input-hash.helper.js';
 import { resolveHarnessRunStatus } from '../runs/resolve-harness-run-status.helper.js';
 
-import { ParentCheckpointService } from './parent-checkpoint.service.js';
+import { DurableParentContextService } from './durable-parent-context.service.js';
+import { ParentSuspensionService } from './parent-suspension.service.js';
 
 /** Executes one parent request from durable start through terminal streaming. */
 @Injectable()
 export class ParentRequestExecutionService {
   constructor(
     private readonly logger: CoreLoggerService,
-    private readonly contextService: HarnessContextService,
+    private readonly parentContext: DurableParentContextService,
     private readonly cancellationService: HarnessCancellationService,
     private readonly stepEngine: HarnessStepEngineService,
     private readonly runLifecycle: HarnessRunLifecycleService,
-    private readonly checkpoints: ParentCheckpointService,
+    private readonly suspension: ParentSuspensionService,
+    private readonly publicationRecovery: PublicationRecoveryService,
   ) {}
 
-  /** Execute a parent job after the processor has validated its payload kind. */
+  /** Execute, suspend, or resume a parent after payload validation. */
   async execute(job: Job<unknown>): Promise<void> {
     this.logger.info(ParentRequestExecutionService.name, {
       msg: 'building context',
@@ -31,13 +32,15 @@ export class ParentRequestExecutionService {
     });
 
     const run = await this.runLifecycle.start(job);
-    const inputHash = createHarnessParentInputHash(job.data);
-    const ctx = await this.contextService.buildContext(job);
-    ctx.rootJobId = run.rootJobId;
-    ctx.runAttempt = run.attempt;
-    ctx.inputHash = inputHash;
-    await this.checkpoints.restore(ctx, run, inputHash);
+    const receipts = await this.suspension.readReceipts(job);
 
+    const ctx = await this.parentContext.restore({
+      run,
+      fallbackPayload: job.data,
+      receipts,
+    });
+
+    await this.publicationRecovery.reconcile('commit');
     const controller = this.cancellationService.register(ctx.requestId);
     ctx.abortSignal = controller.signal;
 
@@ -47,7 +50,9 @@ export class ParentRequestExecutionService {
         requestId: ctx.requestId,
         jobId: job.id,
       });
-      await this.stepEngine.run(ctx);
+
+      if (!(await this.suspension.applyChildFailure(job, ctx)))
+        await this.suspension.run(job, ctx, this.stepEngine);
     } finally {
       this.cancellationService.deregister(ctx.requestId, { quiet: true });
     }

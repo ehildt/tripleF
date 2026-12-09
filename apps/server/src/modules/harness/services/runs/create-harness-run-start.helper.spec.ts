@@ -24,6 +24,12 @@ describe('createHarnessRunStart', () => {
       rootJobId: 'root-1',
       attempt: 3,
       inputHash: createHarnessParentInputHash(createJob().data),
+      parentPayload: {
+        kind: 'parent-request',
+        requestId: 'request-1',
+        meta: [],
+        filters: {},
+      },
     });
   });
 

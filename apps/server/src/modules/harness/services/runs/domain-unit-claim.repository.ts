@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
 
+import type { Prisma } from '../../../../generated/prisma/client.js';
+
 import { createDomainUnitChildJobId } from './create-domain-unit-child-job-id.helper.js';
 import type {
   ClaimHarnessDomainUnitParams,
   HarnessDomainUnitClaim,
+  MarkDomainUnitDispatchedParams,
 } from './domain-unit-claim.repository.types.js';
 import { RunPrismaService } from './run-prisma.service.js';
 
@@ -16,8 +19,16 @@ export class DomainUnitClaimRepository {
   async claimPendingUnit(
     params: ClaimHarnessDomainUnitParams,
   ): Promise<HarnessDomainUnitClaim | null> {
+    return this.claimPendingUnitIn(this.persistence.client, params);
+  }
+
+  /** Claim through an existing dependency-join transaction when supplied. */
+  async claimPendingUnitIn(
+    transaction: Prisma.TransactionClient,
+    params: ClaimHarnessDomainUnitParams,
+  ): Promise<HarnessDomainUnitClaim | null> {
     const childJobId = createDomainUnitChildJobId(params);
-    const claimed = await this.persistence.client.harnessDomainUnit.updateMany({
+    const claimed = await transaction.harnessDomainUnit.updateMany({
       where: {
         requestId: params.requestId,
         unitId: params.unitId,
@@ -26,7 +37,9 @@ export class DomainUnitClaimRepository {
         childJobId: null,
         run: {
           is: {
-            status: 'running',
+            status: params.required
+              ? 'running'
+              : { in: ['running', 'completed'] },
             rootJobId: params.rootJobId,
             attempt: params.attempt,
           },
@@ -40,10 +53,55 @@ export class DomainUnitClaimRepository {
     });
 
     if (claimed.count === 0) return null;
+
     return {
       requestId: params.requestId,
       unitId: params.unitId,
       childJobId,
     };
+  }
+
+  /** Confirm queue acceptance once and reject a stale or conflicting child identity. */
+  async markDispatched(params: MarkDomainUnitDispatchedParams): Promise<void> {
+    const updated = await this.persistence.client.harnessDomainUnit.updateMany({
+      where: {
+        requestId: params.requestId,
+        unitId: params.unitId,
+        childJobId: params.childJobId,
+        dispatchedAt: null,
+        state: { in: ['queued', 'running', 'done'] },
+        run: {
+          is: { rootJobId: params.rootJobId, attempt: params.attempt },
+        },
+      },
+      data: { dispatchedAt: new Date() },
+    });
+
+    if (updated.count === 1) return;
+
+    if (updated.count > 1)
+      throw new Error(
+        `Harness domain unit dispatch is ambiguous for ${params.unitId}`,
+      );
+
+    const existing = await this.persistence.client.harnessDomainUnit.findFirst({
+      where: {
+        requestId: params.requestId,
+        unitId: params.unitId,
+        run: {
+          is: { rootJobId: params.rootJobId, attempt: params.attempt },
+        },
+      },
+    });
+
+    if (
+      existing?.childJobId === params.childJobId &&
+      existing.dispatchedAt !== null
+    )
+      return;
+
+    throw new Error(
+      `Harness domain unit dispatch is stale for producer ${params.unitId}`,
+    );
   }
 }

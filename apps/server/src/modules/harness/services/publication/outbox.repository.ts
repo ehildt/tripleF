@@ -85,6 +85,13 @@ export class OutboxRepository {
       );
   }
 
+  /** Read one event by its stable identity for consumer-side validation. */
+  async findByEventId(eventId: string): Promise<HarnessDomainOutbox | null> {
+    return this.persistence.client.harnessDomainOutbox.findUnique({
+      where: { eventId },
+    });
+  }
+
   /** Read a bounded committed batch whose publication has no terminal outcome. */
   async listUnpublished(limit: number): Promise<HarnessDomainOutbox[]> {
     return this.persistence.client.harnessDomainOutbox.findMany({
@@ -102,6 +109,7 @@ export class OutboxRepository {
       await this.persistence.client.harnessDomainOutbox.updateMany({
         where: {
           eventId: params.eventId,
+          rootJobId: params.rootJobId,
           publishedAt: null,
           failedAt: null,
         },
@@ -123,6 +131,7 @@ export class OutboxRepository {
       await this.persistence.client.harnessDomainOutbox.updateMany({
         where: {
           eventId: params.eventId,
+          rootJobId: params.rootJobId,
           publishedAt: null,
           failedAt: null,
         },

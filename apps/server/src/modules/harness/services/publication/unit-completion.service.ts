@@ -33,20 +33,17 @@ export class UnitCompletionService {
     if (!Number.isInteger(params.attempt) || params.attempt < 1)
       throw new Error('Harness unit completion attempt must be positive');
 
+    if (
+      !Number.isInteger(params.executionAttempt) ||
+      params.executionAttempt < 1
+    )
+      throw new Error('Harness child execution attempt must be positive');
+
     const snapshot = HarnessDomainUnitExecutionSnapshotSchema.parse(
       params.snapshot,
     );
 
     this.assertMatchingSnapshot(snapshot, params);
-    const completion: CompleteDomainUnitParams = {
-      requestId: params.envelope.requestId,
-      unitId: params.envelope.unitId,
-      domain: params.envelope.domain,
-      outputRef: params.envelope.outputRef,
-      rootJobId: params.rootJobId,
-      attempt: params.attempt,
-      snapshot,
-    };
 
     return this.persistence.transaction(async (transaction) => {
       const existingUnit = await this.units.find(transaction, {
@@ -67,6 +64,18 @@ export class UnitCompletionService {
         throw new Error(
           `Harness domain unit completion is not active for ${params.envelope.unitId}`,
         );
+
+      const completion: CompleteDomainUnitParams = {
+        requestId: params.envelope.requestId,
+        unitId: params.envelope.unitId,
+        domain: params.envelope.domain,
+        required: existingUnit.required,
+        outputRef: params.envelope.outputRef,
+        rootJobId: params.rootJobId,
+        attempt: params.attempt,
+        executionAttempt: params.executionAttempt,
+        snapshot,
+      };
 
       if (existingUnit.state === 'done') {
         await this.units.assertCurrentRun(transaction, completion);
@@ -96,6 +105,7 @@ export class UnitCompletionService {
     params: CommitHarnessDomainUnitCompletionParams,
   ): void {
     const event = DomainOutputEventSchema.parse(snapshot.event);
+
     const expectedEvent = {
       eventId: params.envelope.eventId,
       requestId: params.envelope.requestId,
@@ -106,6 +116,7 @@ export class UnitCompletionService {
       outputRef: params.envelope.outputRef,
       occurredAt: params.envelope.occurredAt,
     };
+
     if (
       !isDeepStrictEqual(event, expectedEvent) ||
       !isDeepStrictEqual(snapshot.result.output, params.payload)

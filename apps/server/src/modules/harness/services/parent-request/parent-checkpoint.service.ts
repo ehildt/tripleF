@@ -57,19 +57,15 @@ export class ParentCheckpointService {
     ctx.outputs.inputTokens = checkpoint.inputTokens;
     ctx.outputs.outputTokens = checkpoint.outputTokens;
 
-    const activeDomains = new Set(ctx.activeDomains);
-
     for (const unit of plan.units) {
       if (unit.activation !== 'classifier') continue;
-      const worker = this.domains.resolveWorker({
+      this.domains.resolveWorker({
         domain: unit.domain,
         activation: unit.activation,
         request: createDomainAvailabilityRequest(ctx),
       });
-      activeDomains.add(worker.definition.domain);
     }
 
-    ctx.activeDomains = [...activeDomains];
     ctx.steps.set('interpret', { status: 'done' });
 
     if (

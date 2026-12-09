@@ -2,6 +2,7 @@ import { DynamicModule, Module } from '@nestjs/common';
 
 import { DatabaseModule } from '../../../database/database.module.js';
 import { DomainsModule } from '../../domains/domains.module.js';
+import { RunsModule } from '../runs/runs.module.js';
 
 import { DomainUnitCompletionRepository } from './domain-unit-completion.repository.js';
 import { HandoffRepository } from './handoff.repository.js';
@@ -18,8 +19,17 @@ import { UnitCompletionService } from './unit-completion.service.js';
 export class PublicationModule {
   private static readonly registration: DynamicModule = {
     module: PublicationModule,
-    exports: [HandoffRepository, OutputPublicationService],
-    imports: [DatabaseModule.register(), DomainsModule.register()],
+    exports: [
+      HandoffRepository,
+      OutboxRepository,
+      OutputPublicationService,
+      PublicationRecoveryService,
+    ],
+    imports: [
+      DatabaseModule.register(),
+      DomainsModule.register(),
+      RunsModule.register(),
+    ],
     providers: [
       DomainUnitCompletionRepository,
       HandoffRepository,

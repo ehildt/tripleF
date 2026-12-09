@@ -1,0 +1,204 @@
+import type { Queue } from 'bullmq';
+import { describe, expect, it, vi } from 'vitest';
+
+import type { Prisma } from '../../../../../generated/prisma/client.js';
+import type { DomainUnitClaimRepository } from '../../runs/domain-unit-claim.repository.js';
+import type { RunPrismaService } from '../../runs/run-prisma.service.js';
+
+import { DomainUnitDispatchService } from './domain-unit-dispatch.service.js';
+
+const PARAMS = {
+  requestId: 'request-1',
+  rootJobId: 'root-1',
+  unitId: 'research-1',
+  activation: 'classifier',
+} as const;
+
+function createUnit(overrides: Record<string, unknown> = {}) {
+  return {
+    requestId: 'request-1',
+    unitId: 'research-1',
+    activation: 'classifier',
+    required: true,
+    state: 'pending',
+    childJobId: null,
+    dispatchedAt: null,
+    outputRef: null,
+    error: null,
+    ...overrides,
+  };
+}
+
+function createServices() {
+  const run = {
+    requestId: 'request-1',
+    rootJobId: 'root-1',
+    attempt: 1,
+    status: 'running',
+  };
+  const unit = createUnit();
+  const transaction = {
+    $queryRaw: vi.fn().mockResolvedValue([run]),
+    harnessDomainUnit: {
+      findUnique: vi.fn().mockResolvedValue(unit),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+    harnessDomainDependency: { findMany: vi.fn().mockResolvedValue([]) },
+  };
+  const persistence = {
+    transaction: vi.fn(
+      (operation: (client: Prisma.TransactionClient) => Promise<unknown>) =>
+        operation(transaction as unknown as Prisma.TransactionClient),
+    ),
+  };
+  const claims = {
+    claimPendingUnitIn: vi.fn().mockResolvedValue({
+      requestId: 'request-1',
+      unitId: 'research-1',
+      childJobId: 'child-1',
+    }),
+    markDispatched: vi.fn().mockResolvedValue(undefined),
+  };
+  const queue = {
+    qualifiedName: 'bull:harness',
+    add: vi.fn().mockResolvedValue({ id: 'child-1' }),
+  };
+  const service = new DomainUnitDispatchService(
+    queue as unknown as Queue,
+    persistence as unknown as RunPrismaService,
+    claims as unknown as DomainUnitClaimRepository,
+  );
+  return { service, run, unit, transaction, persistence, claims, queue };
+}
+
+describe('DomainUnitDispatchService', () => {
+  it('claims and attaches required work with continue-on-failure', async () => {
+    const { service, claims, queue } = createServices();
+
+    await expect(service.ensureEligible(PARAMS)).resolves.toEqual({
+      status: 'dispatched',
+      childJobId: 'child-1',
+    });
+    expect(claims.claimPendingUnitIn).toHaveBeenCalledWith(
+      expect.any(Object),
+      expect.objectContaining({ ...PARAMS, required: true, attempt: 1 }),
+    );
+    expect(queue.add).toHaveBeenCalledWith(
+      'domain-unit',
+      {
+        kind: 'domain-unit',
+        requestId: 'request-1',
+        rootJobId: 'root-1',
+        unitId: 'research-1',
+      },
+      {
+        jobId: 'child-1',
+        parent: { id: 'root-1', queue: 'bull:harness' },
+        continueParentOnFailure: true,
+      },
+    );
+    expect(claims.markDispatched).toHaveBeenCalledWith({
+      requestId: 'request-1',
+      rootJobId: 'root-1',
+      attempt: 1,
+      unitId: 'research-1',
+      childJobId: 'child-1',
+    });
+  });
+
+  it('defers a pending consumer until every declared output reference is joined', async () => {
+    const { service, transaction, claims, queue } = createServices();
+    transaction.harnessDomainDependency.findMany.mockResolvedValue([
+      { producerUnitId: 'vision-1', outputRef: null },
+    ]);
+    transaction.harnessDomainUnit.findMany.mockResolvedValue([
+      { unitId: 'vision-1', state: 'done', outputRef: 'vision-ref' },
+    ]);
+
+    await expect(service.ensureEligible(PARAMS)).resolves.toEqual({
+      status: 'deferred',
+    });
+    expect(claims.claimPendingUnitIn).not.toHaveBeenCalled();
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it('reuses the claimed identity after uncertain queue insertion', async () => {
+    const { service, transaction, claims, queue } = createServices();
+    transaction.harnessDomainUnit.findUnique.mockResolvedValue(
+      createUnit({
+        state: 'queued',
+        childJobId: 'child-1',
+        dispatchedAt: null,
+      }),
+    );
+
+    await expect(service.ensureEligible(PARAMS)).resolves.toEqual({
+      status: 'dispatched',
+      childJobId: 'child-1',
+    });
+    expect(claims.claimPendingUnitIn).not.toHaveBeenCalled();
+    expect(queue.add).toHaveBeenCalledWith(
+      'domain-unit',
+      expect.any(Object),
+      expect.objectContaining({ jobId: 'child-1' }),
+    );
+    expect(claims.markDispatched).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not reinsert an already confirmed running child', async () => {
+    const { service, transaction, queue } = createServices();
+    transaction.harnessDomainUnit.findUnique.mockResolvedValue(
+      createUnit({
+        state: 'running',
+        childJobId: 'child-1',
+        dispatchedAt: new Date(),
+      }),
+    );
+
+    await expect(service.ensureEligible(PARAMS)).resolves.toEqual({
+      status: 'running',
+      childJobId: 'child-1',
+    });
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it('detaches reactive work and permits the same completed root generation', async () => {
+    const { service, run, transaction, queue } = createServices();
+    run.status = 'completed';
+    transaction.harnessDomainUnit.findUnique.mockResolvedValue(
+      createUnit({
+        required: false,
+        activation: 'subscription',
+        state: 'queued',
+        childJobId: 'child-1',
+        dispatchedAt: null,
+      }),
+    );
+
+    await expect(
+      service.ensureEligible({ ...PARAMS, activation: 'subscription' }),
+    ).resolves.toEqual({ status: 'dispatched', childJobId: 'child-1' });
+    expect(queue.add).toHaveBeenCalledWith('domain-unit', expect.any(Object), {
+      jobId: 'child-1',
+    });
+  });
+
+  it('rejects required dispatch after parent completion', async () => {
+    const { service, run, queue } = createServices();
+    run.status = 'completed';
+
+    await expect(service.ensureEligible(PARAMS)).rejects.toThrow(
+      'Required domain unit cannot dispatch after parent completion',
+    );
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it('leaves dispatch unconfirmed when BullMQ insertion fails', async () => {
+    const { service, claims, queue } = createServices();
+    const error = new Error('queue unavailable');
+    queue.add.mockRejectedValue(error);
+
+    await expect(service.ensureEligible(PARAMS)).rejects.toBe(error);
+    expect(claims.markDispatched).not.toHaveBeenCalled();
+  });
+});

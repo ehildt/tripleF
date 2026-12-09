@@ -53,6 +53,7 @@ function createRun(plan = createPlan()): HarnessDomainRun {
     status: 'running',
     planVersion: 1,
     planHash: createDomainPlanHash(plan),
+    parentPayload: null,
     interpretation: HarnessInterpretationCheckpointSchema.parse({
       inputHash: INPUT_HASH,
       intent: createIntentResult({ template: 'summary' }),
@@ -103,6 +104,7 @@ describe('ParentCheckpointService', () => {
     const run = {
       ...createRun(),
       requestId: 'other-request',
+      parentPayload: null,
       interpretation: null,
     };
 
@@ -134,7 +136,7 @@ describe('ParentCheckpointService', () => {
     expect(ctx.outputs.selectedPlan).toEqual(plan.units);
     expect(ctx.outputs.inputTokens).toBe(10);
     expect(ctx.outputs.outputTokens).toBe(5);
-    expect(ctx.activeDomains).toEqual(['assistant', 'research']);
+    expect(ctx.activeDomains).toEqual(['assistant']);
     expect(ctx.steps.get('interpret')).toEqual({ status: 'done' });
     expect(domains.resolveWorker).toHaveBeenCalledOnce();
   });

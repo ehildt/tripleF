@@ -11,6 +11,7 @@ import { EngineModule } from './services/engine/engine.module.js';
 import { InterpretationModule } from './services/engine/steps/interpretation/interpretation.module.js';
 import { MemoryStepsModule } from './services/engine/steps/memory-steps.module.js';
 import { ExecutionModule } from './services/execution/execution.module.js';
+import { DomainJobsModule } from './services/execution/jobs/domain-jobs.module.js';
 import { MediaValidationModule } from './services/media/media-validation.module.js';
 import { ParentRequestModule } from './services/parent-request/parent-request.module.js';
 import { PublicationModule } from './services/publication/publication.module.js';
@@ -38,6 +39,7 @@ export class HarnessModule {
       RunsModule,
       InterpretationModule,
       ExecutionModule,
+      DomainJobsModule,
       SanitizationModule,
       MemoryStepsModule,
     ],
@@ -55,6 +57,7 @@ export class HarnessModule {
       RunsModule.register(),
       InterpretationModule.register(),
       ExecutionModule.register(),
+      DomainJobsModule.register(),
       SanitizationModule.register(),
       MemoryStepsModule.register(),
       OllamaModule.register(),

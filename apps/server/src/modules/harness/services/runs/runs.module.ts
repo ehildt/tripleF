@@ -7,6 +7,7 @@ import { ResponseModule } from '../response/response.module.js';
 import { DomainPlanRepository } from './domain-plan.repository.js';
 import { DomainRoutingRepository } from './domain-routing.repository.js';
 import { DomainUnitClaimRepository } from './domain-unit-claim.repository.js';
+import { DomainUnitExecutionRepository } from './domain-unit-execution.repository.js';
 import { HarnessRunLifecycleService } from './harness-run-lifecycle.service.js';
 import { RunLifecycleRepository } from './run-lifecycle.repository.js';
 import { RunPrismaService } from './run-prisma.service.js';
@@ -16,7 +17,15 @@ import { RunPrismaService } from './run-prisma.service.js';
 export class RunsModule {
   private static readonly registration: DynamicModule = {
     module: RunsModule,
-    exports: [DomainPlanRepository, HarnessRunLifecycleService],
+    exports: [
+      DomainPlanRepository,
+      DomainRoutingRepository,
+      DomainUnitClaimRepository,
+      DomainUnitExecutionRepository,
+      HarnessRunLifecycleService,
+      RunLifecycleRepository,
+      RunPrismaService,
+    ],
     imports: [
       DatabaseModule.register(),
       DeadLetterModule.register(),
@@ -26,6 +35,7 @@ export class RunsModule {
       DomainPlanRepository,
       DomainRoutingRepository,
       DomainUnitClaimRepository,
+      DomainUnitExecutionRepository,
       HarnessRunLifecycleService,
       RunLifecycleRepository,
       RunPrismaService,
