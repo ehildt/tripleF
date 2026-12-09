@@ -1,14 +1,11 @@
-import type {
-  DomainExecutionPlan,
-  DomainExecutionUnit,
-} from '@triplef/agent/schemas';
+import type { DomainExecutionUnit } from '@triplef/agent/schemas';
 
 /** Return validated proposals in stable dependency order without mutating the proposal. */
-export function orderDomainExecutionUnits(
-  plan: DomainExecutionPlan,
-): DomainExecutionUnit[] {
+export function orderDomainExecutionUnits<TUnit extends DomainExecutionUnit>(
+  plan: readonly TUnit[],
+): TUnit[] {
   const remaining = [...plan];
-  const ordered: DomainExecutionUnit[] = [];
+  const ordered: TUnit[] = [];
   const orderedIds = new Set<string>();
 
   while (remaining.length > 0) {

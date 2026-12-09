@@ -26,8 +26,9 @@ export class PdfPageDescribeService {
     input: DescribePdfPagesInput,
   ): Promise<Map<number, string>> {
     const descriptions = new Map<number, string>();
+
     for (const page of input.pages) {
-      const { text } = await this.aiSdkService.generateChat({
+      const result = await this.aiSdkService.generateChat({
         model: input.model,
         messages: [
           {
@@ -43,12 +44,23 @@ export class PdfPageDescribeService {
         providerOptions: buildProviderOptions({ think: false }),
         abortSignal: input.abortSignal,
       });
+
+      const text = result.text;
+      input.onUsage?.({
+        inputTokens: result.usage?.inputTokens,
+        outputTokens: result.usage?.outputTokens,
+      });
+
       this.logger.info(PdfPageDescribeService.name, {
         msg: 'PDF page described',
+        requestId: input.requestId,
+        unitId: input.unitId,
+        domain: input.domain,
         document: input.documentName,
         page: page.pageNumber,
         chars: text?.length ?? 0,
       });
+
       descriptions.set(page.pageNumber, text?.trim() ?? '');
     }
     return descriptions;

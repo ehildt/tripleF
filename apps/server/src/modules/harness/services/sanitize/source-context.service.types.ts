@@ -5,7 +5,7 @@ import type {
 } from '../../domains/media/helpers/extract-media-from-tools.types.js';
 import type { ExtractedPlace } from '../../domains/places/helpers/extract-places.types.js';
 import type { ExtractedReview } from '../../domains/places/helpers/extract-reviews.types.js';
-import type { ExtractedArticle } from '../../domains/research/helpers/extract-articles-from-tools.types.js';
+import type { ExtractedArticle } from '../../domains/research/helpers/extract-articles.types.js';
 
 /** Accounting for the encyclopedia's current-turn passage selection. */
 interface ReferenceSelectionSummary {

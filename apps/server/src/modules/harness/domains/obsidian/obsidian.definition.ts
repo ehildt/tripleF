@@ -2,6 +2,7 @@ import {
   AssistantMessageDataDescriptor,
   AssistantResponseDataDescriptor,
   ObsidianResultDataDescriptor,
+  ObsidianTaskDataDescriptor,
   ResearchResultDataDescriptor,
 } from '@triplef/agent/schemas';
 
@@ -11,9 +12,11 @@ import type { DomainDefinition } from '../registry/domain-definition.model.js';
 export const OBSIDIAN_DOMAIN_DEFINITION = {
   domain: 'obsidian',
   role: 'ObsidianAssistant',
-  description: 'Read or curate the explicitly enabled Obsidian vault.',
+  description:
+    'Read or curate the explicitly enabled Obsidian vault. Explicit units must supply input with dataType "obsidian.task", schemaVersion 1, and data.operations listing only the requested operation categories: read, create, update, delete, or open. Delete and open are never autonomous defaults.',
   activation: 'both',
   consumes: [
+    ObsidianTaskDataDescriptor,
     AssistantMessageDataDescriptor,
     AssistantResponseDataDescriptor,
     ResearchResultDataDescriptor,

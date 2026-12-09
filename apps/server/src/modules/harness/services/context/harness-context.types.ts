@@ -1,4 +1,5 @@
 import type { IntentResult } from '@triplef/agent/schemas';
+import type { DomainOutputEvent, VisionTask } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
 import type { StepExecutionContext } from '@triplef/dynamic-step-engine';
 
@@ -42,6 +43,8 @@ interface HarnessOutputs {
   domainSubscriptions: DomainSubscription[];
   /** Required unit results ordered by selected-plan position, not completion time. */
   domainResults: HarnessDomainResult[];
+  /** Reference-only output events collected without durable publication. */
+  domainEvents: DomainOutputEvent[];
   /** Tool results available to sanitization and response generation. */
   toolResults: ToolResult[];
   /** Downloaded cloud images retained for the rewrite prompt. */
@@ -60,6 +63,10 @@ interface HarnessOutputs {
   outputTokens?: number;
   /** Target ambiguity the response must clarify; never a vault success. */
   obsidianClarification?: string;
+  /** Validated Vision JSON awaiting the parent-owned terminal response. */
+  visionContent?: string;
+  /** Guarded Vision data awaiting the parent-owned terminal response. */
+  visionData?: Record<string, unknown>;
 }
 
 /** Mutable execution context shared by the steps of one harness job. */
@@ -80,6 +87,10 @@ export type HarnessContext = StepExecutionContext<
   model: string;
   /** Model-facing chat request derived from the job payload. */
   request: ReturnType<typeof buildChatRequest>;
+  /** Original documents available for deferred Vision task routing. */
+  documentOriginals: HarnessJobPayload['meta'];
+  /** Typed PDF work resolved from stored manifests and deferred to Vision. */
+  visionTasks: VisionTask[];
   /** Stored metadata for processed uploads and derived media. */
   processedMeta: HarnessJobPayload['meta'];
   /** Raw image buffers attached to the model request. */

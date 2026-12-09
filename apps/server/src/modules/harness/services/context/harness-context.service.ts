@@ -14,7 +14,7 @@ import { buildVisionExclusionNotice } from '../../helpers/media/build-vision-exc
 import { isImageContentType } from '../../helpers/media-classification/is-image-content-type.helper.js';
 import { buildChatRequest } from '../../helpers/request/build-chat-request.helper.js';
 import { HarnessContext } from '../context/harness-context.types.js';
-import { DocumentConversionService } from '../documents/document-conversion.service.js';
+import { DocumentOriginalsService } from '../documents/originals/document-originals.service.js';
 import type { AssistantId } from '../engine/harness-step.types.js';
 import { HarnessStepRegistryService } from '../engine/harness-step-registry.service.js';
 import { mapFileEntry } from '../helpers/map-file-entry.helper.js';
@@ -24,7 +24,7 @@ import { truncateDocumentSection } from '../helpers/truncate-document-section.he
 @Injectable()
 export class HarnessContextService {
   constructor(
-    private readonly documentConversionService: DocumentConversionService,
+    private readonly documentOriginals: DocumentOriginalsService,
     private readonly objectStorage: ObjectStorageService,
     private readonly ollamaConfigService: OllamaConfigService,
     private readonly ollamaApiService: OllamaApiService,
@@ -99,18 +99,13 @@ export class HarnessContextService {
       return visionSupport;
     };
 
-    const resolvedDocuments =
-      await this.documentConversionService.resolveOriginals(
-        sessionId,
-        filters.conversationId,
-        requestId,
-        documentMeta,
-        attachedPageHashes,
-        {
-          model: filters.model,
-          ready: documentMeta.length > 0 ? await resolveVisionSupport() : false,
-        },
-      );
+    const resolvedDocuments = await this.documentOriginals.resolveOriginals(
+      sessionId,
+      filters.conversationId,
+      requestId,
+      documentMeta,
+      attachedPageHashes,
+    );
     // Belt-and-braces dedup for the fallback path — never attach the same
     // page twice.
     const newPageImageMeta = resolvedDocuments.pageImageMeta.filter(
@@ -221,6 +216,8 @@ export class HarnessContextService {
       buffers,
       files,
       documentSections: resolvedDocuments.textSections,
+      documentOriginals: documentMeta.map((entry) => ({ ...entry })),
+      visionTasks: resolvedDocuments.visionTasks,
       roomId: filters.roomId,
       event: filters.event,
       stream: filters.stream ?? false,
@@ -236,6 +233,7 @@ export class HarnessContextService {
         domainDependencies: [],
         domainSubscriptions: [],
         domainResults: [],
+        domainEvents: [],
       },
       done: false,
     };

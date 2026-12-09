@@ -11,9 +11,10 @@ import type { DatabaseConfig } from '../../database/configs/database-config.adap
 import { DATABASE_CONFIG } from '../../database/constants/database.constants.js';
 
 /**
- * Database access for globally persisted provider overrides (serper,
- * ollama, sources). The `values` JSON holds the raw overrides record with
- * apiKey fields already encrypted by the caller — this repository never
+ * Database access for globally persisted provider and runtime overrides
+ * (serper, ollama, sources, Sharp, interpretation). The `values` JSON holds
+ * each raw overrides record with
+ * API-key fields already encrypted by the caller — this repository never
  * sees plaintext secrets.
  */
 @Injectable()

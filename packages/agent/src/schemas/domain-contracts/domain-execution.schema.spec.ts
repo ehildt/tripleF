@@ -22,6 +22,36 @@ describe('DomainExecutionUnitSchema', () => {
     expect(DomainExecutionUnitSchema.parse(input)).toEqual(makeUnit());
   });
 
+  it('accepts an optional exact-version JSON task input', () => {
+    const result = DomainExecutionUnitSchema.parse({
+      ...makeUnit(),
+      input: {
+        dataType: 'obsidian.task',
+        schemaVersion: 1,
+        data: { operations: ['read'] },
+      },
+    });
+
+    expect(result.input).toEqual({
+      dataType: 'obsidian.task',
+      schemaVersion: 1,
+      data: { operations: ['read'] },
+    });
+  });
+
+  it('rejects non-JSON task input data', () => {
+    const result = DomainExecutionUnitSchema.safeParse({
+      ...makeUnit(),
+      input: {
+        dataType: 'obsidian.task',
+        schemaVersion: 1,
+        data: { invalid: undefined },
+      },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it('rejects more than seven dependencies', () => {
     const result = DomainExecutionUnitSchema.safeParse({
       ...makeUnit(),

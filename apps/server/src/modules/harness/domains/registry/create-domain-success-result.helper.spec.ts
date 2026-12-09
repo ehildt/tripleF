@@ -2,11 +2,11 @@ import type { ResearchResult } from '@triplef/agent/schemas';
 import { describe, expect, it } from 'vitest';
 
 import type { CompiledDomainUnit } from '../../helpers/planning/compile-domain-plan.helper.types.js';
-import type { HarnessContext } from '../../services/context/harness-context.types.js';
 import { ASSISTANT_DOMAIN_DEFINITION } from '../assistant/assistant.definition.js';
 import { RESEARCH_DOMAIN_DEFINITION } from '../research/research.definition.js';
 
 import { createDomainSuccessResult } from './create-domain-success-result.helper.js';
+import type { DomainUnitContext } from './domain-unit-context.model.js';
 
 const unit: CompiledDomainUnit = {
   id: 'research-1',
@@ -30,7 +30,7 @@ describe('createDomainSuccessResult', () => {
     };
 
     const result = createDomainSuccessResult({
-      ctx: { requestId: 'request-1' } as HarnessContext,
+      ctx: { requestId: 'request-1' } as DomainUnitContext,
       unit,
       definition: RESEARCH_DOMAIN_DEFINITION,
       toolResults,
@@ -52,7 +52,7 @@ describe('createDomainSuccessResult', () => {
   it('rejects output that does not match the producer descriptor', () => {
     expect(() =>
       createDomainSuccessResult({
-        ctx: { requestId: 'request-1' } as HarnessContext,
+        ctx: { requestId: 'request-1' } as DomainUnitContext,
         unit,
         definition: RESEARCH_DOMAIN_DEFINITION,
         toolResults: [],
@@ -65,7 +65,7 @@ describe('createDomainSuccessResult', () => {
   it('rejects definitions without one unambiguous produced result descriptor', () => {
     expect(() =>
       createDomainSuccessResult({
-        ctx: { requestId: 'request-1' } as HarnessContext,
+        ctx: { requestId: 'request-1' } as DomainUnitContext,
         unit: { ...unit, domain: 'assistant' },
         definition: ASSISTANT_DOMAIN_DEFINITION,
         toolResults: [],

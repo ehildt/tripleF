@@ -1,14 +1,15 @@
-import type { IntentResult } from '@triplef/agent/schemas';
-import type { InputMessage, ToolResult } from '@triplef/ai-sdk';
+import type { InputMessage } from '@triplef/ai-sdk';
 
-/** Inputs for the isolated post-research Obsidian curation model call. */
+import type { DomainResolvedInput } from '../../registry/domain-unit-context.model.js';
+
+/** Inputs for the isolated typed Obsidian execution call. */
 export interface BuildObsidianCurationMessagesParams {
-  /** Conversation messages available for history selection. */
-  messages: InputMessage[];
-  /** Classified intent controlling template, tools, and context summary. */
-  intent: IntentResult;
-  /** Completed research results serialized as bounded model context. */
-  toolResults: ToolResult[];
+  /** Isolated conversation messages retained for an explicit vault operation. */
+  messages: readonly InputMessage[];
+  /** Self-contained task from the compiled Obsidian execution unit. */
+  task: string;
+  /** Validated typed producer inputs serialized as bounded model context. */
+  inputs: readonly DomainResolvedInput[];
   /** Whether the conversation permits autonomous create/update curation. */
   autoSave: boolean;
   /** Vault-relative working note explicitly adopted by the conversation. */

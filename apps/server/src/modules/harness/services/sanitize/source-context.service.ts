@@ -21,7 +21,7 @@ import type {
 } from '../../domains/media/helpers/extract-media-from-tools.types.js';
 import { extractPlaces } from '../../domains/places/helpers/extract-places.helper.js';
 import { extractReviews } from '../../domains/places/helpers/extract-reviews.helper.js';
-import { extractArticles } from '../../domains/research/helpers/extract-articles-from-tools.helper.js';
+import { extractArticles } from '../../domains/research/helpers/extract-articles.helper.js';
 import { extractReferences } from '../../domains/research/helpers/extract-references.helper.js';
 import { partitionByLanguage } from '../../helpers/language/partition-by-language.helper.js';
 import { tagLanguage } from '../../helpers/language/tag-language.helper.js';
@@ -67,6 +67,7 @@ export class SourceContextService {
     const searchResults = articles
       .map(mapArticleToSearchResult)
       .filter((result) => result.url && result.snippet.trim().length > 0);
+
     const referenceContext = await this.selectReferences(
       ctx,
       applySourcePolicy(
@@ -75,6 +76,7 @@ export class SourceContextService {
       ),
       searchResults,
     );
+
     const sourceImages = applySourcePolicy(images, sources);
     const sourceVideos = applySourcePolicy(videos, sources);
     const shopOffers = extractShopOffers(toolResults);
@@ -96,6 +98,7 @@ export class SourceContextService {
     const contentLanguages = (ctx.outputs.intent?.contentLanguages ?? []).map(
       (code) => code.toLowerCase(),
     );
+
     await Promise.all([
       tagLanguage(
         articles,
@@ -106,20 +109,24 @@ export class SourceContextService {
         (video) => `${video.title ?? ''} ${video.description ?? ''}`,
       ),
     ]);
+
     const articlePool = partitionByLanguage(
       articles,
       userLanguage,
       contentLanguages,
     );
+
     const videoPool = partitionByLanguage(
       sourceVideos,
       userLanguage,
       contentLanguages,
     );
+
     const internationalArticles = articlePool.international.slice(
       0,
       INTERNATIONAL_ARTICLE_LIMIT,
     );
+
     const internationalVideos = videoPool.international.slice(
       0,
       INTERNATIONAL_VIDEO_LIMIT,
@@ -177,7 +184,9 @@ export class SourceContextService {
         normalized.push(reference);
         continue;
       }
+
       const capped = limitText(content, referenceDocumentChars);
+
       documents.push({
         url: typeof reference.url === 'string' ? reference.url : undefined,
         title:
@@ -191,10 +200,10 @@ export class SourceContextService {
       ctx.outputs.intent?.contextSummary?.trim() ||
       ctx.lastUserPrompt?.trim() ||
       '';
+
     if (!query) return { references: normalized };
-    if (documents.length === 0 && searchResults.length === 0) {
+    if (documents.length === 0 && searchResults.length === 0)
       return { references: normalized };
-    }
 
     const selection = await this.memoryEncyclopedia.selectContext({
       query,
@@ -204,6 +213,7 @@ export class SourceContextService {
       partitionScope: ctx.memoryPartition ?? ctx.sessionId ?? 'global',
       model: ctx.model,
     });
+
     if (!selection) {
       this.logger.warn(SourceContextService.name, {
         msg: 'Reference selection unavailable — falling back to full references',
@@ -220,6 +230,7 @@ export class SourceContextService {
       consideredChunks: selection.consideredChunks,
       selectedChunks: selection.selectedChunks,
     });
+
     return {
       references: selection.chunks.map(({ url, title, content }) => ({
         url,

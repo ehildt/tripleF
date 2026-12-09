@@ -19,6 +19,10 @@ export type InterpretResult = {
 export type InterpretParams = {
   /** Request filters used to resolve effective domain enablement. */
   filters?: HarnessJobPayload['filters'];
+  /** Whether the selected model can execute the request's attached visual work. */
+  visionAvailable?: boolean;
+  /** Whether attached image/PDF work requires Vision routing. */
+  hasAttachments?: boolean;
   /** Root request identity used in diagnostics and deterministic plan IDs. */
   requestId: string;
   /** Model selected for classification. */

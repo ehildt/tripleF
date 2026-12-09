@@ -5,7 +5,7 @@ import {
 
 import type { DomainDefinition } from '../registry/domain-definition.model.js';
 
-/** Vision definition registered but deliberately unavailable until its 1D worker migration. */
+/** Typed Vision definition for attached image and deferred PDF-page execution. */
 export const VISION_DOMAIN_DEFINITION = {
   domain: 'vision',
   role: 'VisionAssistant',

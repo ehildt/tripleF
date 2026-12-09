@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { getObsidianCurationToolNames } from './get-obsidian-curation-tool-names.helper.js';
 
 describe('getObsidianCurationToolNames', () => {
-  it('offers green autonomy without open or delete', () => {
-    expect(getObsidianCurationToolNames(true, [])).toEqual([
+  it('maps create/update grants without granting open or delete', () => {
+    expect(getObsidianCurationToolNames(['create', 'update'])).toEqual([
       'obsidianSearchNotes',
       'obsidianReadNote',
       'obsidianCreateNote',
@@ -12,13 +12,8 @@ describe('getObsidianCurationToolNames', () => {
     ]);
   });
 
-  it('defers open until an explicit create/update can complete', () => {
-    expect(
-      getObsidianCurationToolNames(false, [
-        'obsidianCreateNote',
-        'obsidianOpenNote',
-      ]),
-    ).toEqual([
+  it('maps an explicit open grant alongside create', () => {
+    expect(getObsidianCurationToolNames(['create', 'open'])).toEqual([
       'obsidianSearchNotes',
       'obsidianReadNote',
       'obsidianCreateNote',
@@ -27,11 +22,13 @@ describe('getObsidianCurationToolNames', () => {
   });
 
   it('adds only an explicitly requested destructive operation', () => {
-    expect(
-      getObsidianCurationToolNames(true, ['obsidianDeleteNote']),
-    ).toContain('obsidianDeleteNote');
-    expect(getObsidianCurationToolNames(false, ['obsidianCreateNote'])).toEqual(
-      ['obsidianSearchNotes', 'obsidianReadNote', 'obsidianCreateNote'],
+    expect(getObsidianCurationToolNames(['delete'])).toContain(
+      'obsidianDeleteNote',
     );
+    expect(getObsidianCurationToolNames(['create'])).toEqual([
+      'obsidianSearchNotes',
+      'obsidianReadNote',
+      'obsidianCreateNote',
+    ]);
   });
 });
