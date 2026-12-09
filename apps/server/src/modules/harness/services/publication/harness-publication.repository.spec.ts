@@ -56,6 +56,7 @@ function createOutbox(
     requestId: params.envelope.requestId,
     rootJobId: params.rootJobId,
     handoffRef: params.envelope.outputRef,
+    dispatchJobId: null,
     envelope: params.envelope as Prisma.JsonValue,
     publishedAt: null,
     failedAt: null,
@@ -72,7 +73,9 @@ function createRepository() {
     },
     harnessDomainOutbox: {
       findUnique: vi.fn(),
+      findMany: vi.fn(),
       createMany: vi.fn(),
+      updateMany: vi.fn(),
     },
   };
   const prisma = {
@@ -83,6 +86,10 @@ function createRepository() {
     harnessDomainHandoff: {
       findFirst: vi.fn(),
       deleteMany: vi.fn(),
+    },
+    harnessDomainOutbox: {
+      findMany: vi.fn(),
+      updateMany: vi.fn(),
     },
   };
   const repository = new HarnessPublicationRepository({
@@ -254,6 +261,77 @@ describe('HarnessPublicationRepository', () => {
         outputType: 'research.result',
         schemaVersion: 1,
         expiresAt: { gt: now },
+      },
+    });
+  });
+
+  it('reads a bounded ordered batch without terminal publication outcomes', async () => {
+    const { repository, prisma } = createRepository();
+    prisma.harnessDomainOutbox.findMany.mockResolvedValue([]);
+
+    await repository.listUnpublished(100);
+
+    expect(prisma.harnessDomainOutbox.findMany).toHaveBeenCalledWith({
+      where: { publishedAt: null, failedAt: null },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+    });
+  });
+
+  it('records actual queue acceptance only for an unresolved event', async () => {
+    const { repository, prisma } = createRepository();
+    const publishedAt = new Date('2026-12-09T12:00:00.000Z');
+    prisma.harnessDomainOutbox.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      repository.markPublished({
+        eventId: 'event-1',
+        dispatchJobId: 'output-dispatch-job-1',
+        publishedAt,
+      }),
+    ).resolves.toBe(true);
+
+    expect(prisma.harnessDomainOutbox.updateMany).toHaveBeenCalledWith({
+      where: { eventId: 'event-1', publishedAt: null, failedAt: null },
+      data: {
+        dispatchJobId: 'output-dispatch-job-1',
+        publishedAt,
+        lastError: null,
+      },
+    });
+  });
+
+  it('treats a concurrent publication transition as already handled', async () => {
+    const { repository, prisma } = createRepository();
+    prisma.harnessDomainOutbox.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      repository.markPublished({
+        eventId: 'event-1',
+        dispatchJobId: 'output-dispatch-job-1',
+        publishedAt: new Date(),
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it('marks only permanent pre-publication failures', async () => {
+    const { repository, prisma } = createRepository();
+    const failedAt = new Date('2026-12-09T12:00:00.000Z');
+    prisma.harnessDomainOutbox.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      repository.markFailed({
+        eventId: 'event-1',
+        failedAt,
+        error: 'Harness domain output expired before publication',
+      }),
+    ).resolves.toBe(true);
+
+    expect(prisma.harnessDomainOutbox.updateMany).toHaveBeenCalledWith({
+      where: { eventId: 'event-1', publishedAt: null, failedAt: null },
+      data: {
+        failedAt,
+        lastError: 'Harness domain output expired before publication',
       },
     });
   });

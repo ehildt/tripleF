@@ -211,6 +211,7 @@ export const HarnessDomainOutboxScalarFieldEnum = {
   requestId: 'requestId',
   rootJobId: 'rootJobId',
   handoffRef: 'handoffRef',
+  dispatchJobId: 'dispatchJobId',
   envelope: 'envelope',
   publishedAt: 'publishedAt',
   failedAt: 'failedAt',

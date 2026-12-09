@@ -201,18 +201,20 @@ model HarnessDomainHandoff {
  * BullMQ side effects occur only after this record commits.
  */
 model HarnessDomainOutbox {
-  eventId     String               @id @db.VarChar(512)
-  requestId   String               @db.VarChar(255)
-  rootJobId   String               @db.VarChar(255)
-  handoffRef  String               @unique @db.VarChar(512)
-  envelope    Json
-  publishedAt DateTime?
-  failedAt    DateTime?
-  lastError   String?              @db.VarChar(2000)
-  createdAt   DateTime
-  handoff     HarnessDomainHandoff @relation(fields: [handoffRef], references: [outputRef], onDelete: Cascade)
+  eventId       String               @id @db.VarChar(512)
+  requestId     String               @db.VarChar(255)
+  rootJobId     String               @db.VarChar(255)
+  handoffRef    String               @unique @db.VarChar(512)
+  dispatchJobId String?              @db.VarChar(80)
+  envelope      Json
+  publishedAt   DateTime?
+  failedAt      DateTime?
+  lastError     String?              @db.VarChar(2000)
+  createdAt     DateTime
+  handoff       HarnessDomainHandoff @relation(fields: [handoffRef], references: [outputRef], onDelete: Cascade)
 
   @@index([publishedAt, failedAt, createdAt])
+  @@index([dispatchJobId])
   @@index([requestId, createdAt])
   @@map("harness_domain_outbox")
 }
