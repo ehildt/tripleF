@@ -159,7 +159,12 @@ describe('HarnessProcessor', () => {
       queueName: 'harness',
       id: 'job-1',
       attemptsMade: 1,
-      data: { meta: [], filters: {} },
+      data: {
+        kind: 'parent-request',
+        requestId: 'req-1',
+        meta: [],
+        filters: {},
+      },
       remove: vi.fn().mockResolvedValue(undefined),
       ...overrides,
     } as Job<HarnessJobPayload>;
