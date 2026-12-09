@@ -856,13 +856,15 @@ export type $MemoryTaxonomyAliasPayload<
       id: string;
       nodeId: string;
       /**
-       * * Denormalized node scope (same values — powers the unique lookup).
+       * *
+       *    * Denormalized node scope (same values — powers the unique lookup).
        */
       lane: string;
       scopeKey: string;
       kind: string;
       /**
-       * * The normalized variant label that resolves to the node.
+       * *
+       *    * The normalized variant label that resolves to the node.
        */
       alias: string;
       source: string;

@@ -667,26 +667,31 @@ export type $MemoryEncyclopediaInsertLedgerPayload<
       id: string;
       url: string;
       /**
-       * * Hash of the full cleaned document content — the supersede identity.
+       * *
+       *    * Hash of the full cleaned document content — the supersede identity.
        */
       contentHash: string;
       /**
-       * * Number of chunk points this document version stored.
+       * *
+       *    * Number of chunk points this document version stored.
        */
       chunkCount: number;
       /**
-       * * Partition that fetched the content — provenance, not a scope filter.
+       * *
+       *    * Partition that fetched the content — provenance, not a scope filter.
        */
       partitionScope: string;
       title: string | null;
       requestId: string | null;
       createdAt: Date;
       /**
-       * * null = pending consolidation; set once the sweep processed this insert.
+       * *
+       *    * null = pending consolidation; set once the sweep processed this insert.
        */
       sweptAt: Date | null;
       /**
-       * * null = pending classification; set once the classify job labeled the document.
+       * *
+       *    * null = pending classification; set once the classify job labeled the document.
        */
       classifiedAt: Date | null;
     },

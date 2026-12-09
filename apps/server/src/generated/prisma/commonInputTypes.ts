@@ -355,6 +355,152 @@ export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>;
 };
 
+export type EnumHarnessDomainRunStatusFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.HarnessDomainRunStatus
+    | Prisma.EnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainRunStatus[]
+    | Prisma.ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainRunStatus[]
+    | Prisma.ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainRunStatusFilter<$PrismaModel>
+    | $Enums.HarnessDomainRunStatus;
+};
+
+export type IntNullableFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null;
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null;
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null;
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  not?: Prisma.NestedIntNullableFilter<$PrismaModel> | number | null;
+};
+
+export type EnumHarnessDomainRunStatusWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.HarnessDomainRunStatus
+    | Prisma.EnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainRunStatus[]
+    | Prisma.ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainRunStatus[]
+    | Prisma.ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainRunStatusWithAggregatesFilter<$PrismaModel>
+    | $Enums.HarnessDomainRunStatus;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumHarnessDomainRunStatusFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumHarnessDomainRunStatusFilter<$PrismaModel>;
+};
+
+export type IntNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null;
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null;
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null;
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  not?:
+    Prisma.NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null;
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>;
+  _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+  _min?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+  _max?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+};
+
+export type BoolFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>;
+  not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean;
+};
+
+export type EnumHarnessDomainActivationFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.HarnessDomainActivation
+    | Prisma.EnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainActivation[]
+    | Prisma.ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainActivation[]
+    | Prisma.ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainActivationFilter<$PrismaModel>
+    | $Enums.HarnessDomainActivation;
+};
+
+export type EnumHarnessDomainUnitStateFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.HarnessDomainUnitState
+    | Prisma.EnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainUnitState[]
+    | Prisma.ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainUnitState[]
+    | Prisma.ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainUnitStateFilter<$PrismaModel>
+    | $Enums.HarnessDomainUnitState;
+};
+
+export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>;
+  not?: Prisma.NestedBoolWithAggregatesFilter<$PrismaModel> | boolean;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedBoolFilter<$PrismaModel>;
+  _max?: Prisma.NestedBoolFilter<$PrismaModel>;
+};
+
+export type EnumHarnessDomainActivationWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.HarnessDomainActivation
+    | Prisma.EnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainActivation[]
+    | Prisma.ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainActivation[]
+    | Prisma.ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainActivationWithAggregatesFilter<$PrismaModel>
+    | $Enums.HarnessDomainActivation;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumHarnessDomainActivationFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumHarnessDomainActivationFilter<$PrismaModel>;
+};
+
+export type EnumHarnessDomainUnitStateWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.HarnessDomainUnitState
+    | Prisma.EnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainUnitState[]
+    | Prisma.ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainUnitState[]
+    | Prisma.ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainUnitStateWithAggregatesFilter<$PrismaModel>
+    | $Enums.HarnessDomainUnitState;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumHarnessDomainUnitStateFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumHarnessDomainUnitStateFilter<$PrismaModel>;
+};
+
 export type EnumShownMediaKindFilter<$PrismaModel = never> = {
   equals?:
     | $Enums.ShownMediaKind
@@ -744,6 +890,152 @@ export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>;
 };
 
+export type NestedEnumHarnessDomainRunStatusFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.HarnessDomainRunStatus
+    | Prisma.EnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainRunStatus[]
+    | Prisma.ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainRunStatus[]
+    | Prisma.ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainRunStatusFilter<$PrismaModel>
+    | $Enums.HarnessDomainRunStatus;
+};
+
+export type NestedEnumHarnessDomainRunStatusWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.HarnessDomainRunStatus
+    | Prisma.EnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainRunStatus[]
+    | Prisma.ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainRunStatus[]
+    | Prisma.ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainRunStatusWithAggregatesFilter<$PrismaModel>
+    | $Enums.HarnessDomainRunStatus;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumHarnessDomainRunStatusFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumHarnessDomainRunStatusFilter<$PrismaModel>;
+};
+
+export type NestedIntNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.IntFieldRefInput<$PrismaModel> | null;
+  in?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null;
+  notIn?: number[] | Prisma.ListIntFieldRefInput<$PrismaModel> | null;
+  lt?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  lte?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  gt?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  gte?: number | Prisma.IntFieldRefInput<$PrismaModel>;
+  not?:
+    Prisma.NestedIntNullableWithAggregatesFilter<$PrismaModel> | number | null;
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+  _avg?: Prisma.NestedFloatNullableFilter<$PrismaModel>;
+  _sum?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+  _min?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+  _max?: Prisma.NestedIntNullableFilter<$PrismaModel>;
+};
+
+export type NestedFloatNullableFilter<$PrismaModel = never> = {
+  equals?: number | Prisma.FloatFieldRefInput<$PrismaModel> | null;
+  in?: number[] | Prisma.ListFloatFieldRefInput<$PrismaModel> | null;
+  notIn?: number[] | Prisma.ListFloatFieldRefInput<$PrismaModel> | null;
+  lt?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
+  lte?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
+  gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
+  gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
+  not?: Prisma.NestedFloatNullableFilter<$PrismaModel> | number | null;
+};
+
+export type NestedBoolFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>;
+  not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean;
+};
+
+export type NestedEnumHarnessDomainActivationFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.HarnessDomainActivation
+    | Prisma.EnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainActivation[]
+    | Prisma.ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainActivation[]
+    | Prisma.ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainActivationFilter<$PrismaModel>
+    | $Enums.HarnessDomainActivation;
+};
+
+export type NestedEnumHarnessDomainUnitStateFilter<$PrismaModel = never> = {
+  equals?:
+    | $Enums.HarnessDomainUnitState
+    | Prisma.EnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainUnitState[]
+    | Prisma.ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainUnitState[]
+    | Prisma.ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainUnitStateFilter<$PrismaModel>
+    | $Enums.HarnessDomainUnitState;
+};
+
+export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>;
+  not?: Prisma.NestedBoolWithAggregatesFilter<$PrismaModel> | boolean;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedBoolFilter<$PrismaModel>;
+  _max?: Prisma.NestedBoolFilter<$PrismaModel>;
+};
+
+export type NestedEnumHarnessDomainActivationWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.HarnessDomainActivation
+    | Prisma.EnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainActivation[]
+    | Prisma.ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainActivation[]
+    | Prisma.ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainActivationWithAggregatesFilter<$PrismaModel>
+    | $Enums.HarnessDomainActivation;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumHarnessDomainActivationFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumHarnessDomainActivationFilter<$PrismaModel>;
+};
+
+export type NestedEnumHarnessDomainUnitStateWithAggregatesFilter<
+  $PrismaModel = never,
+> = {
+  equals?:
+    | $Enums.HarnessDomainUnitState
+    | Prisma.EnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  in?:
+    | $Enums.HarnessDomainUnitState[]
+    | Prisma.ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  notIn?:
+    | $Enums.HarnessDomainUnitState[]
+    | Prisma.ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel>;
+  not?:
+    | Prisma.NestedEnumHarnessDomainUnitStateWithAggregatesFilter<$PrismaModel>
+    | $Enums.HarnessDomainUnitState;
+  _count?: Prisma.NestedIntFilter<$PrismaModel>;
+  _min?: Prisma.NestedEnumHarnessDomainUnitStateFilter<$PrismaModel>;
+  _max?: Prisma.NestedEnumHarnessDomainUnitStateFilter<$PrismaModel>;
+};
+
 export type NestedEnumShownMediaKindFilter<$PrismaModel = never> = {
   equals?:
     | $Enums.ShownMediaKind
@@ -776,17 +1068,6 @@ export type NestedEnumShownMediaKindWithAggregatesFilter<$PrismaModel = never> =
     _min?: Prisma.NestedEnumShownMediaKindFilter<$PrismaModel>;
     _max?: Prisma.NestedEnumShownMediaKindFilter<$PrismaModel>;
   };
-
-export type NestedFloatNullableFilter<$PrismaModel = never> = {
-  equals?: number | Prisma.FloatFieldRefInput<$PrismaModel> | null;
-  in?: number[] | Prisma.ListFloatFieldRefInput<$PrismaModel> | null;
-  notIn?: number[] | Prisma.ListFloatFieldRefInput<$PrismaModel> | null;
-  lt?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
-  lte?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
-  gt?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
-  gte?: number | Prisma.FloatFieldRefInput<$PrismaModel>;
-  not?: Prisma.NestedFloatNullableFilter<$PrismaModel> | number | null;
-};
 
 export type NestedBigIntFilter<$PrismaModel = never> = {
   equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>;

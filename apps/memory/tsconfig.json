@@ -19,5 +19,6 @@
     "prettier.config.mjs",
     "vitest.config.ts",
     "prisma.config.ts"
-  ]
+  ],
+  "exclude": ["src/generated"]
 }

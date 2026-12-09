@@ -27,6 +27,30 @@ export type DeadLetterJob = Prisma.DeadLetterJobModel;
  */
 export type HarnessConversation = Prisma.HarnessConversationModel;
 /**
+ * Model HarnessDomainRun
+ * *
+ *  * Durable root state for one logical harness request and its compiled plan.
+ */
+export type HarnessDomainRun = Prisma.HarnessDomainRunModel;
+/**
+ * Model HarnessDomainUnit
+ * *
+ *  * Durable task, policy, and dispatch state for one request-local domain unit.
+ */
+export type HarnessDomainUnit = Prisma.HarnessDomainUnitModel;
+/**
+ * Model HarnessDomainDependency
+ * *
+ *  * Normalized control edge; consumers are queryable by producer unit.
+ */
+export type HarnessDomainDependency = Prisma.HarnessDomainDependencyModel;
+/**
+ * Model HarnessDomainSubscription
+ * *
+ *  * Exact-version output subscription and its request-scoped activation state.
+ */
+export type HarnessDomainSubscription = Prisma.HarnessDomainSubscriptionModel;
+/**
  * Model HarnessConfig
  *
  */
@@ -117,7 +141,6 @@ export type MemoryEncyclopediaInsertLedger =
  *  * the link threshold at store time. Written incrementally by the store paths
  *  * (each new point links to its top-k nearest neighbors) and cascaded on
  *  * delete, so the dashboard reads a ready graph with zero Qdrant round-trips.
- *  *
  *  * `lane` + `collection` + `scopeKey` scope the graph: partition facts and
  *  * cognition insights live in the memory collection (scope = the space key),
  *  * encyclopedia chunks in the encyclopedia collection (scope = 'global'). `collection`
@@ -146,7 +169,6 @@ export type MemoryFriction = Prisma.MemoryFrictionModel;
  *  * into a title + summary. The summary is the cluster's "report" — the
  *  * connective tissue that lets retrieval answer cross-cutting questions
  *  * without reading every member.
- *  *
  *  * Scoped like MemoryLink: `lane` + `collection` + `scopeKey` identify the
  *  * space. `fingerprint` is the hash of the sorted member ids — the drift
  *  * signal: a cluster whose membership changed gets a new fingerprint (and
@@ -168,7 +190,6 @@ export type MemoryMainNode = Prisma.MemoryMainNodeModel;
  *  * e.g. `project zomboid`), `tag` (flat recall vocabulary). Scope =
  *  * (lane, scopeKey): partition facts per partition key, encyclopedia labels
  *  * under 'global'; the cognition lane is path-routed and taxonomy-free.
- *  *
  *  * The registry is the AI's read-only pick-list and the user's rename/merge
  *  * surface: persisted rows are never model-rewritten, only adopted (the probe
  *  * tool picks an id, or mints a new row via CREATE_NEW). Deliberately NOT

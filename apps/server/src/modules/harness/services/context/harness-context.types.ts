@@ -83,6 +83,10 @@ export type HarnessContext = StepExecutionContext<
   memoryCognition?: string;
   /** Request filters and connection settings carried by the job. */
   filters: HarnessJobPayload['filters'];
+  /** Technical BullMQ root identity for guarded durable transitions. */
+  rootJobId?: string;
+  /** One-based processing attempt captured when the parent starts. */
+  runAttempt?: number;
   /** Model selected for the current turn. */
   model: string;
   /** Model-facing chat request derived from the job payload. */

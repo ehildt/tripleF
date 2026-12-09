@@ -20,7 +20,6 @@ import type * as Prisma from '../internal/prismaNamespace.js';
  *  * e.g. `project zomboid`), `tag` (flat recall vocabulary). Scope =
  *  * (lane, scopeKey): partition facts per partition key, encyclopedia labels
  *  * under 'global'; the cognition lane is path-routed and taxonomy-free.
- *  *
  *  * The registry is the AI's read-only pick-list and the user's rename/merge
  *  * surface: persisted rows are never model-rewritten, only adopted (the probe
  *  * tool picks an id, or mints a new row via CREATE_NEW). Deliberately NOT
@@ -950,51 +949,63 @@ export type $MemoryTaxonomyNodePayload<
     {
       id: string;
       /**
-       * * 'partition' | 'encyclopedia' (cognition is path-routed, taxonomy-free).
+       * *
+       *    * 'partition' | 'encyclopedia' (cognition is path-routed, taxonomy-free).
        */
       lane: string;
       /**
-       * * Space key: partition key / 'global' (encyclopedia).
+       * *
+       *    * Space key: partition key / 'global' (encyclopedia).
        */
       scopeKey: string;
       /**
-       * * 'cluster' | 'community' | 'hub' | 'tag'.
+       * *
+       *    * 'cluster' | 'community' | 'hub' | 'tag'.
        */
       kind: string;
       /**
-       * * Id of the node one tier up; '' for cluster roots and flat tags.
+       * *
+       *    * Id of the node one tier up; '' for cluster roots and flat tags.
        */
       parentId: string;
       /**
-       * * Canonical display label as adopted at creation.
+       * *
+       *    * Canonical display label as adopted at creation.
        */
       name: string;
       /**
-       * * Normalized lookup form (trim/lowercase/folded) — uniqueness + snapping.
+       * *
+       *    * Normalized lookup form (trim/lowercase/folded) — uniqueness + snapping.
        */
       normalizedName: string;
       /**
-       * * Lucide allowlist icon name (macro-nodes; model-suggested on create, user-overridable).
+       * *
+       *    * Lucide allowlist icon name (macro-nodes; model-suggested on create, user-overridable).
        */
       icon: string | null;
       /**
-       * * Concise semantic summary of what belongs under this label.
+       * *
+       *    * Concise semantic summary of what belongs under this label.
        */
       summary: string | null;
       /**
-       * * 'model' | 'user' — who minted the label.
+       * *
+       *    * 'model' | 'user' — who minted the label.
        */
       createdBy: string;
       /**
-       * * Last reflection pass that touched points under this label.
+       * *
+       *    * Last reflection pass that touched points under this label.
        */
       lastReflectedAt: Date | null;
       /**
-       * * Last consolidation pass that touched points under this label.
+       * *
+       *    * Last consolidation pass that touched points under this label.
        */
       lastConsolidatedAt: Date | null;
       /**
-       * * Last relink pass that touched points under this label.
+       * *
+       *    * Last relink pass that touched points under this label.
        */
       lastRelinkedAt: Date | null;
       createdAt: Date;

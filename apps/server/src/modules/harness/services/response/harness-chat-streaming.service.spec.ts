@@ -100,6 +100,23 @@ describe('HarnessChatStreamingService', () => {
     expect(aiSdkService.generateChat).not.toHaveBeenCalled();
   });
 
+  it('lets a resolved cancellation suppress a conflicting error outcome', async () => {
+    const ctx = {
+      doneReason: 'error',
+      requestId: 'req-1',
+      filters: {},
+      model: 'model',
+      roomId: 'room-1',
+      event: 'harness',
+      error: 'boom',
+      outputs: {},
+    } as any;
+
+    await service.streamResult(ctx, 'cancelled');
+
+    expect(io.emitTo).not.toHaveBeenCalled();
+  });
+
   it('emits error payload as text template delta and does not call AI SDK', async () => {
     const ctx = {
       doneReason: 'error',
@@ -109,6 +126,7 @@ describe('HarnessChatStreamingService', () => {
       roomId: 'room-1',
       event: 'harness',
       error: 'boom',
+      outputs: {},
     } as any;
 
     await service.streamResult(ctx);

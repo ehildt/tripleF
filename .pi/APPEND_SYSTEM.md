@@ -1,6 +1,7 @@
 # Agent Behavior
 
 - Do **not** use generated scripts, one-off automation, or custom tooling to bulk-modify the codebase without explicit user approval. Prefer manual, reviewable edits or project-native tooling (skills, linters, formatters).
+- Never directly inspect, search, read, edit, format, lint, generate, delete, or otherwise touch `apps/server/src/generated/` or `apps/memory/src/generated/`, including their subdirectories. Exclude both directories from agent-driven file searches, refactors, fixes, and direct quality-gate targets. Treat their contents as generator-owned output: if a task appears to require changes there, stop and ask the user or change the owning generator or source schema instead. Project-wide tools may resolve generated imports during normal compilation; never individually target or modify the generated files.
 - Do **not** implement workarounds, shortcuts, or brittle hacks to bypass a proper solution. If the correct implementation requires more effort, architecture, or user input, do the correct implementation.
 - Do **not** introduce custom implementations, abstractions, or project-wide conventions without first proposing them to the user and getting explicit approval. Prefer the patterns and tooling already present in the codebase.
 - Do **not** be lazy. Fully implement the requested behavior — type safety, edge cases, and cleanup — without waiting to be prompted for each step. (Tests, stories, and browser automation are the exception: they require explicit user consent — see below.)

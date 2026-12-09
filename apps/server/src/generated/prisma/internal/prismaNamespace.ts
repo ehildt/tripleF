@@ -429,6 +429,10 @@ type FieldRefInputType<Model, FieldType> = Model extends never
 export const ModelName = {
   DeadLetterJob: 'DeadLetterJob',
   HarnessConversation: 'HarnessConversation',
+  HarnessDomainRun: 'HarnessDomainRun',
+  HarnessDomainUnit: 'HarnessDomainUnit',
+  HarnessDomainDependency: 'HarnessDomainDependency',
+  HarnessDomainSubscription: 'HarnessDomainSubscription',
   HarnessConfig: 'HarnessConfig',
   HarnessShownMedia: 'HarnessShownMedia',
   HarnessProviderOverride: 'HarnessProviderOverride',
@@ -468,6 +472,10 @@ export type TypeMap<
     modelProps:
       | 'deadLetterJob'
       | 'harnessConversation'
+      | 'harnessDomainRun'
+      | 'harnessDomainUnit'
+      | 'harnessDomainDependency'
+      | 'harnessDomainSubscription'
       | 'harnessConfig'
       | 'harnessShownMedia'
       | 'harnessProviderOverride'
@@ -634,6 +642,310 @@ export type TypeMap<
           args: Prisma.HarnessConversationCountArgs<ExtArgs>;
           result:
             | runtime.Types.Utils.Optional<Prisma.HarnessConversationCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    HarnessDomainRun: {
+      payload: Prisma.$HarnessDomainRunPayload<ExtArgs>;
+      fields: Prisma.HarnessDomainRunFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.HarnessDomainRunFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.HarnessDomainRunFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>;
+        };
+        findFirst: {
+          args: Prisma.HarnessDomainRunFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.HarnessDomainRunFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>;
+        };
+        findMany: {
+          args: Prisma.HarnessDomainRunFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>[];
+        };
+        create: {
+          args: Prisma.HarnessDomainRunCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>;
+        };
+        createMany: {
+          args: Prisma.HarnessDomainRunCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.HarnessDomainRunCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>[];
+        };
+        delete: {
+          args: Prisma.HarnessDomainRunDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>;
+        };
+        update: {
+          args: Prisma.HarnessDomainRunUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>;
+        };
+        deleteMany: {
+          args: Prisma.HarnessDomainRunDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.HarnessDomainRunUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.HarnessDomainRunUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>[];
+        };
+        upsert: {
+          args: Prisma.HarnessDomainRunUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainRunPayload>;
+        };
+        aggregate: {
+          args: Prisma.HarnessDomainRunAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHarnessDomainRun>;
+        };
+        groupBy: {
+          args: Prisma.HarnessDomainRunGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.HarnessDomainRunGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.HarnessDomainRunCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.HarnessDomainRunCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    HarnessDomainUnit: {
+      payload: Prisma.$HarnessDomainUnitPayload<ExtArgs>;
+      fields: Prisma.HarnessDomainUnitFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.HarnessDomainUnitFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.HarnessDomainUnitFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>;
+        };
+        findFirst: {
+          args: Prisma.HarnessDomainUnitFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.HarnessDomainUnitFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>;
+        };
+        findMany: {
+          args: Prisma.HarnessDomainUnitFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>[];
+        };
+        create: {
+          args: Prisma.HarnessDomainUnitCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>;
+        };
+        createMany: {
+          args: Prisma.HarnessDomainUnitCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.HarnessDomainUnitCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>[];
+        };
+        delete: {
+          args: Prisma.HarnessDomainUnitDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>;
+        };
+        update: {
+          args: Prisma.HarnessDomainUnitUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>;
+        };
+        deleteMany: {
+          args: Prisma.HarnessDomainUnitDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.HarnessDomainUnitUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.HarnessDomainUnitUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>[];
+        };
+        upsert: {
+          args: Prisma.HarnessDomainUnitUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainUnitPayload>;
+        };
+        aggregate: {
+          args: Prisma.HarnessDomainUnitAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHarnessDomainUnit>;
+        };
+        groupBy: {
+          args: Prisma.HarnessDomainUnitGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.HarnessDomainUnitGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.HarnessDomainUnitCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.HarnessDomainUnitCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    HarnessDomainDependency: {
+      payload: Prisma.$HarnessDomainDependencyPayload<ExtArgs>;
+      fields: Prisma.HarnessDomainDependencyFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.HarnessDomainDependencyFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.HarnessDomainDependencyFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>;
+        };
+        findFirst: {
+          args: Prisma.HarnessDomainDependencyFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.HarnessDomainDependencyFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>;
+        };
+        findMany: {
+          args: Prisma.HarnessDomainDependencyFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>[];
+        };
+        create: {
+          args: Prisma.HarnessDomainDependencyCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>;
+        };
+        createMany: {
+          args: Prisma.HarnessDomainDependencyCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.HarnessDomainDependencyCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>[];
+        };
+        delete: {
+          args: Prisma.HarnessDomainDependencyDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>;
+        };
+        update: {
+          args: Prisma.HarnessDomainDependencyUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>;
+        };
+        deleteMany: {
+          args: Prisma.HarnessDomainDependencyDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.HarnessDomainDependencyUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.HarnessDomainDependencyUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>[];
+        };
+        upsert: {
+          args: Prisma.HarnessDomainDependencyUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainDependencyPayload>;
+        };
+        aggregate: {
+          args: Prisma.HarnessDomainDependencyAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHarnessDomainDependency>;
+        };
+        groupBy: {
+          args: Prisma.HarnessDomainDependencyGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.HarnessDomainDependencyGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.HarnessDomainDependencyCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.HarnessDomainDependencyCountAggregateOutputType>
+            | number;
+        };
+      };
+    };
+    HarnessDomainSubscription: {
+      payload: Prisma.$HarnessDomainSubscriptionPayload<ExtArgs>;
+      fields: Prisma.HarnessDomainSubscriptionFieldRefs;
+      operations: {
+        findUnique: {
+          args: Prisma.HarnessDomainSubscriptionFindUniqueArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload> | null;
+        };
+        findUniqueOrThrow: {
+          args: Prisma.HarnessDomainSubscriptionFindUniqueOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>;
+        };
+        findFirst: {
+          args: Prisma.HarnessDomainSubscriptionFindFirstArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload> | null;
+        };
+        findFirstOrThrow: {
+          args: Prisma.HarnessDomainSubscriptionFindFirstOrThrowArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>;
+        };
+        findMany: {
+          args: Prisma.HarnessDomainSubscriptionFindManyArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>[];
+        };
+        create: {
+          args: Prisma.HarnessDomainSubscriptionCreateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>;
+        };
+        createMany: {
+          args: Prisma.HarnessDomainSubscriptionCreateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        createManyAndReturn: {
+          args: Prisma.HarnessDomainSubscriptionCreateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>[];
+        };
+        delete: {
+          args: Prisma.HarnessDomainSubscriptionDeleteArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>;
+        };
+        update: {
+          args: Prisma.HarnessDomainSubscriptionUpdateArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>;
+        };
+        deleteMany: {
+          args: Prisma.HarnessDomainSubscriptionDeleteManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateMany: {
+          args: Prisma.HarnessDomainSubscriptionUpdateManyArgs<ExtArgs>;
+          result: BatchPayload;
+        };
+        updateManyAndReturn: {
+          args: Prisma.HarnessDomainSubscriptionUpdateManyAndReturnArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>[];
+        };
+        upsert: {
+          args: Prisma.HarnessDomainSubscriptionUpsertArgs<ExtArgs>;
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$HarnessDomainSubscriptionPayload>;
+        };
+        aggregate: {
+          args: Prisma.HarnessDomainSubscriptionAggregateArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.AggregateHarnessDomainSubscription>;
+        };
+        groupBy: {
+          args: Prisma.HarnessDomainSubscriptionGroupByArgs<ExtArgs>;
+          result: runtime.Types.Utils.Optional<Prisma.HarnessDomainSubscriptionGroupByOutputType>[];
+        };
+        count: {
+          args: Prisma.HarnessDomainSubscriptionCountArgs<ExtArgs>;
+          result:
+            | runtime.Types.Utils.Optional<Prisma.HarnessDomainSubscriptionCountAggregateOutputType>
             | number;
         };
       };
@@ -1851,6 +2163,69 @@ export const HarnessConversationScalarFieldEnum = {
 export type HarnessConversationScalarFieldEnum =
   (typeof HarnessConversationScalarFieldEnum)[keyof typeof HarnessConversationScalarFieldEnum];
 
+export const HarnessDomainRunScalarFieldEnum = {
+  requestId: 'requestId',
+  rootJobId: 'rootJobId',
+  attempt: 'attempt',
+  status: 'status',
+  planVersion: 'planVersion',
+  planHash: 'planHash',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+} as const;
+
+export type HarnessDomainRunScalarFieldEnum =
+  (typeof HarnessDomainRunScalarFieldEnum)[keyof typeof HarnessDomainRunScalarFieldEnum];
+
+export const HarnessDomainUnitScalarFieldEnum = {
+  requestId: 'requestId',
+  unitId: 'unitId',
+  domain: 'domain',
+  task: 'task',
+  input: 'input',
+  position: 'position',
+  required: 'required',
+  activation: 'activation',
+  state: 'state',
+  childJobId: 'childJobId',
+  outputRef: 'outputRef',
+  queuedAt: 'queuedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type HarnessDomainUnitScalarFieldEnum =
+  (typeof HarnessDomainUnitScalarFieldEnum)[keyof typeof HarnessDomainUnitScalarFieldEnum];
+
+export const HarnessDomainDependencyScalarFieldEnum = {
+  requestId: 'requestId',
+  producerUnitId: 'producerUnitId',
+  consumerUnitId: 'consumerUnitId',
+  required: 'required',
+  createdAt: 'createdAt',
+} as const;
+
+export type HarnessDomainDependencyScalarFieldEnum =
+  (typeof HarnessDomainDependencyScalarFieldEnum)[keyof typeof HarnessDomainDependencyScalarFieldEnum];
+
+export const HarnessDomainSubscriptionScalarFieldEnum = {
+  requestId: 'requestId',
+  subscriptionId: 'subscriptionId',
+  producerUnitId: 'producerUnitId',
+  consumerUnitId: 'consumerUnitId',
+  outputType: 'outputType',
+  schemaVersion: 'schemaVersion',
+  activation: 'activation',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type HarnessDomainSubscriptionScalarFieldEnum =
+  (typeof HarnessDomainSubscriptionScalarFieldEnum)[keyof typeof HarnessDomainSubscriptionScalarFieldEnum];
+
 export const HarnessConfigScalarFieldEnum = {
   sessionId: 'sessionId',
   selectedModel: 'selectedModel',
@@ -2202,6 +2577,50 @@ export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<
 >;
 
 /**
+ * Reference to a field of type 'HarnessDomainRunStatus'
+ */
+export type EnumHarnessDomainRunStatusFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'HarnessDomainRunStatus'>;
+
+/**
+ * Reference to a field of type 'HarnessDomainRunStatus[]'
+ */
+export type ListEnumHarnessDomainRunStatusFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'HarnessDomainRunStatus[]'>;
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<
+  $PrismaModel,
+  'Boolean'
+>;
+
+/**
+ * Reference to a field of type 'HarnessDomainActivation'
+ */
+export type EnumHarnessDomainActivationFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'HarnessDomainActivation'>;
+
+/**
+ * Reference to a field of type 'HarnessDomainActivation[]'
+ */
+export type ListEnumHarnessDomainActivationFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'HarnessDomainActivation[]'>;
+
+/**
+ * Reference to a field of type 'HarnessDomainUnitState'
+ */
+export type EnumHarnessDomainUnitStateFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'HarnessDomainUnitState'>;
+
+/**
+ * Reference to a field of type 'HarnessDomainUnitState[]'
+ */
+export type ListEnumHarnessDomainUnitStateFieldRefInput<$PrismaModel> =
+  FieldRefInputType<$PrismaModel, 'HarnessDomainUnitState[]'>;
+
+/**
  * Reference to a field of type 'ShownMediaKind'
  */
 export type EnumShownMediaKindFieldRefInput<$PrismaModel> = FieldRefInputType<
@@ -2406,6 +2825,10 @@ export type PrismaClientOptions =
 export type GlobalOmitConfig = {
   deadLetterJob?: Prisma.DeadLetterJobOmit;
   harnessConversation?: Prisma.HarnessConversationOmit;
+  harnessDomainRun?: Prisma.HarnessDomainRunOmit;
+  harnessDomainUnit?: Prisma.HarnessDomainUnitOmit;
+  harnessDomainDependency?: Prisma.HarnessDomainDependencyOmit;
+  harnessDomainSubscription?: Prisma.HarnessDomainSubscriptionOmit;
   harnessConfig?: Prisma.HarnessConfigOmit;
   harnessShownMedia?: Prisma.HarnessShownMediaOmit;
   harnessProviderOverride?: Prisma.HarnessProviderOverrideOmit;

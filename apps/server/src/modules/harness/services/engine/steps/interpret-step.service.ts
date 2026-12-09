@@ -3,6 +3,7 @@ import { CoreLoggerService } from '@triplef/core-logger';
 
 import { HARNESS_ACTIVITY_KEYS } from '../../../helpers/activity/harness-activity.helper.js';
 import type { HarnessContext } from '../../context/harness-context.types.js';
+import { HarnessRunRepository } from '../../runs/harness-run.repository.js';
 import { StepHandler } from '../harness-step.interface.js';
 
 import { ClarificationLocalizationService } from './interpretation/clarification-localization.service.js';
@@ -21,6 +22,7 @@ export class InterpretStepService implements StepHandler {
     private readonly clarificationResolution: ClarificationResolutionService,
     private readonly intentPolicy: IntentPolicyService,
     private readonly clarificationLocalization: ClarificationLocalizationService,
+    private readonly runRepository: HarnessRunRepository,
   ) {}
 
   async execute(ctx: HarnessContext): Promise<void> {
@@ -41,30 +43,43 @@ export class InterpretStepService implements StepHandler {
         personaName,
       );
 
-      if (resolved) {
+      if (resolved)
         result = {
           intent: resolved.intent,
           inputTokens: (result.inputTokens ?? 0) + (resolved.inputTokens ?? 0),
           outputTokens:
             (result.outputTokens ?? 0) + (resolved.outputTokens ?? 0),
         };
-      }
     }
 
     const { intent } = result;
     this.intentPolicy.apply(ctx, intent);
-    if (intent.needsClarification && intent.clarificationQuestion) {
+    if (intent.needsClarification && intent.clarificationQuestion)
       intent.clarificationQuestion =
         await this.clarificationLocalization.localize(
           ctx,
           intent.clarificationQuestion,
           intent.language ?? undefined,
         );
-    }
 
     ctx.outputs.intent = intent;
     ctx.outputs.inputTokens = result.inputTokens;
     ctx.outputs.outputTokens = result.outputTokens;
+
+    const { rootJobId, runAttempt } = ctx;
+    if (!rootJobId || runAttempt === undefined)
+      throw new Error('Harness run identity is missing during interpretation');
+
+    await this.runRepository.persistPlan({
+      requestId: ctx.requestId,
+      rootJobId,
+      attempt: runAttempt,
+      plan: {
+        units: ctx.outputs.selectedPlan,
+        dependencies: ctx.outputs.domainDependencies,
+        subscriptions: ctx.outputs.domainSubscriptions,
+      },
+    });
 
     if (intent.needsClarification && intent.clarificationQuestion) {
       this.logger.info(InterpretStepService.name, {

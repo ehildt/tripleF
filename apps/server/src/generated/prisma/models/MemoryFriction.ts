@@ -612,23 +612,28 @@ export type $MemoryFrictionPayload<
     {
       id: string;
       /**
-       * * 'partition' | 'cognition' | 'encyclopedia'
+       * *
+       *    * 'partition' | 'cognition' | 'encyclopedia'
        */
       lane: string;
       /**
-       * * Model-namespaced Qdrant collection name the points live in.
+       * *
+       *    * Model-namespaced Qdrant collection name the points live in.
        */
       collection: string;
       /**
-       * * Space key: partition key / cognition key / 'global' (encyclopedia).
+       * *
+       *    * Space key: partition key / cognition key / 'global' (encyclopedia).
        */
       scopeKey: string;
       /**
-       * * Lexicographically smaller point id (canonical undirected ordering).
+       * *
+       *    * Lexicographically smaller point id (canonical undirected ordering).
        */
       source: string;
       /**
-       * * Lexicographically larger point id.
+       * *
+       *    * Lexicographically larger point id.
        */
       target: string;
       /**
@@ -638,15 +643,18 @@ export type $MemoryFrictionPayload<
        */
       kind: string;
       /**
-       * * 'open' | 'resolved' | 'dismissed' — the friction's lifecycle state.
+       * *
+       *    * 'open' | 'resolved' | 'dismissed' — the friction's lifecycle state.
        */
       status: string;
       /**
-       * * LLM-written description of the conflict.
+       * *
+       *    * LLM-written description of the conflict.
        */
       reason: string | null;
       /**
-       * * How the friction was resolved (which point won, why).
+       * *
+       *    * How the friction was resolved (which point won, why).
        */
       resolution: string | null;
       createdAt: Date;

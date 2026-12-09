@@ -50,12 +50,14 @@ export class LifecycleService {
       job.queueName,
       String(job.id),
     );
+
     if (!dlqEntry) return;
 
     const cleared = await this.dlqRepository.update(dlqEntry.id, {
       status: 'Cleared',
       failedReason: null,
     });
+
     this.dlqEventsService.broadcastEntryUpserted(cleared);
   }
 
@@ -65,11 +67,19 @@ export class LifecycleService {
    * Reached-max-attempts bookkeeping, generic across queues: record the final
    * failure, then drop the dead BullMQ job (the DLQ record is the copy).
    */
-  async handleFailed(job: Job, failedReason?: string): Promise<void> {
+  async handleFailed(
+    job: Job,
+    failedReason?: string,
+    onFinalFailure?: () => Promise<void>,
+  ): Promise<boolean> {
     this.applicationFailures.delete(job.name);
-    if (!this.hasReachedMaxAttempts(job)) return;
+    if (!this.hasReachedMaxAttempts(job)) return false;
+    // Complete durable owner state before recording/removing the BullMQ job.
+    // If this throws, the failed job remains available for recovery.
+    await onFinalFailure?.();
     await this.recordFinalFailure(job, this.getRetryDelayMs(), failedReason);
     await this.removeJob(job);
+    return true;
   }
 
   /**

@@ -17,6 +17,38 @@ export const DlqStatus = {
 
 export type DlqStatus = (typeof DlqStatus)[keyof typeof DlqStatus];
 
+export const HarnessDomainRunStatus = {
+  pending: 'pending',
+  running: 'running',
+  completed: 'completed',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+export type HarnessDomainRunStatus =
+  (typeof HarnessDomainRunStatus)[keyof typeof HarnessDomainRunStatus];
+
+export const HarnessDomainUnitState = {
+  pending: 'pending',
+  queued: 'queued',
+  running: 'running',
+  done: 'done',
+  error: 'error',
+  skipped: 'skipped',
+  cancelled: 'cancelled',
+} as const;
+
+export type HarnessDomainUnitState =
+  (typeof HarnessDomainUnitState)[keyof typeof HarnessDomainUnitState];
+
+export const HarnessDomainActivation = {
+  classifier: 'classifier',
+  subscription: 'subscription',
+} as const;
+
+export type HarnessDomainActivation =
+  (typeof HarnessDomainActivation)[keyof typeof HarnessDomainActivation];
+
 export const ShownMediaKind = {
   Image: 'Image',
   Video: 'Video',

@@ -111,7 +111,7 @@ describe('LifecycleService', () => {
       vi.mocked(dlqRepository.upsertByQueueJob).mockResolvedValue({
         id: 'record-1',
       } as never);
-      await service.handleFailed(job, 'boom');
+      await expect(service.handleFailed(job, 'boom')).resolves.toBe(true);
 
       expect(dlqRepository.upsertByQueueJob).toHaveBeenCalledWith(
         { queueName: 'harness', jobId: 'job-1', jobName: 'req-1' },
@@ -135,9 +135,45 @@ describe('LifecycleService', () => {
       expect(nextRetryAt.getTime()).toBeLessThan(now + 2000);
     });
 
-    it('skips recording while retry attempts remain', async () => {
+    it('finalizes durable state before recording and removing an exhausted job', async () => {
+      const job = createJob();
+      const order: string[] = [];
+      vi.mocked(dlqRepository.upsertByQueueJob).mockImplementation(async () => {
+        order.push('dlq');
+        return { id: 'record-1' } as never;
+      });
+      vi.mocked(job.remove).mockImplementation(async () => {
+        order.push('remove');
+      });
+
+      await service.handleFailed(job, 'boom', async () => {
+        order.push('durable');
+      });
+
+      expect(order).toEqual(['durable', 'dlq', 'remove']);
+    });
+
+    it('keeps the job and skips DLQ writes when durable finalization fails', async () => {
+      const job = createJob();
+      const error = new Error('durable write failed');
+
+      await expect(
+        service.handleFailed(job, 'boom', async () => {
+          throw error;
+        }),
+      ).rejects.toBe(error);
+      expect(dlqRepository.upsertByQueueJob).not.toHaveBeenCalled();
+      expect(job.remove).not.toHaveBeenCalled();
+    });
+
+    it('skips recording and durable finalization while retry attempts remain', async () => {
       const job = createJob({ attemptsMade: 1 });
-      await service.handleFailed(job, 'boom');
+      const onFinalFailure = vi.fn();
+      await expect(
+        service.handleFailed(job, 'boom', onFinalFailure),
+      ).resolves.toBe(false);
+
+      expect(onFinalFailure).not.toHaveBeenCalled();
 
       expect(dlqRepository.upsertByQueueJob).not.toHaveBeenCalled();
       expect(job.remove).not.toHaveBeenCalled();
