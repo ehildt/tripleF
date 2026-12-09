@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { CoreLoggerService } from '@triplef/core-logger';
-import { OllamaApiService } from '@triplef/ollama-api';
+import type { VisionTask } from '@triplef/agent/schemas';
 import { Job } from 'bullmq';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,9 +7,13 @@ import { ObjectStorageService } from '../../../object-storage/services/object-st
 import { OllamaConfigService } from '../../../ollama/configs/ollama-config.service.js';
 import { SharpService } from '../../../sharp/services/sharp.service.js';
 import { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
-import { HarnessContextService } from '../context/harness-context.service.js';
-import { DocumentOriginalsService } from '../documents/originals/document-originals.service.js';
 import { HarnessStepRegistryService } from '../engine/harness-step-registry.service.js';
+
+import { DocumentContextService } from './documents/document-context.service.js';
+import type { ResolveDocumentContextParams } from './documents/document-context.service.types.js';
+import { ImageContextService } from './images/image-context.service.js';
+import type { ResolveImageContextParams } from './images/image-context.service.types.js';
+import { HarnessContextService } from './harness-context.service.js';
 
 type HarnessJobPayloadInput = Omit<HarnessJobPayload, 'kind' | 'requestId'> & {
   requestId?: string;
@@ -29,9 +32,9 @@ function createJob(payload: HarnessJobPayloadInput): Job<HarnessJobPayload> {
 
 describe('HarnessContextService', () => {
   let service: HarnessContextService;
+  let documents: DocumentContextService;
+  let images: ImageContextService;
   let objectStorage: ObjectStorageService;
-  let ollamaApiService: OllamaApiService;
-  let documentOriginals: DocumentOriginalsService;
 
   beforeEach(async () => {
     const registry = new HarnessStepRegistryService();
@@ -47,37 +50,38 @@ describe('HarnessContextService', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
-        {
-          provide: CoreLoggerService,
-          useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },
-        },
         HarnessContextService,
         {
-          provide: DocumentOriginalsService,
+          provide: DocumentContextService,
           useValue: {
-            resolveOriginals: vi.fn().mockResolvedValue({
+            resolve: vi.fn(async (params: ResolveDocumentContextParams) => ({
+              originals: params.incoming,
               pageImageMeta: [],
               textSections: [],
+              promptSections: [],
               visionTasks: [],
-            }),
+            })),
+          },
+        },
+        {
+          provide: ImageContextService,
+          useValue: {
+            resolve: vi.fn(async (params: ResolveImageContextParams) => ({
+              buffers: [],
+              processedMeta: params.imageMeta,
+              visionExcluded: false,
+            })),
           },
         },
         {
           provide: ObjectStorageService,
           useValue: {
-            downloadBuffers: vi.fn(),
             buildFileUrl: vi.fn(() => '/api/v1/object-storage/s/c/h'),
           },
         },
         {
           provide: OllamaConfigService,
           useValue: { config: { keepAlive: '5m' } },
-        },
-        {
-          provide: OllamaApiService,
-          useValue: {
-            supportsCapability: vi.fn().mockResolvedValue(true),
-          },
         },
         {
           provide: SharpService,
@@ -97,11 +101,9 @@ describe('HarnessContextService', () => {
     }).compile();
 
     service = module.get<HarnessContextService>(HarnessContextService);
+    documents = module.get<DocumentContextService>(DocumentContextService);
+    images = module.get<ImageContextService>(ImageContextService);
     objectStorage = module.get<ObjectStorageService>(ObjectStorageService);
-    ollamaApiService = module.get<OllamaApiService>(OllamaApiService);
-    documentOriginals = module.get<DocumentOriginalsService>(
-      DocumentOriginalsService,
-    );
   });
 
   it('should be defined', () => {
@@ -109,11 +111,17 @@ describe('HarnessContextService', () => {
   });
 
   it('throws when meta is not an array', async () => {
-    const job = createJob({ meta: {} as any, filters: {} });
+    const job = createJob({
+      meta: {} as unknown as HarnessJobPayload['meta'],
+      filters: {},
+    });
+
     await expect(service.buildContext(job)).rejects.toThrow('Invalid meta');
+    expect(documents.resolve).not.toHaveBeenCalled();
+    expect(images.resolve).not.toHaveBeenCalled();
   });
 
-  it('skips object storage when no images are provided', async () => {
+  it('builds core context without image work', async () => {
     const job = createJob({
       meta: [],
       filters: {
@@ -124,13 +132,18 @@ describe('HarnessContextService', () => {
 
     const ctx = await service.buildContext(job);
 
-    expect(objectStorage.downloadBuffers).not.toHaveBeenCalled();
-    expect(ctx.request.messages.some((m) => m.role === 'user')).toBe(true);
+    expect(images.resolve).toHaveBeenCalledWith(
+      expect.objectContaining({ imageMeta: [], model: 'model' }),
+    );
+    expect(
+      ctx.request.messages.some((message) => message.role === 'user'),
+    ).toBe(true);
     expect(ctx.buffers).toEqual([]);
     expect(ctx.outputs.selectedPlan).toEqual([]);
     expect(ctx.outputs.domainDependencies).toEqual([]);
     expect(ctx.outputs.domainSubscriptions).toEqual([]);
     expect(ctx.outputs.domainResults).toEqual([]);
+    expect(ctx.outputs.domainEvents).toEqual([]);
   });
 
   it('uses the explicit payload request ID instead of the BullMQ job name', async () => {
@@ -164,167 +177,219 @@ describe('HarnessContextService', () => {
     });
   });
 
-  it('downloads buffers when images are provided', async () => {
+  it('assembles supported image results from the image context owner', async () => {
+    const meta = [{ name: 'test.png', type: 'image/png', hash: 'abc' }];
     const buffers = [Buffer.from('img')];
-    (objectStorage.downloadBuffers as any).mockResolvedValue({
+    vi.mocked(images.resolve).mockResolvedValue({
       buffers,
-      keptMeta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
+      processedMeta: meta,
+      visionExcluded: false,
     });
 
-    const job = createJob({
-      meta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
-      filters: { model: 'model', sessionId: 'sess-1' },
-    });
-
-    const ctx = await service.buildContext(job);
-
-    expect(objectStorage.downloadBuffers).toHaveBeenCalledWith(
-      'sess-1',
-      undefined,
-      [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
+    const ctx = await service.buildContext(
+      createJob({
+        meta,
+        filters: {
+          model: 'model',
+          sessionId: 'sess-1',
+          prompt: [{ role: 'user', content: 'describe this' }],
+        },
+      }),
     );
+
+    expect(images.resolve).toHaveBeenCalledWith({
+      sessionId: 'sess-1',
+      conversationId: undefined,
+      imageMeta: meta,
+      model: 'model',
+      imageBehaviorEnabled: true,
+    });
     expect(ctx.buffers).toBe(buffers);
-    expect(ctx.request.messages.some((m: any) => m.images === buffers)).toBe(
-      true,
-    );
+    expect(
+      ctx.request.messages.find((message) => message.role === 'user'),
+    ).toMatchObject({ images: buffers });
     expect(ctx.steps.has('execute')).toBe(true);
-    // Every registered step (including vectorize) is seeded — a hardcoded map
-    // would silently starve newly-registered steps of the engine.
     expect(ctx.steps.has('vectorize')).toBe(true);
   });
 
-  it('downloads referenced images from sessionMetadata and merges them with new images', async () => {
-    const referencedBuffers = [Buffer.from('ref')];
-    const newBuffers = [Buffer.from('new')];
-    const mergedBuffers = [...referencedBuffers, ...newBuffers];
-    (objectStorage.downloadBuffers as any).mockResolvedValue({
-      buffers: mergedBuffers,
-      keptMeta: [
-        { name: 'ref.png', type: 'image/*', hash: 'ref-hash', source: 'local' },
-        { name: 'new.png', type: 'image/png', hash: 'new-hash' },
-      ],
-    });
+  it('passes merged referenced and new images to both context owners', async () => {
+    const referenced = {
+      name: 'ref.png',
+      type: 'image/*',
+      hash: 'ref-hash',
+      source: 'local' as const,
+    };
+    const incoming = {
+      name: 'new.png',
+      type: 'image/png',
+      hash: 'new-hash',
+    };
 
-    const job = createJob({
-      meta: [{ name: 'new.png', type: 'image/png', hash: 'new-hash' }],
-      filters: {
-        model: 'model',
-        sessionId: 'sess-1',
-        hasNewImages: false,
-        sessionMetadata: JSON.stringify({
-          images: [{ name: 'ref.png', hash: 'ref-hash' }],
-        }),
-      },
-    });
-
-    const ctx = await service.buildContext(job);
-
-    expect(objectStorage.downloadBuffers).toHaveBeenCalledWith(
-      'sess-1',
-      undefined,
-      [
-        { name: 'ref.png', type: 'image/*', hash: 'ref-hash', source: 'local' },
-        { name: 'new.png', type: 'image/png', hash: 'new-hash' },
-      ],
+    const ctx = await service.buildContext(
+      createJob({
+        meta: [incoming],
+        filters: {
+          model: 'model',
+          sessionId: 'sess-1',
+          sessionMetadata: JSON.stringify({
+            images: [{ name: 'ref.png', hash: 'ref-hash' }],
+          }),
+        },
+      }),
     );
-    expect(ctx.buffers).toBe(mergedBuffers);
-    expect(ctx.processedMeta).toHaveLength(2);
+
+    expect(images.resolve).toHaveBeenCalledWith(
+      expect.objectContaining({ imageMeta: [referenced, incoming] }),
+    );
+    expect(documents.resolve).toHaveBeenCalledWith(
+      expect.objectContaining({ attachedImages: [referenced, incoming] }),
+    );
+    expect(ctx.processedMeta).toEqual([referenced, incoming]);
   });
 
-  it('passes the referenced image hashes to resolveOriginals so page selection is authoritative', async () => {
-    (objectStorage.downloadBuffers as any).mockResolvedValue({
-      buffers: [Buffer.from('ref')],
-      keptMeta: [
-        { name: 'ref.png', type: 'image/*', hash: 'ref-hash', source: 'local' },
-      ],
+  it('preserves image-before-document file-reference ordering', async () => {
+    const image = { name: 'new.png', type: 'image/png', hash: 'image-hash' };
+    const referencedDocument = {
+      name: 'referenced.txt',
+      type: '',
+      hash: 'referenced-doc',
+    };
+    const incomingDocument = {
+      name: 'fresh.pdf',
+      type: 'application/pdf',
+      hash: 'new-doc',
+    };
+    vi.mocked(documents.resolve).mockResolvedValue({
+      originals: [referencedDocument, incomingDocument],
+      pageImageMeta: [],
+      textSections: [],
+      promptSections: [],
+      visionTasks: [],
     });
-    const job = createJob({
-      meta: [{ name: 'new.png', type: 'image/png', hash: 'new-hash' }],
-      filters: {
-        model: 'model',
-        sessionId: 'sess-1',
-        sessionMetadata: JSON.stringify({
-          images: [{ name: 'ref.png', hash: 'ref-hash' }],
-          originals: [
-            { name: 'doc.pdf', hash: 'doc-hash', type: 'application/pdf' },
-          ],
-        }),
-      },
-    });
-
-    await service.buildContext(job);
-
-    expect(documentOriginals.resolveOriginals).toHaveBeenCalledWith(
-      'sess-1',
-      undefined,
-      'req-1',
-      expect.any(Array),
-      new Set(['ref-hash', 'new-hash']),
+    vi.mocked(objectStorage.buildFileUrl).mockImplementation(
+      (_sessionId, _conversationId, hash) => `/files/${hash}`,
     );
+
+    const ctx = await service.buildContext(
+      createJob({
+        meta: [image, incomingDocument],
+        filters: {
+          model: 'model',
+          sessionId: 'sess-1',
+          sessionMetadata: JSON.stringify({
+            originals: [{ name: 'referenced.txt', hash: 'referenced-doc' }],
+          }),
+        },
+      }),
+    );
+
+    expect(ctx.files).toEqual([
+      { name: 'new.png', url: '/files/image-hash' },
+      { name: 'referenced.txt', url: '/files/referenced-doc' },
+      { name: 'fresh.pdf', url: '/files/new-doc' },
+    ]);
+  });
+
+  it('uses truncated prompt sections while retaining full document context', async () => {
+    const fullSection = {
+      name: 'doc.txt',
+      text: 'abcdef',
+      url: '/files/doc',
+    };
+    const promptSection = { ...fullSection, text: 'abc' };
+    const visionTasks: VisionTask[] = [
+      {
+        operation: 'describe',
+        task: 'Describe the image',
+        images: [
+          {
+            url: '/files/image',
+            name: 'image.png',
+            hash: 'image-hash',
+            mimeType: 'image/png',
+          },
+        ],
+        preprocessing: { resize: true, variants: [] },
+      },
+    ];
+    vi.mocked(documents.resolve).mockResolvedValue({
+      originals: [],
+      pageImageMeta: [],
+      textSections: [fullSection],
+      promptSections: [promptSection],
+      visionTasks,
+    });
+
+    const ctx = await service.buildContext(
+      createJob({ meta: [], filters: { model: 'model' } }),
+    );
+
+    expect(ctx.documentSections).toEqual([fullSection]);
+    expect(ctx.visionTasks).toBe(visionTasks);
+    expect(
+      ctx.request.messages.some(
+        (message) =>
+          typeof message.content === 'string' &&
+          message.content.includes('abc') &&
+          !message.content.includes('abcdef'),
+      ),
+    ).toBe(true);
   });
 
   it('captures the last user prompt', async () => {
-    const job = createJob({
-      meta: [],
-      filters: {
-        model: 'model',
-        prompt: [
-          { role: 'user', content: 'first' },
-          { role: 'assistant', content: 'ok' },
-          { role: 'user', content: 'last' },
-        ],
-      },
-    });
+    const ctx = await service.buildContext(
+      createJob({
+        meta: [],
+        filters: {
+          model: 'model',
+          prompt: [
+            { role: 'user', content: 'first' },
+            { role: 'assistant', content: 'ok' },
+            { role: 'user', content: 'last' },
+          ],
+        },
+      }),
+    );
 
-    const ctx = await service.buildContext(job);
     expect(ctx.lastUserPrompt).toBe('last');
   });
 
-  it('excludes images and adds a system notice when the model does not support vision', async () => {
-    (ollamaApiService.supportsCapability as any).mockResolvedValue(false);
-
-    const job = createJob({
-      meta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
-      filters: {
-        model: 'text-model',
-        sessionId: 'sess-1',
-        prompt: [{ role: 'user', content: 'what is this' }],
-      },
+  it('applies image exclusion results to the assembled context and request', async () => {
+    vi.mocked(images.resolve).mockResolvedValue({
+      buffers: [],
+      processedMeta: [],
+      visionExcluded: true,
+      notice: 'Images were excluded',
     });
 
-    const ctx = await service.buildContext(job);
+    const ctx = await service.buildContext(
+      createJob({
+        meta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
+        filters: {
+          model: 'text-model',
+          sessionId: 'sess-1',
+          hasNewImages: true,
+          prompt: [{ role: 'user', content: 'what is this' }],
+        },
+      }),
+    );
 
-    expect(objectStorage.downloadBuffers).not.toHaveBeenCalled();
     expect(ctx.buffers).toEqual([]);
     expect(ctx.processedMeta).toEqual([]);
     expect(ctx.visionExcluded).toBe(true);
     expect(ctx.hasNewImages).toBe(false);
-    expect(ctx.request.messages.some((m) => m.role === 'system')).toBe(true);
-    expect(ctx.request.messages.some((m: any) => m.images?.length > 0)).toBe(
-      false,
-    );
-  });
-
-  it('excludes referenced images from sessionMetadata when the model does not support vision', async () => {
-    (ollamaApiService.supportsCapability as any).mockResolvedValue(false);
-
-    const job = createJob({
-      meta: [],
-      filters: {
-        model: 'text-model',
-        sessionId: 'sess-1',
-        sessionMetadata: JSON.stringify({
-          images: [{ name: 'ref.png', hash: 'ref-hash' }],
-        }),
-        prompt: [{ role: 'user', content: 'compare these' }],
-      },
-    });
-
-    const ctx = await service.buildContext(job);
-
-    expect(objectStorage.downloadBuffers).not.toHaveBeenCalled();
-    expect(ctx.buffers).toEqual([]);
-    expect(ctx.processedMeta).toEqual([]);
-    expect(ctx.visionExcluded).toBe(true);
+    expect(
+      ctx.request.messages.some(
+        (message) =>
+          message.role === 'system' &&
+          typeof message.content === 'string' &&
+          message.content.includes('Images were excluded'),
+      ),
+    ).toBe(true);
+    expect(
+      ctx.request.messages.every(
+        (message) => !('images' in message) || message.images === undefined,
+      ),
+    ).toBe(true);
   });
 });

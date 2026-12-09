@@ -11,15 +11,15 @@ Official framework documentation: [NestJS](https://docs.nestjs.com).
 
 ## Route the task
 
-| Task | Required conventions | Anti-pattern review |
-| --- | --- | --- |
-| Create or edit a controller, gateway, resolver, or other work-receiving entry point | [Controllers and entry points](conventions/controllers.md) | [Entry-point logic](anti-patterns/entry-point-logic.md) |
-| Create or change a feature module, root composition, provider ownership, or registration | [Feature modules](conventions/feature-modules.md) | [Module coupling](anti-patterns/module-coupling.md) |
-| Add domain behavior, outbound endpoint lanes, a shared service base, or failure semantics | [Services](conventions/services.md) | [Service indirection](anti-patterns/service-indirection.md) |
-| Extract a pure predicate or decide whether simple logic should stay inline | [Helper extraction](conventions/helper-extraction.md) | [Service indirection](anti-patterns/service-indirection.md) |
-| Create or edit a BullMQ processor, job lifecycle hook, retry, cleanup, or DLQ flow | [BullMQ](conventions/bullmq.md), [Controllers and entry points](conventions/controllers.md) | [Entry-point logic](anti-patterns/entry-point-logic.md), [Service indirection](anti-patterns/service-indirection.md) |
-| Change Prisma schema ownership, generation, migration, push, or build integration | [Prisma](conventions/prisma.md) | No additional anti-pattern document unless entry-point code is also touched |
-| Create, update, run, or review server tests and runtime verification | [Server verification](quality/server-verification.md) | Add the anti-pattern document for each implementation unit touched |
+| Task                                                                                      | Required conventions                                                                        | Anti-pattern review                                                                                                  |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Create or edit a controller, gateway, resolver, or other work-receiving entry point       | [Controllers and entry points](conventions/controllers.md)                                  | [Entry-point logic](anti-patterns/entry-point-logic.md)                                                              |
+| Create or change a feature module, root composition, provider ownership, or registration  | [Feature modules](conventions/feature-modules.md)                                           | [Module coupling](anti-patterns/module-coupling.md)                                                                  |
+| Add domain behavior, outbound endpoint lanes, a shared service base, or failure semantics | [Services](conventions/services.md)                                                         | [Service indirection](anti-patterns/service-indirection.md)                                                          |
+| Extract a pure predicate or decide whether simple logic should stay inline                | [Helper extraction](conventions/helper-extraction.md)                                       | [Service indirection](anti-patterns/service-indirection.md)                                                          |
+| Create or edit a BullMQ processor, job lifecycle hook, retry, cleanup, or DLQ flow        | [BullMQ](conventions/bullmq.md), [Controllers and entry points](conventions/controllers.md) | [Entry-point logic](anti-patterns/entry-point-logic.md), [Service indirection](anti-patterns/service-indirection.md) |
+| Change Prisma schema ownership, generation, migration, push, or build integration         | [Prisma](conventions/prisma.md)                                                             | No additional anti-pattern document unless entry-point code is also touched                                          |
+| Create, update, run, or review server tests and runtime verification                      | [Server verification](quality/server-verification.md)                                       | Add the anti-pattern document for each implementation unit touched                                                   |
 
 Generic structure rules apply independently of framework choice: intentional names, one function per file, explicit co-located types, role suffixes, actual-consumer co-location, no barrels, and no wrappers.
 
@@ -30,6 +30,8 @@ Generic structure rules apply independently of framework choice: intentional nam
 - Move a branch's decision, predicate, and side effect into the same owning service method unless a clear boundary says otherwise.
 - Lifecycle hooks only log, emit, and delegate.
 - A service method owns one concept and one domain object.
+- Split mixed context construction into context-specific services; leave validation, cross-context ordering, request construction, and final assembly with the entry service.
+- Context services compose existing domain owners, while pure context merging, ordering, normalization, and truncation remain in co-located helpers.
 - Helpers are pure, stateless, decorator-free, and dependency-free. Every helper requires a co-located helper spec, whose creation or update remains consent-gated.
 - Prefer readable inline guards and simple branches over premature extraction.
 - Feature modules are optionless, memoized dynamic registrations and are never global. Global scope is reserved for documented connection-class infrastructure and the root environment registry.

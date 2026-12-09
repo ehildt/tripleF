@@ -12,6 +12,7 @@ import { InterpretationModule } from './services/engine/steps/interpretation/int
 import { MemoryStepsModule } from './services/engine/steps/memory-steps.module.js';
 import { ExecutionModule } from './services/execution/execution.module.js';
 import { MediaValidationModule } from './services/media/media-validation.module.js';
+import { ParentRequestModule } from './services/parent-request/parent-request.module.js';
 import { HarnessQueueModule } from './services/queue/harness-queue.module.js';
 import { ResponseModule } from './services/response/response.module.js';
 import { RunsModule } from './services/runs/runs.module.js';
@@ -30,6 +31,7 @@ export class HarnessModule {
       ResponseModule,
       MediaValidationModule,
       HarnessQueueModule,
+      ParentRequestModule,
       ContextModule,
       EngineModule,
       RunsModule,
@@ -45,6 +47,7 @@ export class HarnessModule {
       ResponseModule.register(),
       MediaValidationModule.register(),
       HarnessQueueModule.register(),
+      ParentRequestModule.register(),
       ContextModule.register(),
       EngineModule.register(),
       RunsModule.register(),

@@ -14,6 +14,18 @@ Services own behavior requiring injected dependencies, external calls, persisten
 
 Service files use a domain noun plus the `.service.ts` suffix, such as `harness-context.service.ts`. Action methods use verb-plus-noun names that reveal their actual result.
 
+## Context-specific decomposition
+
+Split an orchestrator when it builds several independently meaningful projections of one request or context, such as documents, images, history, or memory. Name each service for its specific context responsibility rather than using a generic noun whose conversion, persistence, or external-client behavior already belongs elsewhere.
+
+A context-specific service owns its capability checks, external reads, provider coordination, and projection-specific policy. It composes existing domain owners rather than duplicating their conversion, storage, or client behavior. Pure merging, ordering, normalization, and truncation belong in helpers under a co-located `helpers` directory.
+
+The entry service retains input validation, cross-projection ordering, request construction, and final assembly. It returns the assembled context instead of republishing the context services' methods; a façade that only forwards the same operations remains prohibited.
+
+Keep context-specific services internal to their owning module unless an actual external consumer requires an export. Move behavioral coverage with each owning service, keep entry-service coverage focused on delegation and assembly, and directly cover pure helpers. All test creation and updates remain consent-gated.
+
+Preserve the distinction between complete context and derived prompt or response projections. Return both explicitly when consumers need different representations instead of replacing or reparsing the source data.
+
 ## Outbound clients split by endpoint family
 
 A service wrapping another application's REST surface is split into one service per endpoint family or lane, named explicitly after that lane. A one-method service is acceptable when the endpoint family is the unit of ownership.
@@ -48,6 +60,9 @@ Align documentation to call-site evidence rather than changing consumers to matc
 ## Completion checklist
 
 - Every service method has one domain responsibility and coherent decision/effect ownership.
+- Context-specific services own independent context projections; the entry service composes them and retains final assembly.
+- Pure context merging, ordering, normalization, and truncation belong in helpers under a co-located `helpers` directory.
+- Context-specific services compose existing conversion, persistence, and provider owners instead of duplicating them.
 - Endpoint lanes expose their own surface and share only internal transport plumbing.
 - A template-method base is limited to one family with truly identical mechanics.
 - The base remains DI-free and subclasses retain their injection and log identity.
