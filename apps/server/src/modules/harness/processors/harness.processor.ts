@@ -9,12 +9,10 @@ import {
   HARNESS_QUEUE,
   HARNESS_WORKER_CONCURRENCY,
 } from '../../queue/constants/queue.constants.js';
-import { HarnessJobPayload } from '../dtos/harness-job.dto.js';
-import { HarnessContextService } from '../services/context/harness-context.service.js';
-import { HarnessStepEngineService } from '../services/engine/harness-step-engine.service.js';
-import { HarnessCancellationService } from '../services/queue/harness-cancellation.service.js';
+import { HarnessQueueJobPayload } from '../jobs/harness-job-payload.schema.js';
+import { normalizeHarnessJobPayload } from '../jobs/normalize-harness-job-payload.helper.js';
+import { ParentRequestExecutionService } from '../services/parent-request/parent-request-execution.service.js';
 import { HarnessRunLifecycleService } from '../services/runs/harness-run-lifecycle.service.js';
-import { resolveHarnessRunStatus } from '../services/runs/resolve-harness-run-status.helper.js';
 
 @Injectable()
 @Processor(HARNESS_QUEUE, {
@@ -24,82 +22,42 @@ export class HarnessProcessor extends WorkerHost {
   constructor(
     private readonly bullMQLogger: BullMQLoggerService,
     private readonly logger: CoreLoggerService,
-    private readonly contextService: HarnessContextService,
-    private readonly cancellationService: HarnessCancellationService,
-    private readonly stepEngine: HarnessStepEngineService,
+    private readonly parentRequests: ParentRequestExecutionService,
     private readonly runLifecycle: HarnessRunLifecycleService,
     private readonly dlqLifecycleService: LifecycleService,
   ) {
     super();
   }
 
-  async process(job: Job<HarnessJobPayload>): Promise<void> {
-    this.logger.info(HarnessProcessor.name, {
-      msg: 'building context',
-      jobId: job.id,
-    });
+  async process(job: Job<HarnessQueueJobPayload>): Promise<void> {
+    const payload = normalizeHarnessJobPayload(job.data);
+    if (payload.kind !== 'parent-request')
+      throw new Error(`Harness job kind is not active: ${payload.kind}`);
 
-    const runAttempt = await this.runLifecycle.start(job);
-
-    const ctx = await this.contextService.buildContext(job);
-    ctx.rootJobId = runAttempt.rootJobId;
-    ctx.runAttempt = runAttempt.attempt;
-
-    const controller = this.cancellationService.register(ctx.requestId);
-    ctx.abortSignal = controller.signal;
-
-    try {
-      this.logger.info(HarnessProcessor.name, {
-        msg: 'running step engine',
-        requestId: ctx.requestId,
-        jobId: job.id,
-      });
-      await this.stepEngine.run(ctx);
-    } finally {
-      this.cancellationService.deregister(ctx.requestId, {
-        quiet: true,
-      });
-    }
-
-    // A user cancel aborts the controller with an Error reason; the quiet
-    // deregister above only fires when the run finished on its own.
-    const cancelledByUser =
-      controller.signal.aborted &&
-      controller.signal.reason !== 'deregister-quiet';
-
-    const runStatus = resolveHarnessRunStatus(
-      ctx.doneReason,
-      cancelledByUser,
-      ctx.outputs.finalContent,
-    );
-
-    await this.runLifecycle.finishAndStream(ctx, {
-      ...runAttempt,
-      status: runStatus,
-    });
+    await this.parentRequests.execute(job);
   }
 
   /* ── Lifecycle Hooks ──────────────────────────────────────────── */
 
   @OnWorkerEvent('completed')
-  protected async onCompleted(job: Job<HarnessJobPayload>) {
+  protected async onCompleted(job: Job<HarnessQueueJobPayload>) {
     await this.logToBullMQ(job, 'completed');
     await this.dlqLifecycleService.onJobCompleted(job);
   }
 
   @OnWorkerEvent('active')
-  protected async onActive(job: Job<HarnessJobPayload>) {
+  protected async onActive(job: Job<HarnessQueueJobPayload>) {
     await this.logToBullMQ(job, 'active');
   }
 
   @OnWorkerEvent('failed')
-  protected async onFailed(job: Job<HarnessJobPayload>) {
+  protected async onFailed(job: Job<HarnessQueueJobPayload>) {
     await this.logFailureToBullMQ(job);
     await this.runLifecycle.onFailed(job);
   }
 
   private async logToBullMQ(
-    job: Job<HarnessJobPayload>,
+    job: Job<HarnessQueueJobPayload>,
     status: 'completed' | 'active',
   ): Promise<void> {
     try {
@@ -114,7 +72,9 @@ export class HarnessProcessor extends WorkerHost {
     }
   }
 
-  private async logFailureToBullMQ(job: Job<HarnessJobPayload>): Promise<void> {
+  private async logFailureToBullMQ(
+    job: Job<HarnessQueueJobPayload>,
+  ): Promise<void> {
     try {
       const failedReason = this.getFailedReason(job) ?? '';
       if (failedReason.includes('canceled'))
@@ -129,7 +89,9 @@ export class HarnessProcessor extends WorkerHost {
     }
   }
 
-  private getFailedReason(job: Job<HarnessJobPayload>): string | undefined {
+  private getFailedReason(
+    job: Job<HarnessQueueJobPayload>,
+  ): string | undefined {
     return job.failedReason;
   }
 }
