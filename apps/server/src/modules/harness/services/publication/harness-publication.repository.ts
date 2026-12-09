@@ -22,6 +22,8 @@ import type {
   CommitHarnessDomainOutputResult,
   FindHarnessDomainHandoffParams,
   FindHarnessDomainProducerHandoffParams,
+  MarkHarnessPublicationFailedParams,
+  MarkHarnessPublicationPublishedParams,
 } from './harness-publication.repository.types.js';
 import { HarnessDomainOutputEnvelopeSchema } from './output-envelope.schema.js';
 
@@ -167,6 +169,49 @@ export class HarnessPublicationRepository
       },
     });
     return deleted.count;
+  }
+
+  /** Read a bounded committed batch whose publication has no terminal outcome. */
+  async listUnpublished(limit: number): Promise<HarnessDomainOutbox[]> {
+    return this.prisma.harnessDomainOutbox.findMany({
+      where: { publishedAt: null, failedAt: null },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+    });
+  }
+
+  /** Record actual queue acceptance once; later relay winners remain harmless. */
+  async markPublished(
+    params: MarkHarnessPublicationPublishedParams,
+  ): Promise<boolean> {
+    const updated = await this.prisma.harnessDomainOutbox.updateMany({
+      where: {
+        eventId: params.eventId,
+        publishedAt: null,
+        failedAt: null,
+      },
+      data: {
+        dispatchJobId: params.dispatchJobId,
+        publishedAt: params.publishedAt,
+        lastError: null,
+      },
+    });
+    return updated.count === 1;
+  }
+
+  /** Mark only a permanent pre-publication failure, never a transient queue error. */
+  async markFailed(
+    params: MarkHarnessPublicationFailedParams,
+  ): Promise<boolean> {
+    const updated = await this.prisma.harnessDomainOutbox.updateMany({
+      where: {
+        eventId: params.eventId,
+        publishedAt: null,
+        failedAt: null,
+      },
+      data: { failedAt: params.failedAt, lastError: params.error },
+    });
+    return updated.count === 1;
   }
 
   private assertMatchingHandoff(
