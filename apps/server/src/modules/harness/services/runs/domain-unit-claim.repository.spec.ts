@@ -20,6 +20,7 @@ describe('DomainUnitClaimRepository', () => {
       attempt: 1,
       unitId: 'obsidian-1',
       activation: 'subscription',
+      required: false,
     } as const;
 
     const first = await repository.claimPendingUnit(params);
@@ -39,7 +40,11 @@ describe('DomainUnitClaimRepository', () => {
         state: 'pending',
         childJobId: null,
         run: {
-          is: { status: 'running', rootJobId: 'job-1', attempt: 1 },
+          is: {
+            status: { in: ['running', 'completed'] },
+            rootJobId: 'job-1',
+            attempt: 1,
+          },
         },
       },
       data: {

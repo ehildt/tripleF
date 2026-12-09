@@ -11,7 +11,10 @@ import {
 } from '../../../../generated/prisma/client.js';
 
 import { createDomainPlanHash } from './create-domain-plan-hash.helper.js';
-import type { PersistHarnessDomainPlanParams } from './domain-plan.repository.types.js';
+import type {
+  PersistHarnessDomainPlanParams,
+  ResetUnfinishedDomainPlanParams,
+} from './domain-plan.repository.types.js';
 import { HARNESS_DOMAIN_PLAN_VERSION } from './harness-run.constant.js';
 import {
   type HarnessInterpretationCheckpoint,
@@ -204,6 +207,60 @@ export class DomainPlanRepository {
     });
 
     await transaction.harnessDomainUnit.deleteMany({ where: { requestId } });
+  }
+
+  /** Rebind an unchanged plan to a fresh root and retry only unfinished units. */
+  async resetUnfinished(
+    transaction: Prisma.TransactionClient,
+    params: ResetUnfinishedDomainPlanParams,
+  ): Promise<void> {
+    const unfinished = await transaction.harnessDomainUnit.findMany({
+      where: {
+        requestId: params.requestId,
+        state: { in: ['pending', 'queued', 'running', 'error'] },
+      },
+      select: { unitId: true },
+    });
+
+    const unfinishedIds = unfinished.map((unit) => unit.unitId);
+
+    if (unfinishedIds.length > 0) {
+      await transaction.harnessDomainDependency.updateMany({
+        where: {
+          requestId: params.requestId,
+          producerUnitId: { in: unfinishedIds },
+        },
+        data: { outputRef: null },
+      });
+
+      await transaction.harnessDomainUnit.updateMany({
+        where: {
+          requestId: params.requestId,
+          unitId: { in: unfinishedIds },
+        },
+        data: {
+          state: 'pending',
+          childJobId: null,
+          outputRef: null,
+          executionResult: Prisma.DbNull,
+          error: null,
+          queuedAt: null,
+          dispatchedAt: null,
+          executionAttempt: null,
+        },
+      });
+    }
+
+    await transaction.harnessDomainOutbox.updateMany({
+      where: { requestId: params.requestId },
+      data: {
+        rootJobId: params.rootJobId,
+        dispatchJobId: null,
+        publishedAt: null,
+        failedAt: null,
+        lastError: null,
+      },
+    });
   }
 
   /** Load completed and pending units in deterministic plan order. */

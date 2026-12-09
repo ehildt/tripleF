@@ -36,6 +36,7 @@ const PublicationScopeSchema = z.strictObject({
 
 const UnitCompletionScopeSchema = PublicationScopeSchema.extend({
   attempt: z.int().min(1),
+  executionAttempt: z.int().min(1),
 });
 
 type PublicationScope = z.infer<typeof PublicationScopeSchema>;
@@ -65,6 +66,7 @@ export class OutputPublicationService {
     const scope = UnitCompletionScopeSchema.parse({
       rootJobId: params.rootJobId,
       attempt: params.attempt,
+      executionAttempt: params.executionAttempt,
       sessionId: params.sessionId,
       conversationId: params.conversationId,
     });
@@ -80,6 +82,7 @@ export class OutputPublicationService {
     return this.completions.commit({
       ...prepared,
       attempt: scope.attempt,
+      executionAttempt: scope.executionAttempt,
       snapshot,
     });
   }

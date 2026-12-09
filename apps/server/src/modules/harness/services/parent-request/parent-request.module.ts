@@ -3,26 +3,35 @@ import { DynamicModule, Module } from '@nestjs/common';
 import { DomainsModule } from '../../domains/domains.module.js';
 import { ContextModule } from '../context/context.module.js';
 import { EngineModule } from '../engine/engine.module.js';
+import { PublicationModule } from '../publication/publication.module.js';
 import { HarnessQueueModule } from '../queue/harness-queue.module.js';
 import { RunsModule } from '../runs/runs.module.js';
 
+import { DurableParentContextService } from './durable-parent-context.service.js';
 import { ParentCheckpointService } from './parent-checkpoint.service.js';
 import { ParentRequestExecutionService } from './parent-request-execution.service.js';
+import { ParentSuspensionService } from './parent-suspension.service.js';
 
 /** Owns the complete parent-request workflow above its composed feature boundaries. */
 @Module({})
 export class ParentRequestModule {
   private static readonly registration: DynamicModule = {
     module: ParentRequestModule,
-    exports: [ParentRequestExecutionService],
+    exports: [DurableParentContextService, ParentRequestExecutionService],
     imports: [
       ContextModule.register(),
       EngineModule.register(),
       HarnessQueueModule.register(),
+      PublicationModule.register(),
       RunsModule.register(),
       DomainsModule.register(),
     ],
-    providers: [ParentCheckpointService, ParentRequestExecutionService],
+    providers: [
+      DurableParentContextService,
+      ParentCheckpointService,
+      ParentRequestExecutionService,
+      ParentSuspensionService,
+    ],
   };
 
   /** Preserve one module identity across optionless imports. */

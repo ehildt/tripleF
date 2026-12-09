@@ -12,6 +12,8 @@ export interface ClaimHarnessDomainUnitParams {
   unitId: string;
   /** Activation source included in the deterministic child-job identity. */
   activation: CompiledDomainUnit['activation'];
+  /** Required work needs a running root; reactive work may follow parent completion. */
+  required: boolean;
 }
 
 /** Successful atomic claim returned before any queue side effect. */
@@ -21,5 +23,19 @@ export interface HarnessDomainUnitClaim {
   /** Claimed request-local unit identity. */
   unitId: string;
   /** Deterministic BullMQ-safe child-job identity reserved by the claim. */
+  childJobId: string;
+}
+
+/** Current identity used to confirm actual BullMQ acceptance of a claimed unit. */
+export interface MarkDomainUnitDispatchedParams {
+  /** Originating request identity. */
+  requestId: string;
+  /** Current root generation. */
+  rootJobId: string;
+  /** Current processing attempt. */
+  attempt: number;
+  /** Request-local unit identity. */
+  unitId: string;
+  /** Previously reserved deterministic child-job identity. */
   childJobId: string;
 }

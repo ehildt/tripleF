@@ -25,6 +25,8 @@ export function createCompletedUnitFixture(
     executionResult: snapshot as unknown as Prisma.JsonValue,
     error: null,
     queuedAt: new Date(params.envelope.createdAt),
+    dispatchedAt: new Date(params.envelope.createdAt),
+    executionAttempt: 1,
     createdAt: new Date(params.envelope.createdAt),
     updatedAt: new Date(params.envelope.createdAt),
   };

@@ -1,35 +1,55 @@
 import { Injectable } from '@nestjs/common';
 
-import type { DomainUnitExecutionRecord } from './domain-execution-record.model.js';
+import { DomainUnitDispatchService } from './dispatch/domain-unit-dispatch.service.js';
+import { DurableDomainResultService } from './durable/durable-domain-result.service.js';
 import { DomainResultCollectorService } from './domain-result-collector.service.js';
-import { DomainUnitExecutionService } from './domain-unit-execution.service.js';
 import type {
+  ExecuteWorkflowOutcome,
   ExecuteWorkflowParams,
-  ExecuteWorkflowResult,
 } from './execute-workflow.service.types.js';
 
-/** Sequences explicit units in compiler order and performs one parent-owned merge. */
+/** Dispatches required units and performs one durable plan-ordered parent merge. */
 @Injectable()
 export class ExecuteWorkflowService {
   constructor(
-    private readonly unitExecution: DomainUnitExecutionService,
+    private readonly dispatch: DomainUnitDispatchService,
+    private readonly durableResults: DurableDomainResultService,
     private readonly collector: DomainResultCollectorService,
   ) {}
 
-  /** Execute no reactive work, scheduler, polling, or request-local promise pool. */
-  async execute(params: ExecuteWorkflowParams): Promise<ExecuteWorkflowResult> {
-    const records = new Map<string, DomainUnitExecutionRecord>();
-    for (const unit of params.ctx.outputs.selectedPlan) {
-      if (unit.activation !== 'classifier' || !unit.required) continue;
-      const record = await this.unitExecution.execute({
-        parent: params.ctx,
-        unit,
-        records,
-        onToolEvent: params.onToolEvent,
-        onChartData: params.onChartData,
+  /** Use BullMQ children for multi-unit work; never wait on local child promises. */
+  async execute(
+    params: ExecuteWorkflowParams,
+  ): Promise<ExecuteWorkflowOutcome> {
+    const { ctx } = params;
+
+    if (!ctx.rootJobId)
+      throw new Error('Durable domain dispatch requires a root job');
+
+    for (const unit of ctx.outputs.selectedPlan) {
+      if (!unit.required) continue;
+      await this.dispatch.ensureEligible({
+        requestId: ctx.requestId,
+        rootJobId: ctx.rootJobId,
+        unitId: unit.id,
+        activation: unit.activation,
       });
-      records.set(unit.id, record);
     }
-    return this.collector.collect({ ctx: params.ctx, records });
+
+    const records = await this.durableResults.restore({
+      ctx,
+      receipts: ctx.childReceipts,
+    });
+
+    const waiting = ctx.outputs.selectedPlan.some(
+      (unit) => unit.required && !records.has(unit.id),
+    );
+
+    if (waiting) return { status: 'waiting' };
+
+    return {
+      status: 'completed',
+      result: this.collector.collect({ ctx, records }),
+    };
   }
 }

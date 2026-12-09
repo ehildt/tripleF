@@ -32,6 +32,7 @@ export function createUnitCompletionParamsFixture(): CommitHarnessDomainUnitComp
   return {
     ...base,
     attempt: 1,
+    executionAttempt: 1,
     snapshot: createDomainUnitExecutionSnapshot(alignedRecord),
   };
 }

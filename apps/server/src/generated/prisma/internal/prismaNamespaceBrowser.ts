@@ -134,6 +134,7 @@ export const HarnessDomainRunScalarFieldEnum = {
   planVersion: 'planVersion',
   planHash: 'planHash',
   interpretation: 'interpretation',
+  parentPayload: 'parentPayload',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   startedAt: 'startedAt',
@@ -158,6 +159,8 @@ export const HarnessDomainUnitScalarFieldEnum = {
   executionResult: 'executionResult',
   error: 'error',
   queuedAt: 'queuedAt',
+  dispatchedAt: 'dispatchedAt',
+  executionAttempt: 'executionAttempt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

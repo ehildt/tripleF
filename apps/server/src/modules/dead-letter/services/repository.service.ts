@@ -10,7 +10,10 @@ import { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
 import type { DatabaseConfig } from '../../database/configs/database-config.adapter.js';
 import { DATABASE_CONFIG } from '../../database/constants/database.constants.js';
 
-import type { FindAllOptions } from './repository.service.types.js';
+import type {
+  FindAllOptions,
+  FindReinstatableOptions,
+} from './repository.service.types.js';
 
 @Injectable()
 export class DeadLetterRepository implements OnModuleInit, OnModuleDestroy {
@@ -93,6 +96,28 @@ export class DeadLetterRepository implements OnModuleInit, OnModuleDestroy {
       limit: options.limit ?? 50,
       offset: options.offset ?? 0,
     };
+  }
+
+  /** Exclude internal command payloads before applying the bounded retry limit. */
+  async findReinstatable(options: FindReinstatableOptions) {
+    return this.prisma.deadLetterJob.findMany({
+      where: {
+        status: 'Failed',
+        nextRetryAt: { lte: options.nextRetryAtBefore },
+        ...(options.excludedKinds.length > 0
+          ? {
+              NOT: {
+                queueName: options.queueName,
+                OR: options.excludedKinds.map((kind) => ({
+                  payload: { path: ['kind'], equals: kind },
+                })),
+              },
+            }
+          : {}),
+      },
+      orderBy: [{ nextRetryAt: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
+      take: options.limit,
+    });
   }
 
   async findById(id: string) {

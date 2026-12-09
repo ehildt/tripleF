@@ -89,6 +89,8 @@ model HarnessDomainRun {
   planVersion    Int?
   planHash       String?                     @db.Char(64)
   interpretation Json?
+  /** Original normalized parent command used to rebuild children without queue retention. */
+  parentPayload  Json?
   createdAt      DateTime                    @default(now())
   updatedAt      DateTime                    @default(now()) @updatedAt
   startedAt      DateTime?
@@ -122,6 +124,10 @@ model HarnessDomainUnit {
   executionResult Json?
   error           String?                 @db.VarChar(2000)
   queuedAt        DateTime?
+  /** BullMQ accepted the claimed child ID; durable state prevents later reinsertion. */
+  dispatchedAt    DateTime?
+  /** Monotonic BullMQ delivery attempt; same-attempt duplicate workers cannot both start. */
+  executionAttempt Int?
   createdAt       DateTime                @default(now())
   updatedAt       DateTime                @default(now()) @updatedAt
   run             HarnessDomainRun        @relation(fields: [requestId], references: [requestId], onDelete: Cascade)

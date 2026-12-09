@@ -126,6 +126,66 @@ describe('PublicationRecoveryService', () => {
     expect(relay.relayPending).toHaveBeenCalledTimes(2);
   });
 
+  it('propagates commit-scoped relay failure so BullMQ can retry', async () => {
+    const error = new Error('transient relay failure');
+    relay.relayPending.mockRejectedValueOnce(error);
+
+    await expect(service.reconcile('commit')).rejects.toBe(error);
+    expect(logger.error).toHaveBeenCalledWith(
+      PublicationRecoveryService.name,
+      expect.objectContaining({ source: 'commit', error }),
+    );
+    await expect(service.reconcile('startup')).resolves.toBeUndefined();
+  });
+
+  it('never downgrades a queued commit to reconnect priority', async () => {
+    const error = new Error('trailing commit relay failed');
+    let finish!: () => void;
+    relay.relayPending
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockRejectedValueOnce(error);
+    const first = service.reconcile('startup');
+    const commit = service.reconcile('commit');
+    const reconnect = service.reconcile('reconnect');
+    const rejection = expect(first).rejects.toBe(error);
+
+    finish();
+
+    await rejection;
+    expect(commit).toBe(first);
+    expect(reconnect).toBe(first);
+    expect(relay.relayPending).toHaveBeenCalledTimes(2);
+    expect(logger.error).toHaveBeenCalledWith(
+      PublicationRecoveryService.name,
+      expect.objectContaining({ source: 'commit', error }),
+    );
+  });
+
+  it('keeps bootstrap non-throwing when a coalesced commit rejects', async () => {
+    const error = new Error('coalesced commit relay failed');
+    let finish!: () => void;
+    relay.relayPending
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockRejectedValueOnce(error);
+    const bootstrap = service.onApplicationBootstrap();
+    const commit = service.reconcile('commit');
+    const rejection = expect(commit).rejects.toBe(error);
+
+    finish();
+
+    await rejection;
+    await expect(bootstrap).resolves.toBeUndefined();
+    await service.onModuleDestroy();
+  });
+
   it('removes the ready listener on shutdown', async () => {
     await service.onApplicationBootstrap();
     await service.onModuleDestroy();

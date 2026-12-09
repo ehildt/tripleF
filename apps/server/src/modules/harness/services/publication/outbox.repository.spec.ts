@@ -33,13 +33,19 @@ describe('OutboxRepository', () => {
     await expect(
       repository.markPublished({
         eventId: 'event-1',
+        rootJobId: 'root-1',
         dispatchJobId: 'output-dispatch-job-1',
         publishedAt,
       }),
     ).resolves.toBe(true);
 
     expect(prisma.harnessDomainOutbox.updateMany).toHaveBeenCalledWith({
-      where: { eventId: 'event-1', publishedAt: null, failedAt: null },
+      where: {
+        eventId: 'event-1',
+        rootJobId: 'root-1',
+        publishedAt: null,
+        failedAt: null,
+      },
       data: {
         dispatchJobId: 'output-dispatch-job-1',
         publishedAt,
@@ -55,6 +61,7 @@ describe('OutboxRepository', () => {
     await expect(
       repository.markPublished({
         eventId: 'event-1',
+        rootJobId: 'root-1',
         dispatchJobId: 'output-dispatch-job-1',
         publishedAt: new Date(),
       }),
@@ -69,13 +76,19 @@ describe('OutboxRepository', () => {
     await expect(
       repository.markFailed({
         eventId: 'event-1',
+        rootJobId: 'root-1',
         failedAt,
         error: 'Harness domain output expired before publication',
       }),
     ).resolves.toBe(true);
 
     expect(prisma.harnessDomainOutbox.updateMany).toHaveBeenCalledWith({
-      where: { eventId: 'event-1', publishedAt: null, failedAt: null },
+      where: {
+        eventId: 'event-1',
+        rootJobId: 'root-1',
+        publishedAt: null,
+        failedAt: null,
+      },
       data: {
         failedAt,
         lastError: 'Harness domain output expired before publication',

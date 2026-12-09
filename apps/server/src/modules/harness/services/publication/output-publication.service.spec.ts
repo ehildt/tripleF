@@ -124,6 +124,7 @@ describe('OutputPublicationService', () => {
       record,
       rootJobId: 'root-1',
       attempt: 2,
+      executionAttempt: 3,
       sessionId: 'session-1',
       conversationId: 'conversation-1',
     });
@@ -137,6 +138,7 @@ describe('OutputPublicationService', () => {
       payload: { sources: [] },
       rootJobId: 'root-1',
       attempt: 2,
+      executionAttempt: 3,
       sessionId: 'session-1',
       conversationId: 'conversation-1',
       snapshot: expect.objectContaining({
@@ -169,6 +171,7 @@ describe('OutputPublicationService', () => {
         record,
         rootJobId: 'root-1',
         attempt: 1,
+        executionAttempt: 1,
       }),
     ).rejects.toThrow('Domain unit execution snapshot identity mismatch');
     expect(completions.commit).not.toHaveBeenCalled();

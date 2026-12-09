@@ -10,6 +10,7 @@ import { resolveFinalContentError } from '../response/helpers/resolve-final-cont
 
 import { createExhaustedRunFailure } from './create-exhausted-run-failure.helper.js';
 import { createHarnessRunStart } from './create-harness-run-start.helper.js';
+import type { HarnessChildFailureHandler } from './harness-run-lifecycle.service.types.js';
 import { RunLifecycleRepository } from './run-lifecycle.repository.js';
 import type { FinishHarnessDomainRunParams } from './run-lifecycle.repository.types.js';
 
@@ -33,6 +34,7 @@ export class HarnessRunLifecycleService {
     const result = await this.runRepository.finish(params);
     if (result === 'finished') return true;
     if (result === 'already-terminal' || result === 'superseded') return false;
+
     throw new Error(
       `Harness run ${params.requestId} was not finalized (${result})`,
     );
@@ -81,25 +83,46 @@ export class HarnessRunLifecycleService {
     }
   }
 
-  async onFailed(job: Job<unknown>): Promise<void> {
+  async onFailed(
+    job: Job<unknown>,
+    onChildFailed?: HarnessChildFailureHandler,
+  ): Promise<void> {
     await this.dlqLifecycle.onJobFailed();
     await this.dlqLifecycle.handleFailed(job, job.failedReason, async () => {
-      const transition = createExhaustedRunFailure(job);
-      if (!transition) return;
+      let firstFailure: unknown;
 
-      const result = await this.runRepository.finish(transition);
-      if (
-        result === 'finished' ||
-        result === 'already-terminal' ||
-        result === 'superseded' ||
-        result === 'not-found' ||
-        result === 'unowned'
-      )
-        return;
+      try {
+        const transition = createExhaustedRunFailure(job);
+        if (transition) {
+          const result = await this.runRepository.finish(transition);
+          if (
+            result !== 'finished' &&
+            result !== 'already-terminal' &&
+            result !== 'superseded' &&
+            result !== 'not-found' &&
+            result !== 'unowned'
+          )
+            throw new Error(
+              `Harness run ${transition.requestId} was not finalized (${result})`,
+            );
+        }
+      } catch (error) {
+        firstFailure = error;
+      }
 
-      throw new Error(
-        `Harness run ${transition.requestId} was not finalized (${result})`,
-      );
+      try {
+        await onChildFailed?.();
+      } catch (error) {
+        if (firstFailure === undefined) firstFailure = error;
+        else
+          this.logger.error(HarnessRunLifecycleService.name, {
+            msg: 'Child failure persistence also failed',
+            jobId: job.id,
+            err: error instanceof Error ? error : new Error(String(error)),
+          });
+      }
+
+      if (firstFailure !== undefined) throw firstFailure;
     });
   }
 }

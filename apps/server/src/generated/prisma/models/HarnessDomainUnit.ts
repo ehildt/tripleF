@@ -29,10 +29,12 @@ export type AggregateHarnessDomainUnit = {
 
 export type HarnessDomainUnitAvgAggregateOutputType = {
   position: number | null
+  executionAttempt: number | null
 }
 
 export type HarnessDomainUnitSumAggregateOutputType = {
   position: number | null
+  executionAttempt: number | null
 }
 
 export type HarnessDomainUnitMinAggregateOutputType = {
@@ -48,6 +50,8 @@ export type HarnessDomainUnitMinAggregateOutputType = {
   outputRef: string | null
   error: string | null
   queuedAt: Date | null
+  dispatchedAt: Date | null
+  executionAttempt: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -65,6 +69,8 @@ export type HarnessDomainUnitMaxAggregateOutputType = {
   outputRef: string | null
   error: string | null
   queuedAt: Date | null
+  dispatchedAt: Date | null
+  executionAttempt: number | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -84,6 +90,8 @@ export type HarnessDomainUnitCountAggregateOutputType = {
   executionResult: number
   error: number
   queuedAt: number
+  dispatchedAt: number
+  executionAttempt: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -92,10 +100,12 @@ export type HarnessDomainUnitCountAggregateOutputType = {
 
 export type HarnessDomainUnitAvgAggregateInputType = {
   position?: true
+  executionAttempt?: true
 }
 
 export type HarnessDomainUnitSumAggregateInputType = {
   position?: true
+  executionAttempt?: true
 }
 
 export type HarnessDomainUnitMinAggregateInputType = {
@@ -111,6 +121,8 @@ export type HarnessDomainUnitMinAggregateInputType = {
   outputRef?: true
   error?: true
   queuedAt?: true
+  dispatchedAt?: true
+  executionAttempt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -128,6 +140,8 @@ export type HarnessDomainUnitMaxAggregateInputType = {
   outputRef?: true
   error?: true
   queuedAt?: true
+  dispatchedAt?: true
+  executionAttempt?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -147,6 +161,8 @@ export type HarnessDomainUnitCountAggregateInputType = {
   executionResult?: true
   error?: true
   queuedAt?: true
+  dispatchedAt?: true
+  executionAttempt?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -253,6 +269,8 @@ export type HarnessDomainUnitGroupByOutputType = {
   executionResult: runtime.JsonValue | null
   error: string | null
   queuedAt: Date | null
+  dispatchedAt: Date | null
+  executionAttempt: number | null
   createdAt: Date
   updatedAt: Date
   _count: HarnessDomainUnitCountAggregateOutputType | null
@@ -295,6 +313,8 @@ export type HarnessDomainUnitWhereInput = {
   executionResult?: Prisma.JsonNullableFilter<"HarnessDomainUnit">
   error?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
   queuedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
+  dispatchedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
+  executionAttempt?: Prisma.IntNullableFilter<"HarnessDomainUnit"> | number | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
   run?: Prisma.XOR<Prisma.HarnessDomainRunScalarRelationFilter, Prisma.HarnessDomainRunWhereInput>
@@ -316,6 +336,8 @@ export type HarnessDomainUnitOrderByWithRelationInput = {
   executionResult?: Prisma.SortOrderInput | Prisma.SortOrder
   error?: Prisma.SortOrderInput | Prisma.SortOrder
   queuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  dispatchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  executionAttempt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   run?: Prisma.HarnessDomainRunOrderByWithRelationInput
@@ -342,6 +364,8 @@ export type HarnessDomainUnitWhereUniqueInput = Prisma.AtLeast<{
   executionResult?: Prisma.JsonNullableFilter<"HarnessDomainUnit">
   error?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
   queuedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
+  dispatchedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
+  executionAttempt?: Prisma.IntNullableFilter<"HarnessDomainUnit"> | number | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
   run?: Prisma.XOR<Prisma.HarnessDomainRunScalarRelationFilter, Prisma.HarnessDomainRunWhereInput>
@@ -363,6 +387,8 @@ export type HarnessDomainUnitOrderByWithAggregationInput = {
   executionResult?: Prisma.SortOrderInput | Prisma.SortOrder
   error?: Prisma.SortOrderInput | Prisma.SortOrder
   queuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  dispatchedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  executionAttempt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.HarnessDomainUnitCountOrderByAggregateInput
@@ -390,6 +416,8 @@ export type HarnessDomainUnitScalarWhereWithAggregatesInput = {
   executionResult?: Prisma.JsonNullableWithAggregatesFilter<"HarnessDomainUnit">
   error?: Prisma.StringNullableWithAggregatesFilter<"HarnessDomainUnit"> | string | null
   queuedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"HarnessDomainUnit"> | Date | string | null
+  dispatchedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"HarnessDomainUnit"> | Date | string | null
+  executionAttempt?: Prisma.IntNullableWithAggregatesFilter<"HarnessDomainUnit"> | number | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"HarnessDomainUnit"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"HarnessDomainUnit"> | Date | string
 }
@@ -408,6 +436,8 @@ export type HarnessDomainUnitCreateInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: string | null
   queuedAt?: Date | string | null
+  dispatchedAt?: Date | string | null
+  executionAttempt?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   run: Prisma.HarnessDomainRunCreateNestedOneWithoutUnitsInput
@@ -429,6 +459,8 @@ export type HarnessDomainUnitUncheckedCreateInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: string | null
   queuedAt?: Date | string | null
+  dispatchedAt?: Date | string | null
+  executionAttempt?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   handoffs?: Prisma.HarnessDomainHandoffUncheckedCreateNestedManyWithoutProducerInput
@@ -448,6 +480,8 @@ export type HarnessDomainUnitUpdateInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   run?: Prisma.HarnessDomainRunUpdateOneRequiredWithoutUnitsNestedInput
@@ -469,6 +503,8 @@ export type HarnessDomainUnitUncheckedUpdateInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   handoffs?: Prisma.HarnessDomainHandoffUncheckedUpdateManyWithoutProducerNestedInput
@@ -489,6 +525,8 @@ export type HarnessDomainUnitCreateManyInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: string | null
   queuedAt?: Date | string | null
+  dispatchedAt?: Date | string | null
+  executionAttempt?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -507,6 +545,8 @@ export type HarnessDomainUnitUpdateManyMutationInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -526,6 +566,8 @@ export type HarnessDomainUnitUncheckedUpdateManyInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -566,12 +608,15 @@ export type HarnessDomainUnitCountOrderByAggregateInput = {
   executionResult?: Prisma.SortOrder
   error?: Prisma.SortOrder
   queuedAt?: Prisma.SortOrder
+  dispatchedAt?: Prisma.SortOrder
+  executionAttempt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type HarnessDomainUnitAvgOrderByAggregateInput = {
   position?: Prisma.SortOrder
+  executionAttempt?: Prisma.SortOrder
 }
 
 export type HarnessDomainUnitMaxOrderByAggregateInput = {
@@ -587,6 +632,8 @@ export type HarnessDomainUnitMaxOrderByAggregateInput = {
   outputRef?: Prisma.SortOrder
   error?: Prisma.SortOrder
   queuedAt?: Prisma.SortOrder
+  dispatchedAt?: Prisma.SortOrder
+  executionAttempt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -604,12 +651,15 @@ export type HarnessDomainUnitMinOrderByAggregateInput = {
   outputRef?: Prisma.SortOrder
   error?: Prisma.SortOrder
   queuedAt?: Prisma.SortOrder
+  dispatchedAt?: Prisma.SortOrder
+  executionAttempt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type HarnessDomainUnitSumOrderByAggregateInput = {
   position?: Prisma.SortOrder
+  executionAttempt?: Prisma.SortOrder
 }
 
 export type HarnessDomainUnitScalarRelationFilter = {
@@ -699,6 +749,8 @@ export type HarnessDomainUnitCreateWithoutRunInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: string | null
   queuedAt?: Date | string | null
+  dispatchedAt?: Date | string | null
+  executionAttempt?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   handoffs?: Prisma.HarnessDomainHandoffCreateNestedManyWithoutProducerInput
@@ -718,6 +770,8 @@ export type HarnessDomainUnitUncheckedCreateWithoutRunInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: string | null
   queuedAt?: Date | string | null
+  dispatchedAt?: Date | string | null
+  executionAttempt?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   handoffs?: Prisma.HarnessDomainHandoffUncheckedCreateNestedManyWithoutProducerInput
@@ -767,6 +821,8 @@ export type HarnessDomainUnitScalarWhereInput = {
   executionResult?: Prisma.JsonNullableFilter<"HarnessDomainUnit">
   error?: Prisma.StringNullableFilter<"HarnessDomainUnit"> | string | null
   queuedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
+  dispatchedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainUnit"> | Date | string | null
+  executionAttempt?: Prisma.IntNullableFilter<"HarnessDomainUnit"> | number | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"HarnessDomainUnit"> | Date | string
 }
@@ -785,6 +841,8 @@ export type HarnessDomainUnitCreateWithoutHandoffsInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: string | null
   queuedAt?: Date | string | null
+  dispatchedAt?: Date | string | null
+  executionAttempt?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
   run: Prisma.HarnessDomainRunCreateNestedOneWithoutUnitsInput
@@ -805,6 +863,8 @@ export type HarnessDomainUnitUncheckedCreateWithoutHandoffsInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: string | null
   queuedAt?: Date | string | null
+  dispatchedAt?: Date | string | null
+  executionAttempt?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -839,6 +899,8 @@ export type HarnessDomainUnitUpdateWithoutHandoffsInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   run?: Prisma.HarnessDomainRunUpdateOneRequiredWithoutUnitsNestedInput
@@ -859,6 +921,8 @@ export type HarnessDomainUnitUncheckedUpdateWithoutHandoffsInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -877,6 +941,8 @@ export type HarnessDomainUnitCreateManyRunInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: string | null
   queuedAt?: Date | string | null
+  dispatchedAt?: Date | string | null
+  executionAttempt?: number | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -895,6 +961,8 @@ export type HarnessDomainUnitUpdateWithoutRunInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   handoffs?: Prisma.HarnessDomainHandoffUpdateManyWithoutProducerNestedInput
@@ -914,6 +982,8 @@ export type HarnessDomainUnitUncheckedUpdateWithoutRunInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   handoffs?: Prisma.HarnessDomainHandoffUncheckedUpdateManyWithoutProducerNestedInput
@@ -933,6 +1003,8 @@ export type HarnessDomainUnitUncheckedUpdateManyWithoutRunInput = {
   executionResult?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   error?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   queuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  dispatchedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  executionAttempt?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -983,6 +1055,8 @@ export type HarnessDomainUnitSelect<ExtArgs extends runtime.Types.Extensions.Int
   executionResult?: boolean
   error?: boolean
   queuedAt?: boolean
+  dispatchedAt?: boolean
+  executionAttempt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
@@ -1005,6 +1079,8 @@ export type HarnessDomainUnitSelectCreateManyAndReturn<ExtArgs extends runtime.T
   executionResult?: boolean
   error?: boolean
   queuedAt?: boolean
+  dispatchedAt?: boolean
+  executionAttempt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
@@ -1025,6 +1101,8 @@ export type HarnessDomainUnitSelectUpdateManyAndReturn<ExtArgs extends runtime.T
   executionResult?: boolean
   error?: boolean
   queuedAt?: boolean
+  dispatchedAt?: boolean
+  executionAttempt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
@@ -1045,11 +1123,13 @@ export type HarnessDomainUnitSelectScalar = {
   executionResult?: boolean
   error?: boolean
   queuedAt?: boolean
+  dispatchedAt?: boolean
+  executionAttempt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type HarnessDomainUnitOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"requestId" | "unitId" | "domain" | "task" | "input" | "position" | "required" | "activation" | "state" | "childJobId" | "outputRef" | "executionResult" | "error" | "queuedAt" | "createdAt" | "updatedAt", ExtArgs["result"]["harnessDomainUnit"]>
+export type HarnessDomainUnitOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"requestId" | "unitId" | "domain" | "task" | "input" | "position" | "required" | "activation" | "state" | "childJobId" | "outputRef" | "executionResult" | "error" | "queuedAt" | "dispatchedAt" | "executionAttempt" | "createdAt" | "updatedAt", ExtArgs["result"]["harnessDomainUnit"]>
 export type HarnessDomainUnitInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
   handoffs?: boolean | Prisma.HarnessDomainUnit$handoffsArgs<ExtArgs>
@@ -1087,6 +1167,14 @@ export type $HarnessDomainUnitPayload<ExtArgs extends runtime.Types.Extensions.I
     executionResult: runtime.JsonValue | null
     error: string | null
     queuedAt: Date | null
+    /**
+     * * BullMQ accepted the claimed child ID; durable state prevents later reinsertion.
+     */
+    dispatchedAt: Date | null
+    /**
+     * * Monotonic BullMQ delivery attempt; same-attempt duplicate workers cannot both start.
+     */
+    executionAttempt: number | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["harnessDomainUnit"]>
@@ -1528,6 +1616,8 @@ export interface HarnessDomainUnitFieldRefs {
   readonly executionResult: Prisma.FieldRef<"HarnessDomainUnit", 'Json'>
   readonly error: Prisma.FieldRef<"HarnessDomainUnit", 'String'>
   readonly queuedAt: Prisma.FieldRef<"HarnessDomainUnit", 'DateTime'>
+  readonly dispatchedAt: Prisma.FieldRef<"HarnessDomainUnit", 'DateTime'>
+  readonly executionAttempt: Prisma.FieldRef<"HarnessDomainUnit", 'Int'>
   readonly createdAt: Prisma.FieldRef<"HarnessDomainUnit", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"HarnessDomainUnit", 'DateTime'>
 }

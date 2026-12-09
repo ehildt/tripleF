@@ -1,3 +1,5 @@
+import type { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
+
 import type { HarnessTerminalRunStatus } from './resolve-harness-run-status.helper.types.js';
 
 /** Identity required to start or resume the durable root run. */
@@ -10,6 +12,8 @@ export interface StartHarnessDomainRunParams {
   attempt: number;
   /** Canonical parent-payload hash used to validate or invalidate checkpoints. */
   inputHash: string;
+  /** Normalized original parent command retained for durable child reconstruction. */
+  parentPayload: HarnessJobPayload;
 }
 
 /** Outcome of a root/attempt-guarded terminal transition. */

@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { CoreLoggerService } from '@triplef/core-logger';
 import { Queue } from 'bullmq';
 
+import { normalizeHarnessJobPayload } from '../../harness/jobs/normalize-harness-job-payload.helper.js';
 import {
   HARNESS_QUEUE,
   VECTORIZE_QUEUE,
@@ -50,18 +51,23 @@ export class JobReinstatementService {
           !!r && (r.status === 'Failed' || r.status === 'Cleared'),
       );
     } else {
-      const { data } = await this.dlqRepository.findAll({
-        status: 'Failed',
-        nextRetryAtBefore: new Date(),
+      records = await this.dlqRepository.findReinstatable({
         limit: options.batchSize ?? 10,
+        nextRetryAtBefore: new Date(),
+        queueName: HARNESS_QUEUE,
+        excludedKinds: [
+          'domain-unit',
+          'output-dispatch',
+          'response-completion',
+        ],
       });
-      records = data;
     }
 
     const restored: string[] = [];
 
     for (const record of records) {
       const queue = this.queues.get(record.queueName);
+
       if (!queue) {
         this.logger.warn(JobReinstatementService.name, {
           msg: 'No queue registered for DLQ record; skipping',
@@ -70,12 +76,25 @@ export class JobReinstatementService {
         });
         continue;
       }
+
       try {
+        if (
+          record.queueName === HARNESS_QUEUE &&
+          normalizeHarnessJobPayload(record.payload).kind !== 'parent-request'
+        ) {
+          this.logger.warn(JobReinstatementService.name, {
+            msg: 'Internal harness jobs require parent-owned recovery; skipping independent reinstatement',
+            recordId: record.id,
+          });
+          continue;
+        }
+
         const newJob = await queue.add(record.jobName, record.payload as never);
         await this.dlqRepository.update(record.id, {
           status: 'Active',
           jobId: String(newJob.id),
         });
+
         restored.push(record.id);
       } catch (err) {
         this.logger.error(JobReinstatementService.name, {

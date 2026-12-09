@@ -28,6 +28,8 @@ export interface FindCommittedOutboxParams {
 export interface MarkHarnessPublicationPublishedParams {
   /** Stable committed event identity. */
   eventId: string;
+  /** Expected root generation read before queue insertion. */
+  rootJobId: string;
   /** Deterministic BullMQ job identity returned by the queue. */
   dispatchJobId: string;
   /** Publication completion timestamp. */
@@ -38,6 +40,8 @@ export interface MarkHarnessPublicationPublishedParams {
 export interface MarkHarnessPublicationFailedParams {
   /** Stable committed event identity. */
   eventId: string;
+  /** Expected root generation read before terminal validation. */
+  rootJobId: string;
   /** Durable failure timestamp. */
   failedAt: Date;
   /** Bounded server-owned diagnostic; transient queue failures do not use this path. */

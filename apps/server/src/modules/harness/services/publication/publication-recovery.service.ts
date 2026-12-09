@@ -28,13 +28,13 @@ export class PublicationRecoveryService
   ) {}
 
   private readonly handleReady = (): void => {
-    void this.reconcile('reconnect');
+    void this.reconcile('reconnect').catch(() => undefined);
   };
 
   async onApplicationBootstrap(): Promise<void> {
     this.backend = this.queue.getBackend();
     this.backend.on('ready', this.handleReady);
-    await this.reconcile('startup');
+    await this.reconcile('startup').catch(() => undefined);
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -46,7 +46,9 @@ export class PublicationRecoveryService
   /** Share one recovery pass; a later ready/startup signal can reconcile again. */
   reconcile(source: HarnessPublicationRecoverySource): Promise<void> {
     if (this.inFlight) {
-      this.queuedSource = source;
+      if (this.queuedSource === 'commit' || source === 'commit')
+        this.queuedSource = 'commit';
+      else this.queuedSource = source;
       return this.inFlight;
     }
 
@@ -74,6 +76,7 @@ export class PublicationRecoveryService
           source: current,
           error: error instanceof Error ? error : new Error(String(error)),
         });
+        if (current === 'commit') throw error;
       }
       current = this.queuedSource;
     }

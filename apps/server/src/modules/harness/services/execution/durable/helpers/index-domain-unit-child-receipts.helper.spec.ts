@@ -27,6 +27,27 @@ describe('indexDomainUnitChildReceipts', () => {
     );
   });
 
+  it('ignores non-receipt output-dispatch child results', () => {
+    const receipts = indexDomainUnitChildReceipts({
+      requestId: 'req-1',
+      rootJobId: 'root-1',
+      values: [
+        {
+          requestId: 'req-1',
+          eventId: 'event-1',
+          outputRef: 'req-1/vision-1/vision.result',
+          matched: 1,
+          dispatched: 1,
+        },
+        null,
+        createReceipt(),
+      ],
+    });
+
+    expect(receipts.size).toBe(1);
+    expect(receipts.get('vision-1')).toBeDefined();
+  });
+
   it('rejects receipt parent identity mismatch', () => {
     expect(() =>
       indexDomainUnitChildReceipts({

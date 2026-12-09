@@ -11,6 +11,8 @@ import {
 } from '../../queue/constants/queue.constants.js';
 import { HarnessQueueJobPayload } from '../jobs/harness-job-payload.schema.js';
 import { normalizeHarnessJobPayload } from '../jobs/normalize-harness-job-payload.helper.js';
+import { OutputDispatchService } from '../services/execution/dispatch/output-dispatch.service.js';
+import { DomainUnitJobExecutionService } from '../services/execution/jobs/domain-unit-job-execution.service.js';
 import { ParentRequestExecutionService } from '../services/parent-request/parent-request-execution.service.js';
 import { HarnessRunLifecycleService } from '../services/runs/harness-run-lifecycle.service.js';
 
@@ -23,18 +25,26 @@ export class HarnessProcessor extends WorkerHost {
     private readonly bullMQLogger: BullMQLoggerService,
     private readonly logger: CoreLoggerService,
     private readonly parentRequests: ParentRequestExecutionService,
+    private readonly domainUnits: DomainUnitJobExecutionService,
+    private readonly outputDispatch: OutputDispatchService,
     private readonly runLifecycle: HarnessRunLifecycleService,
     private readonly dlqLifecycleService: LifecycleService,
   ) {
     super();
   }
 
-  async process(job: Job<HarnessQueueJobPayload>): Promise<void> {
+  async process(job: Job<HarnessQueueJobPayload>): Promise<unknown> {
     const payload = normalizeHarnessJobPayload(job.data);
-    if (payload.kind !== 'parent-request')
-      throw new Error(`Harness job kind is not active: ${payload.kind}`);
 
-    await this.parentRequests.execute(job);
+    if (payload.kind === 'parent-request')
+      return this.parentRequests.execute(job);
+
+    if (payload.kind === 'output-dispatch')
+      return this.outputDispatch.execute(job);
+
+    if (payload.kind === 'domain-unit') return this.domainUnits.execute(job);
+
+    throw new Error(`Harness job kind is not active: ${payload.kind}`);
   }
 
   /* ── Lifecycle Hooks ──────────────────────────────────────────── */
@@ -53,7 +63,7 @@ export class HarnessProcessor extends WorkerHost {
   @OnWorkerEvent('failed')
   protected async onFailed(job: Job<HarnessQueueJobPayload>) {
     await this.logFailureToBullMQ(job);
-    await this.runLifecycle.onFailed(job);
+    await this.runLifecycle.onFailed(job, () => this.domainUnits.onFailed(job));
   }
 
   private async logToBullMQ(

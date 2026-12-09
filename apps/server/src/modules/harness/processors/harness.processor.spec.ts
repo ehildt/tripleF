@@ -6,6 +6,8 @@ import { vi } from 'vitest';
 
 import { LifecycleService } from '../../dead-letter/services/lifecycle.service.js';
 import { HarnessQueueJobPayload } from '../jobs/harness-job-payload.schema.js';
+import { OutputDispatchService } from '../services/execution/dispatch/output-dispatch.service.js';
+import { DomainUnitJobExecutionService } from '../services/execution/jobs/domain-unit-job-execution.service.js';
 import { ParentRequestExecutionService } from '../services/parent-request/parent-request-execution.service.js';
 import { HarnessRunLifecycleService } from '../services/runs/harness-run-lifecycle.service.js';
 
@@ -28,6 +30,8 @@ class TestHarnessProcessor extends HarnessProcessor {
 describe('HarnessProcessor', () => {
   let processor: TestHarnessProcessor;
   let parentRequests: ParentRequestExecutionService;
+  let domainUnits: DomainUnitJobExecutionService;
+  let outputDispatch: OutputDispatchService;
   let runLifecycle: HarnessRunLifecycleService;
   let dlqLifecycleService: LifecycleService;
   let bullMQLogger: BullMQLoggerService;
@@ -57,9 +61,23 @@ describe('HarnessProcessor', () => {
           },
         },
         {
+          provide: DomainUnitJobExecutionService,
+          useValue: {
+            execute: vi.fn().mockResolvedValue(undefined),
+            onFailed: vi.fn().mockResolvedValue(undefined),
+          },
+        },
+        {
+          provide: OutputDispatchService,
+          useValue: { execute: vi.fn().mockResolvedValue(undefined) },
+        },
+        {
           provide: HarnessRunLifecycleService,
           useValue: {
-            onFailed: vi.fn().mockResolvedValue(undefined),
+            onFailed: vi.fn(
+              async (_job: Job<unknown>, onChildFailed?: () => Promise<void>) =>
+                onChildFailed?.(),
+            ),
           },
         },
         {
@@ -75,6 +93,8 @@ describe('HarnessProcessor', () => {
     parentRequests = module.get<ParentRequestExecutionService>(
       ParentRequestExecutionService,
     );
+    domainUnits = module.get(DomainUnitJobExecutionService);
+    outputDispatch = module.get(OutputDispatchService);
     runLifecycle = module.get<HarnessRunLifecycleService>(
       HarnessRunLifecycleService,
     );
@@ -113,6 +133,42 @@ describe('HarnessProcessor', () => {
     expect(parentRequests.execute).toHaveBeenCalledWith(job);
   });
 
+  it('routes domain units to the durable child execution owner', async () => {
+    const job = createJob({
+      data: {
+        kind: 'domain-unit',
+        requestId: 'req-1',
+        rootJobId: 'job-1',
+        unitId: 'research-1',
+      },
+    });
+
+    await processor.process(job);
+
+    expect(domainUnits.execute).toHaveBeenCalledWith(job);
+    expect(parentRequests.execute).not.toHaveBeenCalled();
+  });
+
+  it('routes output events to dependency joining and consumer dispatch', async () => {
+    const job = createJob({
+      data: {
+        kind: 'output-dispatch',
+        requestId: 'req-1',
+        rootJobId: 'job-1',
+        eventId: 'event-1',
+        producerUnitId: 'research-1',
+        outputType: 'research.result',
+        schemaVersion: 1,
+        outputRef: 'req-1/research-1/research.result',
+      },
+    });
+
+    await processor.process(job);
+
+    expect(outputDispatch.execute).toHaveBeenCalledWith(job);
+    expect(parentRequests.execute).not.toHaveBeenCalled();
+  });
+
   it('normalizes a legacy parent envelope before routing', async () => {
     const job = createJob();
     job.data = {
@@ -126,22 +182,6 @@ describe('HarnessProcessor', () => {
   });
 
   it.each<HarnessQueueJobPayload>([
-    {
-      kind: 'domain-unit',
-      requestId: 'req-1',
-      rootJobId: 'job-1',
-      unitId: 'unit-1',
-    },
-    {
-      kind: 'output-dispatch',
-      requestId: 'req-1',
-      rootJobId: 'job-1',
-      eventId: 'event-1',
-      producerUnitId: 'producer-1',
-      outputType: 'research.result',
-      schemaVersion: 1,
-      outputRef: 'req-1/producer-1/research.result',
-    },
     {
       kind: 'response-completion',
       requestId: 'req-1',
@@ -173,7 +213,11 @@ describe('HarnessProcessor', () => {
 
     await processor.testOnFailed(job);
 
-    expect(runLifecycle.onFailed).toHaveBeenCalledWith(job);
+    expect(runLifecycle.onFailed).toHaveBeenCalledWith(
+      job,
+      expect.any(Function),
+    );
+    expect(domainUnits.onFailed).toHaveBeenCalledWith(job);
     expect(parentRequests.execute).not.toHaveBeenCalled();
   });
 
@@ -205,7 +249,11 @@ describe('HarnessProcessor', () => {
       await processor.testOnFailed(job);
 
       expect(bullMQLogger.error).toHaveBeenCalledWith(job, 'failed');
-      expect(runLifecycle.onFailed).toHaveBeenCalledWith(job);
+      expect(domainUnits.onFailed).toHaveBeenCalledWith(job);
+      expect(runLifecycle.onFailed).toHaveBeenCalledWith(
+        job,
+        expect.any(Function),
+      );
     });
 
     it('logs canceled status and delegates the failed job', async () => {
@@ -217,7 +265,11 @@ describe('HarnessProcessor', () => {
       await processor.testOnFailed(job);
 
       expect(bullMQLogger.log).toHaveBeenCalledWith(job, 'canceled');
-      expect(runLifecycle.onFailed).toHaveBeenCalledWith(job);
+      expect(domainUnits.onFailed).toHaveBeenCalledWith(job);
+      expect(runLifecycle.onFailed).toHaveBeenCalledWith(
+        job,
+        expect.any(Function),
+      );
     });
   });
 });
