@@ -87,6 +87,8 @@ export type HarnessContext = StepExecutionContext<
   rootJobId?: string;
   /** One-based processing attempt captured when the parent starts. */
   runAttempt?: number;
+  /** Canonical parent-payload hash binding any restored interpretation. */
+  inputHash?: string;
   /** Model selected for the current turn. */
   model: string;
   /** Model-facing chat request derived from the job payload. */

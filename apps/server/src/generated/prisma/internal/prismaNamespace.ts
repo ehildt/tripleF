@@ -2221,6 +2221,7 @@ export const HarnessDomainRunScalarFieldEnum = {
   status: 'status',
   planVersion: 'planVersion',
   planHash: 'planHash',
+  interpretation: 'interpretation',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   startedAt: 'startedAt',
@@ -2242,6 +2243,8 @@ export const HarnessDomainUnitScalarFieldEnum = {
   state: 'state',
   childJobId: 'childJobId',
   outputRef: 'outputRef',
+  executionResult: 'executionResult',
+  error: 'error',
   queuedAt: 'queuedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -2255,6 +2258,7 @@ export const HarnessDomainDependencyScalarFieldEnum = {
   producerUnitId: 'producerUnitId',
   consumerUnitId: 'consumerUnitId',
   required: 'required',
+  outputRef: 'outputRef',
   createdAt: 'createdAt'
 } as const
 

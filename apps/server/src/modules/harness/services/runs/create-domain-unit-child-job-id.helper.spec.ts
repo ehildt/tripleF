@@ -4,6 +4,7 @@ describe('createDomainUnitChildJobId', () => {
   it('creates deterministic BullMQ-safe identities', () => {
     const params = {
       requestId: 'request:with/separators',
+      rootJobId: 'root-1',
       unitId: 'research-1',
       activation: 'subscription',
     } as const;
@@ -17,6 +18,7 @@ describe('createDomainUnitChildJobId', () => {
   it('scopes identities by request, unit, and activation', () => {
     const params = {
       requestId: 'request-1',
+      rootJobId: 'root-1',
       unitId: 'research-1',
       activation: 'classifier',
     } as const;
@@ -24,6 +26,9 @@ describe('createDomainUnitChildJobId', () => {
 
     expect(
       createDomainUnitChildJobId({ ...params, requestId: 'request-2' }),
+    ).not.toBe(initial);
+    expect(
+      createDomainUnitChildJobId({ ...params, rootJobId: 'root-2' }),
     ).not.toBe(initial);
     expect(
       createDomainUnitChildJobId({ ...params, unitId: 'research-2' }),

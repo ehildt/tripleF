@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { DomainOutputEventSchema } from '@triplef/agent/schemas';
+import {
+  type DomainOutputEvent,
+  DomainOutputEventSchema,
+} from '@triplef/agent/schemas';
 import { z } from 'zod';
 
 import type { Prisma } from '../../../../generated/prisma/client.js';
@@ -8,13 +11,22 @@ import {
   HarnessRequestIdSchema,
   HarnessRootJobIdSchema,
 } from '../../jobs/job-identity.schema.js';
+import { createDomainUnitExecutionSnapshot } from '../execution/durable/helpers/create-domain-unit-execution-snapshot.helper.js';
 
 import { serializeDomainHandoff } from './helpers/serialize-domain-handoff.helper.js';
-import { HarnessPublicationRepository } from './harness-publication.repository.js';
-import type { CommitHarnessDomainOutputResult } from './harness-publication.repository.types.js';
+import { OutputCommitService } from './output-commit.service.js';
+import type {
+  CommitHarnessDomainOutputParams,
+  CommitHarnessDomainOutputResult,
+} from './output-commit.service.types.js';
 import { HarnessDomainOutputEnvelopeSchema } from './output-envelope.schema.js';
-import type { PublishHarnessDomainOutputParams } from './output-publication.service.types.js';
+import type {
+  PublishHarnessDomainOutputParams,
+  PublishHarnessDomainUnitCompletionParams,
+} from './output-publication.service.types.js';
 import { HARNESS_HANDOFF_TTL_MS } from './publication.constant.js';
+import { UnitCompletionService } from './unit-completion.service.js';
+import type { CommitHarnessDomainUnitCompletionResult } from './unit-completion.service.types.js';
 
 const PublicationScopeSchema = z.strictObject({
   rootJobId: HarnessRootJobIdSchema,
@@ -22,25 +34,68 @@ const PublicationScopeSchema = z.strictObject({
   conversationId: z.string().trim().min(1).max(255).optional(),
 });
 
+const UnitCompletionScopeSchema = PublicationScopeSchema.extend({
+  attempt: z.int().min(1),
+});
+
+type PublicationScope = z.infer<typeof PublicationScopeSchema>;
+
 /** Validates and atomically commits one durable domain-output publication. */
 @Injectable()
 export class OutputPublicationService {
   constructor(
     private readonly registry: DomainRegistryService,
-    private readonly repository: HarnessPublicationRepository,
+    private readonly outputs: OutputCommitService,
+    private readonly completions: UnitCompletionService,
   ) {}
 
   /** Validate producer output before any database write, then commit handoff and outbox together. */
   async publish(
     params: PublishHarnessDomainOutputParams,
   ): Promise<CommitHarnessDomainOutputResult> {
-    const event = DomainOutputEventSchema.parse(params.event);
+    return this.outputs.commit(
+      this.prepare(params.event, params.output, params),
+    );
+  }
+
+  /** Commit one internal execution snapshot and producer completion atomically. */
+  async publishUnitCompletion(
+    params: PublishHarnessDomainUnitCompletionParams,
+  ): Promise<CommitHarnessDomainUnitCompletionResult> {
+    const scope = UnitCompletionScopeSchema.parse({
+      rootJobId: params.rootJobId,
+      attempt: params.attempt,
+      sessionId: params.sessionId,
+      conversationId: params.conversationId,
+    });
+
+    const snapshot = createDomainUnitExecutionSnapshot(params.record);
+
+    const prepared = this.prepare(
+      params.record.event,
+      params.record.result.output,
+      scope,
+    );
+
+    return this.completions.commit({
+      ...prepared,
+      attempt: scope.attempt,
+      snapshot,
+    });
+  }
+
+  private prepare(
+    eventInput: DomainOutputEvent,
+    outputInput: unknown,
+    scopeInput: PublicationScope,
+  ): CommitHarnessDomainOutputParams {
+    const event = DomainOutputEventSchema.parse(eventInput);
     HarnessRequestIdSchema.parse(event.requestId);
 
     const scope = PublicationScopeSchema.parse({
-      rootJobId: params.rootJobId,
-      sessionId: params.sessionId,
-      conversationId: params.conversationId,
+      rootJobId: scopeInput.rootJobId,
+      sessionId: scopeInput.sessionId,
+      conversationId: scopeInput.conversationId,
     });
 
     const definition = this.registry
@@ -60,7 +115,7 @@ export class OutputPublicationService {
         `No exact output descriptor for ${event.domain}:${event.outputType}:v${event.schemaVersion}`,
       );
 
-    const output = descriptor.schema.parse(params.output);
+    const output = descriptor.schema.parse(outputInput);
     const serialized = serializeDomainHandoff(output);
     const now = new Date();
 
@@ -70,12 +125,12 @@ export class OutputPublicationService {
       expiresAt: new Date(now.getTime() + HARNESS_HANDOFF_TTL_MS).toISOString(),
     });
 
-    return this.repository.commit({
+    return {
       envelope,
       payload: JSON.parse(serialized) as Prisma.InputJsonValue,
       rootJobId: scope.rootJobId,
       sessionId: scope.sessionId,
       conversationId: scope.conversationId,
-    });
+    };
   }
 }

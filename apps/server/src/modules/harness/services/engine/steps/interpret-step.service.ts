@@ -3,7 +3,7 @@ import { CoreLoggerService } from '@triplef/core-logger';
 
 import { HARNESS_ACTIVITY_KEYS } from '../../../helpers/activity/harness-activity.helper.js';
 import type { HarnessContext } from '../../context/harness-context.types.js';
-import { HarnessRunRepository } from '../../runs/harness-run.repository.js';
+import { DomainPlanRepository } from '../../runs/domain-plan.repository.js';
 import { StepHandler } from '../harness-step.interface.js';
 
 import { ClarificationLocalizationService } from './interpretation/clarification-localization.service.js';
@@ -22,7 +22,7 @@ export class InterpretStepService implements StepHandler {
     private readonly clarificationResolution: ClarificationResolutionService,
     private readonly intentPolicy: IntentPolicyService,
     private readonly clarificationLocalization: ClarificationLocalizationService,
-    private readonly runRepository: HarnessRunRepository,
+    private readonly plans: DomainPlanRepository,
   ) {}
 
   async execute(ctx: HarnessContext): Promise<void> {
@@ -54,6 +54,7 @@ export class InterpretStepService implements StepHandler {
 
     const { intent } = result;
     this.intentPolicy.apply(ctx, intent);
+
     if (intent.needsClarification && intent.clarificationQuestion)
       intent.clarificationQuestion =
         await this.clarificationLocalization.localize(
@@ -66,11 +67,12 @@ export class InterpretStepService implements StepHandler {
     ctx.outputs.inputTokens = result.inputTokens;
     ctx.outputs.outputTokens = result.outputTokens;
 
-    const { rootJobId, runAttempt } = ctx;
-    if (!rootJobId || runAttempt === undefined)
+    const { rootJobId, runAttempt, inputHash } = ctx;
+
+    if (!rootJobId || runAttempt === undefined || !inputHash)
       throw new Error('Harness run identity is missing during interpretation');
 
-    await this.runRepository.persistPlan({
+    await this.plans.persistPlan({
       requestId: ctx.requestId,
       rootJobId,
       attempt: runAttempt,
@@ -78,6 +80,16 @@ export class InterpretStepService implements StepHandler {
         units: ctx.outputs.selectedPlan,
         dependencies: ctx.outputs.domainDependencies,
         subscriptions: ctx.outputs.domainSubscriptions,
+      },
+      interpretation: {
+        inputHash,
+        intent,
+        ...(result.inputTokens === undefined
+          ? {}
+          : { inputTokens: result.inputTokens }),
+        ...(result.outputTokens === undefined
+          ? {}
+          : { outputTokens: result.outputTokens }),
       },
     });
 

@@ -10,6 +10,7 @@ import { HarnessStepEngineService } from '../engine/harness-step-engine.service.
 import { HarnessCancellationService } from '../queue/harness-cancellation.service.js';
 import { HarnessRunLifecycleService } from '../runs/harness-run-lifecycle.service.js';
 
+import { ParentCheckpointService } from './parent-checkpoint.service.js';
 import { ParentRequestExecutionService } from './parent-request-execution.service.js';
 
 describe('ParentRequestExecutionService', () => {
@@ -18,6 +19,7 @@ describe('ParentRequestExecutionService', () => {
   let stepEngine: HarnessStepEngineService;
   let cancellationService: HarnessCancellationService;
   let runLifecycle: HarnessRunLifecycleService;
+  let checkpoints: ParentCheckpointService;
   let context: HarnessContext;
 
   beforeEach(async () => {
@@ -61,9 +63,14 @@ describe('ParentRequestExecutionService', () => {
               requestId: 'req-1',
               rootJobId: job.id,
               attempt: job.attemptsMade + 1,
+              interpretation: null,
             })),
             finishAndStream: vi.fn().mockResolvedValue(undefined),
           },
+        },
+        {
+          provide: ParentCheckpointService,
+          useValue: { restore: vi.fn().mockResolvedValue(false) },
         },
       ],
     }).compile();
@@ -79,6 +86,7 @@ describe('ParentRequestExecutionService', () => {
     runLifecycle = module.get<HarnessRunLifecycleService>(
       HarnessRunLifecycleService,
     );
+    checkpoints = module.get<ParentCheckpointService>(ParentCheckpointService);
   });
 
   function createJob(
@@ -110,6 +118,12 @@ describe('ParentRequestExecutionService', () => {
     expect(context.runAttempt).toBe(2);
     expect(context.abortSignal).toBeDefined();
     expect(stepEngine.run).toHaveBeenCalledWith(context);
+    expect(checkpoints.restore).toHaveBeenCalledWith(
+      context,
+      expect.objectContaining({ rootJobId: 'job-1', attempt: 2 }),
+      expect.any(String),
+    );
+    expect(context.inputHash).toMatch(/^[a-f0-9]{64}$/);
     expect(cancellationService.deregister).toHaveBeenCalledWith('req-1', {
       quiet: true,
     });

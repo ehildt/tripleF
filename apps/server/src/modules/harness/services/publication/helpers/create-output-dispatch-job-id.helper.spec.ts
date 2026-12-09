@@ -3,8 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { createOutputDispatchJobId } from './create-output-dispatch-job-id.helper.js';
 
 describe('createOutputDispatchJobId', () => {
-  it('derives a stable non-numeric BullMQ-safe ID from the event identity', () => {
-    const params = { eventId: 'req-1:unit-1:research.result:v1' };
+  it('derives a stable non-numeric BullMQ-safe ID from event and root generation', () => {
+    const params = {
+      eventId: 'req-1:unit-1:research.result:v1',
+      rootJobId: 'root-1',
+    };
 
     const first = createOutputDispatchJobId(params);
     const replay = createOutputDispatchJobId(params);
@@ -16,8 +19,18 @@ describe('createOutputDispatchJobId', () => {
   });
 
   it('changes the ID when the stable event identity changes', () => {
-    expect(createOutputDispatchJobId({ eventId: 'event-1' })).not.toBe(
-      createOutputDispatchJobId({ eventId: 'event-2' }),
+    expect(
+      createOutputDispatchJobId({ eventId: 'event-1', rootJobId: 'root-1' }),
+    ).not.toBe(
+      createOutputDispatchJobId({ eventId: 'event-2', rootJobId: 'root-1' }),
+    );
+  });
+
+  it('changes the ID for an edited fresh-root generation', () => {
+    expect(
+      createOutputDispatchJobId({ eventId: 'event-1', rootJobId: 'root-1' }),
+    ).not.toBe(
+      createOutputDispatchJobId({ eventId: 'event-1', rootJobId: 'root-2' }),
     );
   });
 });

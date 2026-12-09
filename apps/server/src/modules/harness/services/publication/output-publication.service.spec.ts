@@ -4,11 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DomainRegistryService } from '../../domains/registry/domain-registry.service.js';
 import { RESEARCH_DOMAIN_DEFINITION } from '../../domains/research/research.definition.js';
+import type { DomainUnitExecutionRecord } from '../execution/domain-execution-record.model.js';
 
-import { HarnessPublicationRepository } from './harness-publication.repository.js';
-import type { CommitHarnessDomainOutputResult } from './harness-publication.repository.types.js';
+import { OutputCommitService } from './output-commit.service.js';
+import type { CommitHarnessDomainOutputResult } from './output-commit.service.types.js';
 import { OutputPublicationService } from './output-publication.service.js';
 import { HARNESS_HANDOFF_TTL_MS } from './publication.constant.js';
+import { UnitCompletionService } from './unit-completion.service.js';
+import type { CommitHarnessDomainUnitCompletionResult } from './unit-completion.service.types.js';
 
 function createEvent(
   overrides: Partial<DomainOutputEvent> = {},
@@ -28,7 +31,8 @@ function createEvent(
 
 describe('OutputPublicationService', () => {
   let service: OutputPublicationService;
-  let repository: HarnessPublicationRepository;
+  let outputs: OutputCommitService;
+  let completions: UnitCompletionService;
 
   beforeEach(async () => {
     vi.useFakeTimers();
@@ -50,20 +54,27 @@ describe('OutputPublicationService', () => {
           },
         },
         {
-          provide: HarnessPublicationRepository,
+          provide: OutputCommitService,
           useValue: {
             commit: vi.fn().mockResolvedValue({
               created: true,
             } as CommitHarnessDomainOutputResult),
           },
         },
+        {
+          provide: UnitCompletionService,
+          useValue: {
+            commit: vi.fn().mockResolvedValue({
+              created: true,
+            } as CommitHarnessDomainUnitCompletionResult),
+          },
+        },
       ],
     }).compile();
 
     service = module.get<OutputPublicationService>(OutputPublicationService);
-    repository = module.get<HarnessPublicationRepository>(
-      HarnessPublicationRepository,
-    );
+    outputs = module.get<OutputCommitService>(OutputCommitService);
+    completions = module.get<UnitCompletionService>(UnitCompletionService);
   });
 
   afterEach(() => {
@@ -79,7 +90,7 @@ describe('OutputPublicationService', () => {
       conversationId: 'conversation-1',
     });
 
-    expect(repository.commit).toHaveBeenCalledWith({
+    expect(outputs.commit).toHaveBeenCalledWith({
       envelope: {
         ...createEvent(),
         createdAt: '2026-12-09T10:00:00.000Z',
@@ -94,6 +105,75 @@ describe('OutputPublicationService', () => {
     });
   });
 
+  it('validates and atomically commits one producer completion', async () => {
+    const event = createEvent();
+    const record: DomainUnitExecutionRecord = {
+      event,
+      result: {
+        unitId: 'unit-1',
+        domain: 'research',
+        status: 'done',
+        outputRef: event.outputRef,
+        output: { sources: [] },
+        toolResults: [],
+        usage: { inputTokens: 2 },
+      },
+    };
+
+    await service.publishUnitCompletion({
+      record,
+      rootJobId: 'root-1',
+      attempt: 2,
+      sessionId: 'session-1',
+      conversationId: 'conversation-1',
+    });
+
+    expect(completions.commit).toHaveBeenCalledWith({
+      envelope: {
+        ...event,
+        createdAt: '2026-12-09T10:00:00.000Z',
+        expiresAt: new Date(Date.now() + HARNESS_HANDOFF_TTL_MS).toISOString(),
+      },
+      payload: { sources: [] },
+      rootJobId: 'root-1',
+      attempt: 2,
+      sessionId: 'session-1',
+      conversationId: 'conversation-1',
+      snapshot: expect.objectContaining({
+        event,
+        result: expect.objectContaining({
+          unitId: 'unit-1',
+          output: { sources: [] },
+        }),
+      }),
+    });
+  });
+
+  it('rejects completion identity drift before persistence', async () => {
+    const event = createEvent();
+    const record: DomainUnitExecutionRecord = {
+      event,
+      result: {
+        unitId: 'unit-1',
+        domain: 'research',
+        status: 'done',
+        outputRef: 'other-ref',
+        output: { sources: [] },
+        toolResults: [],
+        usage: {},
+      },
+    };
+
+    await expect(
+      service.publishUnitCompletion({
+        record,
+        rootJobId: 'root-1',
+        attempt: 1,
+      }),
+    ).rejects.toThrow('Domain unit execution snapshot identity mismatch');
+    expect(completions.commit).not.toHaveBeenCalled();
+  });
+
   it('rejects output that does not match the producer descriptor', async () => {
     await expect(
       service.publish({
@@ -103,7 +183,7 @@ describe('OutputPublicationService', () => {
       }),
     ).rejects.toThrow();
 
-    expect(repository.commit).not.toHaveBeenCalled();
+    expect(outputs.commit).not.toHaveBeenCalled();
   });
 
   it('rejects an event without an exact producer descriptor', async () => {
@@ -115,7 +195,7 @@ describe('OutputPublicationService', () => {
       }),
     ).rejects.toThrow('No exact output descriptor');
 
-    expect(repository.commit).not.toHaveBeenCalled();
+    expect(outputs.commit).not.toHaveBeenCalled();
   });
 
   it('rejects invalid storage scope before persistence', async () => {
@@ -127,7 +207,7 @@ describe('OutputPublicationService', () => {
       }),
     ).rejects.toThrow();
 
-    expect(repository.commit).not.toHaveBeenCalled();
+    expect(outputs.commit).not.toHaveBeenCalled();
   });
 
   it('rejects request IDs above the server storage limit before persistence', async () => {
@@ -139,6 +219,6 @@ describe('OutputPublicationService', () => {
       }),
     ).rejects.toThrow();
 
-    expect(repository.commit).not.toHaveBeenCalled();
+    expect(outputs.commit).not.toHaveBeenCalled();
   });
 });

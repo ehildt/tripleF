@@ -30,6 +30,7 @@ export type HarnessDomainDependencyMinAggregateOutputType = {
   producerUnitId: string | null
   consumerUnitId: string | null
   required: boolean | null
+  outputRef: string | null
   createdAt: Date | null
 }
 
@@ -38,6 +39,7 @@ export type HarnessDomainDependencyMaxAggregateOutputType = {
   producerUnitId: string | null
   consumerUnitId: string | null
   required: boolean | null
+  outputRef: string | null
   createdAt: Date | null
 }
 
@@ -46,6 +48,7 @@ export type HarnessDomainDependencyCountAggregateOutputType = {
   producerUnitId: number
   consumerUnitId: number
   required: number
+  outputRef: number
   createdAt: number
   _all: number
 }
@@ -56,6 +59,7 @@ export type HarnessDomainDependencyMinAggregateInputType = {
   producerUnitId?: true
   consumerUnitId?: true
   required?: true
+  outputRef?: true
   createdAt?: true
 }
 
@@ -64,6 +68,7 @@ export type HarnessDomainDependencyMaxAggregateInputType = {
   producerUnitId?: true
   consumerUnitId?: true
   required?: true
+  outputRef?: true
   createdAt?: true
 }
 
@@ -72,6 +77,7 @@ export type HarnessDomainDependencyCountAggregateInputType = {
   producerUnitId?: true
   consumerUnitId?: true
   required?: true
+  outputRef?: true
   createdAt?: true
   _all?: true
 }
@@ -153,6 +159,7 @@ export type HarnessDomainDependencyGroupByOutputType = {
   producerUnitId: string
   consumerUnitId: string
   required: boolean
+  outputRef: string | null
   createdAt: Date
   _count: HarnessDomainDependencyCountAggregateOutputType | null
   _min: HarnessDomainDependencyMinAggregateOutputType | null
@@ -182,6 +189,7 @@ export type HarnessDomainDependencyWhereInput = {
   producerUnitId?: Prisma.StringFilter<"HarnessDomainDependency"> | string
   consumerUnitId?: Prisma.StringFilter<"HarnessDomainDependency"> | string
   required?: Prisma.BoolFilter<"HarnessDomainDependency"> | boolean
+  outputRef?: Prisma.StringNullableFilter<"HarnessDomainDependency"> | string | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainDependency"> | Date | string
   run?: Prisma.XOR<Prisma.HarnessDomainRunScalarRelationFilter, Prisma.HarnessDomainRunWhereInput>
 }
@@ -191,6 +199,7 @@ export type HarnessDomainDependencyOrderByWithRelationInput = {
   producerUnitId?: Prisma.SortOrder
   consumerUnitId?: Prisma.SortOrder
   required?: Prisma.SortOrder
+  outputRef?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   run?: Prisma.HarnessDomainRunOrderByWithRelationInput
 }
@@ -204,6 +213,7 @@ export type HarnessDomainDependencyWhereUniqueInput = Prisma.AtLeast<{
   producerUnitId?: Prisma.StringFilter<"HarnessDomainDependency"> | string
   consumerUnitId?: Prisma.StringFilter<"HarnessDomainDependency"> | string
   required?: Prisma.BoolFilter<"HarnessDomainDependency"> | boolean
+  outputRef?: Prisma.StringNullableFilter<"HarnessDomainDependency"> | string | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainDependency"> | Date | string
   run?: Prisma.XOR<Prisma.HarnessDomainRunScalarRelationFilter, Prisma.HarnessDomainRunWhereInput>
 }, "requestId_producerUnitId_consumerUnitId">
@@ -213,6 +223,7 @@ export type HarnessDomainDependencyOrderByWithAggregationInput = {
   producerUnitId?: Prisma.SortOrder
   consumerUnitId?: Prisma.SortOrder
   required?: Prisma.SortOrder
+  outputRef?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.HarnessDomainDependencyCountOrderByAggregateInput
   _max?: Prisma.HarnessDomainDependencyMaxOrderByAggregateInput
@@ -227,6 +238,7 @@ export type HarnessDomainDependencyScalarWhereWithAggregatesInput = {
   producerUnitId?: Prisma.StringWithAggregatesFilter<"HarnessDomainDependency"> | string
   consumerUnitId?: Prisma.StringWithAggregatesFilter<"HarnessDomainDependency"> | string
   required?: Prisma.BoolWithAggregatesFilter<"HarnessDomainDependency"> | boolean
+  outputRef?: Prisma.StringNullableWithAggregatesFilter<"HarnessDomainDependency"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"HarnessDomainDependency"> | Date | string
 }
 
@@ -234,6 +246,7 @@ export type HarnessDomainDependencyCreateInput = {
   producerUnitId: string
   consumerUnitId: string
   required: boolean
+  outputRef?: string | null
   createdAt?: Date | string
   run: Prisma.HarnessDomainRunCreateNestedOneWithoutDependenciesInput
 }
@@ -243,6 +256,7 @@ export type HarnessDomainDependencyUncheckedCreateInput = {
   producerUnitId: string
   consumerUnitId: string
   required: boolean
+  outputRef?: string | null
   createdAt?: Date | string
 }
 
@@ -250,6 +264,7 @@ export type HarnessDomainDependencyUpdateInput = {
   producerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   consumerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   required?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   run?: Prisma.HarnessDomainRunUpdateOneRequiredWithoutDependenciesNestedInput
 }
@@ -259,6 +274,7 @@ export type HarnessDomainDependencyUncheckedUpdateInput = {
   producerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   consumerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   required?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -267,6 +283,7 @@ export type HarnessDomainDependencyCreateManyInput = {
   producerUnitId: string
   consumerUnitId: string
   required: boolean
+  outputRef?: string | null
   createdAt?: Date | string
 }
 
@@ -274,6 +291,7 @@ export type HarnessDomainDependencyUpdateManyMutationInput = {
   producerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   consumerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   required?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -282,6 +300,7 @@ export type HarnessDomainDependencyUncheckedUpdateManyInput = {
   producerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   consumerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   required?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -306,6 +325,7 @@ export type HarnessDomainDependencyCountOrderByAggregateInput = {
   producerUnitId?: Prisma.SortOrder
   consumerUnitId?: Prisma.SortOrder
   required?: Prisma.SortOrder
+  outputRef?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -314,6 +334,7 @@ export type HarnessDomainDependencyMaxOrderByAggregateInput = {
   producerUnitId?: Prisma.SortOrder
   consumerUnitId?: Prisma.SortOrder
   required?: Prisma.SortOrder
+  outputRef?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -322,6 +343,7 @@ export type HarnessDomainDependencyMinOrderByAggregateInput = {
   producerUnitId?: Prisma.SortOrder
   consumerUnitId?: Prisma.SortOrder
   required?: Prisma.SortOrder
+  outputRef?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -371,6 +393,7 @@ export type HarnessDomainDependencyCreateWithoutRunInput = {
   producerUnitId: string
   consumerUnitId: string
   required: boolean
+  outputRef?: string | null
   createdAt?: Date | string
 }
 
@@ -378,6 +401,7 @@ export type HarnessDomainDependencyUncheckedCreateWithoutRunInput = {
   producerUnitId: string
   consumerUnitId: string
   required: boolean
+  outputRef?: string | null
   createdAt?: Date | string
 }
 
@@ -415,6 +439,7 @@ export type HarnessDomainDependencyScalarWhereInput = {
   producerUnitId?: Prisma.StringFilter<"HarnessDomainDependency"> | string
   consumerUnitId?: Prisma.StringFilter<"HarnessDomainDependency"> | string
   required?: Prisma.BoolFilter<"HarnessDomainDependency"> | boolean
+  outputRef?: Prisma.StringNullableFilter<"HarnessDomainDependency"> | string | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainDependency"> | Date | string
 }
 
@@ -422,6 +447,7 @@ export type HarnessDomainDependencyCreateManyRunInput = {
   producerUnitId: string
   consumerUnitId: string
   required: boolean
+  outputRef?: string | null
   createdAt?: Date | string
 }
 
@@ -429,6 +455,7 @@ export type HarnessDomainDependencyUpdateWithoutRunInput = {
   producerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   consumerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   required?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -436,6 +463,7 @@ export type HarnessDomainDependencyUncheckedUpdateWithoutRunInput = {
   producerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   consumerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   required?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -443,6 +471,7 @@ export type HarnessDomainDependencyUncheckedUpdateManyWithoutRunInput = {
   producerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   consumerUnitId?: Prisma.StringFieldUpdateOperationsInput | string
   required?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  outputRef?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -453,6 +482,7 @@ export type HarnessDomainDependencySelect<ExtArgs extends runtime.Types.Extensio
   producerUnitId?: boolean
   consumerUnitId?: boolean
   required?: boolean
+  outputRef?: boolean
   createdAt?: boolean
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["harnessDomainDependency"]>
@@ -462,6 +492,7 @@ export type HarnessDomainDependencySelectCreateManyAndReturn<ExtArgs extends run
   producerUnitId?: boolean
   consumerUnitId?: boolean
   required?: boolean
+  outputRef?: boolean
   createdAt?: boolean
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["harnessDomainDependency"]>
@@ -471,6 +502,7 @@ export type HarnessDomainDependencySelectUpdateManyAndReturn<ExtArgs extends run
   producerUnitId?: boolean
   consumerUnitId?: boolean
   required?: boolean
+  outputRef?: boolean
   createdAt?: boolean
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["harnessDomainDependency"]>
@@ -480,10 +512,11 @@ export type HarnessDomainDependencySelectScalar = {
   producerUnitId?: boolean
   consumerUnitId?: boolean
   required?: boolean
+  outputRef?: boolean
   createdAt?: boolean
 }
 
-export type HarnessDomainDependencyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"requestId" | "producerUnitId" | "consumerUnitId" | "required" | "createdAt", ExtArgs["result"]["harnessDomainDependency"]>
+export type HarnessDomainDependencyOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"requestId" | "producerUnitId" | "consumerUnitId" | "required" | "outputRef" | "createdAt", ExtArgs["result"]["harnessDomainDependency"]>
 export type HarnessDomainDependencyInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   run?: boolean | Prisma.HarnessDomainRunDefaultArgs<ExtArgs>
 }
@@ -504,6 +537,7 @@ export type $HarnessDomainDependencyPayload<ExtArgs extends runtime.Types.Extens
     producerUnitId: string
     consumerUnitId: string
     required: boolean
+    outputRef: string | null
     createdAt: Date
   }, ExtArgs["result"]["harnessDomainDependency"]>
   composites: {}
@@ -933,6 +967,7 @@ export interface HarnessDomainDependencyFieldRefs {
   readonly producerUnitId: Prisma.FieldRef<"HarnessDomainDependency", 'String'>
   readonly consumerUnitId: Prisma.FieldRef<"HarnessDomainDependency", 'String'>
   readonly required: Prisma.FieldRef<"HarnessDomainDependency", 'Boolean'>
+  readonly outputRef: Prisma.FieldRef<"HarnessDomainDependency", 'String'>
   readonly createdAt: Prisma.FieldRef<"HarnessDomainDependency", 'DateTime'>
 }
     

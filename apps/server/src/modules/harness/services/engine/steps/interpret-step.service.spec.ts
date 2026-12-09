@@ -1,7 +1,7 @@
 import type { CoreLoggerService } from '@triplef/core-logger';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { HarnessRunRepository } from '../../runs/harness-run.repository.js';
+import type { DomainPlanRepository } from '../../runs/domain-plan.repository.js';
 
 import type { ClarificationLocalizationService } from './interpretation/clarification-localization.service.js';
 import type { ClarificationResolutionService } from './interpretation/clarification-resolution.service.js';
@@ -32,7 +32,7 @@ function createServices() {
   } as unknown as ClarificationLocalizationService;
   const runRepository = {
     persistPlan: vi.fn().mockResolvedValue(true),
-  } as unknown as HarnessRunRepository;
+  } as unknown as DomainPlanRepository;
   vi.mocked(memoryContext.resolvePersonaName).mockResolvedValue('Shinku');
   vi.mocked(clarificationLocalization.localize).mockImplementation(
     async (_ctx, question) => question,
@@ -82,6 +82,12 @@ describe('InterpretStepService', () => {
       rootJobId: 'root-1',
       attempt: 1,
       plan: { units: [], dependencies: [], subscriptions: [] },
+      interpretation: {
+        inputHash: 'a'.repeat(64),
+        intent,
+        inputTokens: 10,
+        outputTokens: 5,
+      },
     });
   });
 
