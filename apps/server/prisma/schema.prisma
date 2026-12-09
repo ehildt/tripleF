@@ -84,8 +84,8 @@ enum HarnessDomainActivation {
 model HarnessDomainRun {
   requestId     String                      @id @db.VarChar(255)
   rootJobId     String                      @db.VarChar(255)
-  attempt       Int                     @default(1)
-  status        HarnessDomainRunStatus  @default(pending)
+  attempt       Int                         @default(1)
+  status        HarnessDomainRunStatus      @default(pending)
   planVersion   Int?
   planHash      String?                     @db.Char(64)
   createdAt     DateTime                    @default(now())
@@ -110,7 +110,9 @@ model HarnessDomainUnit {
   task       String                  @db.VarChar(4000)
   input      Json?
   position   Int
-  /** Required units block final parent composition; reactive units never do. */
+  /**
+   * Required units block final parent composition; reactive units never do.
+   */
   required   Boolean
   activation HarnessDomainActivation
   state      HarnessDomainUnitState  @default(pending)
@@ -120,8 +122,10 @@ model HarnessDomainUnit {
   createdAt  DateTime                @default(now())
   updatedAt  DateTime                @default(now()) @updatedAt
   run        HarnessDomainRun        @relation(fields: [requestId], references: [requestId], onDelete: Cascade)
+  handoffs   HarnessDomainHandoff[]
 
   @@id([requestId, unitId])
+  @@unique([requestId, unitId, domain])
   @@index([requestId, state])
   @@index([requestId, position])
   @@map("harness_domain_unit")
@@ -164,6 +168,53 @@ model HarnessDomainSubscription {
   @@index([requestId, producerUnitId, outputType, schemaVersion, active])
   @@index([requestId, consumerUnitId])
   @@map("harness_domain_subscription")
+}
+
+/**
+ * Bounded validated output retained for exact-version domain handoffs.
+ * Expiration cleanup is deferred until publication reaches a terminal state.
+ */
+model HarnessDomainHandoff {
+  requestId      String               @db.VarChar(255)
+  producerUnitId String               @db.VarChar(64)
+  producerDomain String               @db.VarChar(64)
+  outputType     String               @db.VarChar(128)
+  schemaVersion  Int
+  outputRef      String               @unique @db.VarChar(512)
+  sessionId      String?              @db.VarChar(255)
+  conversationId String?              @db.VarChar(255)
+  payload        Json
+  createdAt      DateTime
+  expiresAt      DateTime
+  outbox         HarnessDomainOutbox?
+  producer       HarnessDomainUnit    @relation(fields: [requestId, producerUnitId, producerDomain], references: [requestId, unitId, domain], onDelete: Cascade)
+
+  @@id([requestId, producerUnitId, outputType, schemaVersion])
+  @@index([requestId, producerUnitId])
+  @@index([sessionId, conversationId, requestId])
+  @@index([expiresAt])
+  @@map("harness_domain_handoff")
+}
+
+/**
+ * Durable publication command for one committed domain-output event.
+ * BullMQ side effects occur only after this record commits.
+ */
+model HarnessDomainOutbox {
+  eventId     String               @id @db.VarChar(512)
+  requestId   String               @db.VarChar(255)
+  rootJobId   String               @db.VarChar(255)
+  handoffRef  String               @unique @db.VarChar(512)
+  envelope    Json
+  publishedAt DateTime?
+  failedAt    DateTime?
+  lastError   String?              @db.VarChar(2000)
+  createdAt   DateTime
+  handoff     HarnessDomainHandoff @relation(fields: [handoffRef], references: [outputRef], onDelete: Cascade)
+
+  @@index([publishedAt, failedAt, createdAt])
+  @@index([requestId, createdAt])
+  @@map("harness_domain_outbox")
 }
 
 model HarnessConfig {

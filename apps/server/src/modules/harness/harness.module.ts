@@ -13,6 +13,7 @@ import { MemoryStepsModule } from './services/engine/steps/memory-steps.module.j
 import { ExecutionModule } from './services/execution/execution.module.js';
 import { MediaValidationModule } from './services/media/media-validation.module.js';
 import { ParentRequestModule } from './services/parent-request/parent-request.module.js';
+import { PublicationModule } from './services/publication/publication.module.js';
 import { HarnessQueueModule } from './services/queue/harness-queue.module.js';
 import { ResponseModule } from './services/response/response.module.js';
 import { RunsModule } from './services/runs/runs.module.js';
@@ -48,6 +49,7 @@ export class HarnessModule {
       MediaValidationModule.register(),
       HarnessQueueModule.register(),
       ParentRequestModule.register(),
+      PublicationModule.register(),
       ContextModule.register(),
       EngineModule.register(),
       RunsModule.register(),
