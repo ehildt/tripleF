@@ -9,6 +9,10 @@
  */
 export type * from './models/DeadLetterJob.js';
 export type * from './models/HarnessConversation.js';
+export type * from './models/HarnessDomainRun.js';
+export type * from './models/HarnessDomainUnit.js';
+export type * from './models/HarnessDomainDependency.js';
+export type * from './models/HarnessDomainSubscription.js';
 export type * from './models/HarnessConfig.js';
 export type * from './models/HarnessShownMedia.js';
 export type * from './models/HarnessProviderOverride.js';

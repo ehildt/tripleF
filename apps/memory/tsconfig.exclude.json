@@ -10,7 +10,7 @@
     "eslint.config.ts",
     "prisma.config.ts",
     "src/dtos/json-rpc/mcp-response.dto.ts",
-    "src/generated/prisma/**/*.ts"
+    "src/generated"
   ],
   "extends": "./tsconfig.json"
 }

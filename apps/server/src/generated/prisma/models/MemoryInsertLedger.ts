@@ -508,21 +508,25 @@ export type $MemoryInsertLedgerPayload<
       id: string;
       memoryPartition: string;
       /**
-       * * The Qdrant point id this row tracks (deterministic id from the store path).
+       * *
+       *    * The Qdrant point id this row tracks (deterministic id from the store path).
        */
       pointId: string;
       role: string;
       /**
-       * * Snapshot of the stored record text — the sweep's adjudication input.
+       * *
+       *    * Snapshot of the stored record text — the sweep's adjudication input.
        */
       text: string;
       /**
-       * * Harness turn id that wrote the record, when initiated by a turn.
+       * *
+       *    * Harness turn id that wrote the record, when initiated by a turn.
        */
       requestId: string | null;
       createdAt: Date;
       /**
-       * * null = pending consolidation; set once the sweep processed this insert.
+       * *
+       *    * null = pending consolidation; set once the sweep processed this insert.
        */
       sweptAt: Date | null;
     },

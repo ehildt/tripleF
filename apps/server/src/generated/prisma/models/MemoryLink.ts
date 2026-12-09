@@ -19,7 +19,6 @@ import type * as Prisma from '../internal/prismaNamespace.js';
  *  * the link threshold at store time. Written incrementally by the store paths
  *  * (each new point links to its top-k nearest neighbors) and cascaded on
  *  * delete, so the dashboard reads a ready graph with zero Qdrant round-trips.
- *  *
  *  * `lane` + `collection` + `scopeKey` scope the graph: partition facts and
  *  * cognition insights live in the memory collection (scope = the space key),
  *  * encyclopedia chunks in the encyclopedia collection (scope = 'global'). `collection`
@@ -560,27 +559,33 @@ export type $MemoryLinkPayload<
     {
       id: string;
       /**
-       * * 'partition' | 'cognition' | 'encyclopedia'
+       * *
+       *    * 'partition' | 'cognition' | 'encyclopedia'
        */
       lane: string;
       /**
-       * * Model-namespaced Qdrant collection name the points live in.
+       * *
+       *    * Model-namespaced Qdrant collection name the points live in.
        */
       collection: string;
       /**
-       * * Space key: partition key / cognition key / 'global' (encyclopedia).
+       * *
+       *    * Space key: partition key / cognition key / 'global' (encyclopedia).
        */
       scopeKey: string;
       /**
-       * * Lexicographically smaller point id (canonical undirected ordering).
+       * *
+       *    * Lexicographically smaller point id (canonical undirected ordering).
        */
       source: string;
       /**
-       * * Lexicographically larger point id.
+       * *
+       *    * Lexicographically larger point id.
        */
       target: string;
       /**
-       * * Cosine similarity at edge-creation time.
+       * *
+       *    * Cosine similarity at edge-creation time.
        */
       score: number;
       /**

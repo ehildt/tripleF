@@ -13,7 +13,8 @@ import { HarnessJobPayload } from '../dtos/harness-job.dto.js';
 import { HarnessContextService } from '../services/context/harness-context.service.js';
 import { HarnessStepEngineService } from '../services/engine/harness-step-engine.service.js';
 import { HarnessCancellationService } from '../services/queue/harness-cancellation.service.js';
-import { HarnessChatStreamingService } from '../services/response/harness-chat-streaming.service.js';
+import { HarnessRunLifecycleService } from '../services/runs/harness-run-lifecycle.service.js';
+import { resolveHarnessRunStatus } from '../services/runs/resolve-harness-run-status.helper.js';
 
 @Injectable()
 @Processor(HARNESS_QUEUE, {
@@ -26,7 +27,7 @@ export class HarnessProcessor extends WorkerHost {
     private readonly contextService: HarnessContextService,
     private readonly cancellationService: HarnessCancellationService,
     private readonly stepEngine: HarnessStepEngineService,
-    private readonly chatStreaming: HarnessChatStreamingService,
+    private readonly runLifecycle: HarnessRunLifecycleService,
     private readonly dlqLifecycleService: LifecycleService,
   ) {
     super();
@@ -38,7 +39,12 @@ export class HarnessProcessor extends WorkerHost {
       jobId: job.id,
     });
 
+    const runAttempt = await this.runLifecycle.start(job);
+
     const ctx = await this.contextService.buildContext(job);
+    ctx.rootJobId = runAttempt.rootJobId;
+    ctx.runAttempt = runAttempt.attempt;
+
     const controller = this.cancellationService.register(ctx.requestId);
     ctx.abortSignal = controller.signal;
 
@@ -57,19 +63,20 @@ export class HarnessProcessor extends WorkerHost {
 
     // A user cancel aborts the controller with an Error reason; the quiet
     // deregister above only fires when the run finished on its own.
-    const cancelledByUser = controller.signal.reason !== 'deregister-quiet';
+    const cancelledByUser =
+      controller.signal.aborted &&
+      controller.signal.reason !== 'deregister-quiet';
 
-    // Application-level step failures complete the job (the step engine
-    // catches step errors), so they reach the DLQ from the completed hook
-    // instead of the failed one. User-cancelled runs are not DLQ material.
-    if (ctx.doneReason === 'error' && !cancelledByUser) {
-      this.dlqLifecycleService.markApplicationFailure(
-        ctx.requestId,
-        ctx.error ?? 'An unexpected error occurred',
-      );
-    }
+    const runStatus = resolveHarnessRunStatus(
+      ctx.doneReason,
+      cancelledByUser,
+      ctx.outputs.finalContent,
+    );
 
-    await this.chatStreaming.streamResult(ctx);
+    await this.runLifecycle.finishAndStream(ctx, {
+      ...runAttempt,
+      status: runStatus,
+    });
   }
 
   /* ── Lifecycle Hooks ──────────────────────────────────────────── */
@@ -88,8 +95,7 @@ export class HarnessProcessor extends WorkerHost {
   @OnWorkerEvent('failed')
   protected async onFailed(job: Job<HarnessJobPayload>) {
     await this.logFailureToBullMQ(job);
-    await this.dlqLifecycleService.onJobFailed();
-    await this.dlqLifecycleService.handleFailed(job, this.getFailedReason(job));
+    await this.runLifecycle.onFailed(job);
   }
 
   private async logToBullMQ(

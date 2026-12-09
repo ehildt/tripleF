@@ -20,7 +20,6 @@ import type * as Prisma from '../internal/prismaNamespace.js';
  *  * into a title + summary. The summary is the cluster's "report" — the
  *  * connective tissue that lets retrieval answer cross-cutting questions
  *  * without reading every member.
- *  *
  *  * Scoped like MemoryLink: `lane` + `collection` + `scopeKey` identify the
  *  * space. `fingerprint` is the hash of the sorted member ids — the drift
  *  * signal: a cluster whose membership changed gets a new fingerprint (and
@@ -694,43 +693,53 @@ export type $MemoryClusterPayload<
     {
       id: string;
       /**
-       * * 'partition' | 'cognition' | 'encyclopedia'
+       * *
+       *    * 'partition' | 'cognition' | 'encyclopedia'
        */
       lane: string;
       /**
-       * * Model-namespaced Qdrant collection name the points live in.
+       * *
+       *    * Model-namespaced Qdrant collection name the points live in.
        */
       collection: string;
       /**
-       * * Space key: partition key / cognition key / 'global' (encyclopedia).
+       * *
+       *    * Space key: partition key / cognition key / 'global' (encyclopedia).
        */
       scopeKey: string;
       /**
-       * * Hash of the sorted member ids — the membership-drift signal.
+       * *
+       *    * Hash of the sorted member ids — the membership-drift signal.
        */
       fingerprint: string;
       /**
-       * * LLM-written short noun-phrase label (2–6 words).
+       * *
+       *    * LLM-written short noun-phrase label (2–6 words).
        */
       title: string;
       /**
-       * * LLM-written one/two-sentence summary of the cluster.
+       * *
+       *    * LLM-written one/two-sentence summary of the cluster.
        */
       summary: string;
       /**
-       * * Number of member points (denormalized for the dashboard).
+       * *
+       *    * Number of member points (denormalized for the dashboard).
        */
       memberCount: number;
       /**
-       * * The member point ids (authoritative membership list).
+       * *
+       *    * The member point ids (authoritative membership list).
        */
       memberIds: string[];
       /**
-       * * Hierarchy level: 0 = leaf cluster over points; 1+ = cluster of cluster synopses.
+       * *
+       *    * Hierarchy level: 0 = leaf cluster over points; 1+ = cluster of cluster synopses.
        */
       level: number;
       /**
-       * * Parent cluster id at level+1 (null on the top level).
+       * *
+       *    * Parent cluster id at level+1 (null on the top level).
        */
       parentId: string | null;
       createdAt: Date;

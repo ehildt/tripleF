@@ -760,7 +760,8 @@ export type $DeadLetterJobPayload<
       queueName: string;
       jobId: string;
       /**
-       * * BullMQ job name — the logical identity (harness jobs: the request id).
+       * *
+       *    * BullMQ job name — the logical identity (harness jobs: the request id).
        */
       jobName: string;
       status: $Enums.DlqStatus;
