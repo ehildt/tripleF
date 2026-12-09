@@ -9,6 +9,7 @@ import { CoreLoggerModule } from './modules/core-logger/core-logger.module.js';
 import { DatabaseConfigService } from './modules/database/configs/database-config.service.js';
 import { DatabaseModule } from './modules/database/database.module.js';
 import { DeadLetterModule } from './modules/dead-letter/dead-letter.module.js';
+import { InterpretConfigService } from './modules/harness/configs/interpret-config.service.js';
 import { NumCtxConfigService } from './modules/harness/configs/numctx-config.service.js';
 import { HarnessModule } from './modules/harness/harness.module.js';
 import { HealthModule } from './modules/health/health.module.js';
@@ -90,6 +91,7 @@ import { StockDataModule } from './modules/stock-data/stock-data.module.js';
         QueueLoggerConfigService,
         DatabaseConfigService,
         ObjectStorageConfigService,
+        InterpretConfigService,
         NumCtxConfigService,
         CoreLoggerConfigService,
         BrightDataConfigService,

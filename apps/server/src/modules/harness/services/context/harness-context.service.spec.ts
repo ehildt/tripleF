@@ -9,7 +9,7 @@ import { OllamaConfigService } from '../../../ollama/configs/ollama-config.servi
 import { SharpService } from '../../../sharp/services/sharp.service.js';
 import { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
 import { HarnessContextService } from '../context/harness-context.service.js';
-import { DocumentConversionService } from '../documents/document-conversion.service.js';
+import { DocumentOriginalsService } from '../documents/originals/document-originals.service.js';
 import { HarnessStepRegistryService } from '../engine/harness-step-registry.service.js';
 
 function createJob(payload: HarnessJobPayload): Job<HarnessJobPayload> {
@@ -23,7 +23,7 @@ describe('HarnessContextService', () => {
   let service: HarnessContextService;
   let objectStorage: ObjectStorageService;
   let ollamaApiService: OllamaApiService;
-  let documentConversionService: DocumentConversionService;
+  let documentOriginals: DocumentOriginalsService;
 
   beforeEach(async () => {
     const registry = new HarnessStepRegistryService();
@@ -45,11 +45,13 @@ describe('HarnessContextService', () => {
         },
         HarnessContextService,
         {
-          provide: DocumentConversionService,
+          provide: DocumentOriginalsService,
           useValue: {
-            resolveOriginals: vi
-              .fn()
-              .mockResolvedValue({ pageImageMeta: [], textSections: [] }),
+            resolveOriginals: vi.fn().mockResolvedValue({
+              pageImageMeta: [],
+              textSections: [],
+              visionTasks: [],
+            }),
           },
         },
         {
@@ -89,8 +91,8 @@ describe('HarnessContextService', () => {
     service = module.get<HarnessContextService>(HarnessContextService);
     objectStorage = module.get<ObjectStorageService>(ObjectStorageService);
     ollamaApiService = module.get<OllamaApiService>(OllamaApiService);
-    documentConversionService = module.get<DocumentConversionService>(
-      DocumentConversionService,
+    documentOriginals = module.get<DocumentOriginalsService>(
+      DocumentOriginalsService,
     );
   });
 
@@ -213,13 +215,12 @@ describe('HarnessContextService', () => {
 
     await service.buildContext(job);
 
-    expect(documentConversionService.resolveOriginals).toHaveBeenCalledWith(
+    expect(documentOriginals.resolveOriginals).toHaveBeenCalledWith(
       'sess-1',
       undefined,
       'req-1',
       expect.any(Array),
       new Set(['ref-hash', 'new-hash']),
-      { model: 'model', ready: true },
     );
   });
 

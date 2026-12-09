@@ -2,6 +2,7 @@ import type { InputMessage } from '@triplef/ai-sdk';
 
 import { buildCognitionMessages } from './build-cognition-messages.helper.js';
 import { buildConversationWithImages } from './build-conversation-with-images.helper.js';
+import { buildDomainCompositionMessages } from './build-domain-composition-messages.helper.js';
 import { buildEncyclopediaMessages } from './build-encyclopedia-messages.helper.js';
 import type { BuildFinalMessagesParams } from './build-final-messages.helper.types.js';
 import { buildObsidianContextMessages } from './build-obsidian-context-messages.helper.js';
@@ -15,11 +16,13 @@ export function buildFinalMessagesForSanitize(
     messages: params.ctx.request.messages,
     buffers: params.buffers,
   });
+
   const contextSystemMessages: InputMessage[] = [
     ...params.ctx.request.messages.filter(
       (message) => message.role === 'system',
     ),
     ...buildCognitionMessages(params.cognition),
+    ...buildDomainCompositionMessages(params.ctx.outputs?.domainResults ?? []),
     ...buildEncyclopediaMessages(params.sources.encyclopediaPassages),
     ...buildObsidianContextMessages({
       toolResults: params.toolResults,
@@ -27,9 +30,8 @@ export function buildFinalMessagesForSanitize(
     }),
   ];
 
-  if (params.toolResults.length === 0) {
+  if (params.toolResults.length === 0)
     return [...contextSystemMessages, ...conversation];
-  }
 
   return [
     ...contextSystemMessages,

@@ -1,37 +1,16 @@
-import type { IntentResult } from '@triplef/agent/schemas';
-import type { InputMessage, ToolResult } from '@triplef/ai-sdk';
+import type { InputMessage } from '@triplef/ai-sdk';
 import { describe, expect, it } from 'vitest';
 
 import { buildObsidianCurationMessages } from './build-obsidian-curation-messages.helper.js';
 import type { BuildObsidianCurationMessagesParams } from './build-obsidian-curation-messages.helper.types.js';
-
-function makeIntent(overrides: Partial<IntentResult> = {}): IntentResult {
-  return {
-    template: 'article',
-    prompt: 'Document the design',
-    tools: [],
-    getDate: true,
-    imageCount: 0,
-    videoCount: 0,
-    reasoning: '',
-    contextSummary: '',
-    needsClarification: false,
-    language: 'en',
-    contentLanguages: [],
-    contentCreator: '',
-    plan: {},
-    ...overrides,
-    executionPlan: overrides.executionPlan ?? [],
-  };
-}
 
 function makeParams(
   overrides: Partial<BuildObsidianCurationMessagesParams> = {},
 ): BuildObsidianCurationMessagesParams {
   return {
     messages: [{ role: 'user', content: 'Document the design' }],
-    intent: makeIntent(),
-    toolResults: [],
+    task: 'Document the design',
+    inputs: [],
     autoSave: false,
     defaultFolder: 'tripleF',
     ...overrides,
@@ -48,31 +27,21 @@ function conversationMessages(): InputMessage[] {
 describe('buildObsidianCurationMessages', () => {
   it('preserves full history for an explicit Obsidian operation', () => {
     const messages = conversationMessages();
-    const result = buildObsidianCurationMessages(
-      makeParams({
-        messages,
-        intent: makeIntent({
-          tools: ['obsidianUpdateNote'],
-        }),
-      }),
-    );
+    const result = buildObsidianCurationMessages(makeParams({ messages }));
 
     expect(result.slice(1, -1)).toEqual(messages);
   });
 
-  it('uses derived history for autonomous curation without an explicit operation', () => {
+  it('preserves full history for explicit units even when auto-save is enabled', () => {
     const messages = conversationMessages();
     const result = buildObsidianCurationMessages(
       makeParams({ messages, autoSave: true }),
     );
 
-    expect(result.slice(1, -1)).toEqual([messages[6]]);
+    expect(result.slice(1, -1)).toEqual(messages);
   });
 
-  it('includes autonomy, note placement, and research context', () => {
-    const toolResults = [
-      { toolName: 'webFetch', result: { content: 'Research evidence' } },
-    ] as ToolResult[];
+  it('includes autonomy, note placement, and typed producer input context', () => {
     const result = buildObsidianCurationMessages(
       makeParams({
         autoSave: true,
@@ -80,7 +49,17 @@ describe('buildObsidianCurationMessages', () => {
         defaultFolder: 'tripleF',
         conversationId: 'conversation-123',
         conversationFolder: 'tripleF/Design - conversation-123',
-        toolResults,
+        inputs: [
+          {
+            dataType: 'research.result',
+            schemaVersion: 1,
+            producerUnitId: 'research-1',
+            producerDomain: 'research',
+            outputRef: 'request-1/research-1/research.result',
+            eventId: 'research-event',
+            data: { summary: 'Research evidence' },
+          },
+        ],
       }),
     );
 

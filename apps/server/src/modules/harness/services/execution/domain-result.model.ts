@@ -1,7 +1,26 @@
 import type { DomainExecutionUnit, DomainUsage } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
 
+import type { FastifyMultipartMeta } from '../../dtos/harness-job.dto.js';
 import type { AssistantId } from '../engine/harness-step.types.js';
+
+/** Request-local side effects retained by the parent outside public domain payloads. */
+export interface HarnessDomainEffects {
+  /** Fresh processed image bytes produced by Vision, never serialized into events. */
+  readonly buffers?: Buffer[];
+  /** Fresh processed-media metadata produced by Vision. */
+  readonly processedMeta?: FastifyMultipartMeta[];
+  /** Explicit working-note change or confirmed clearing. */
+  readonly obsidianWorkingNotePath?: string | null;
+  /** Newly confirmed Obsidian conversation root. */
+  readonly obsidianConversationFolder?: string;
+  /** Bounded no-write target clarification. */
+  readonly obsidianClarification?: string;
+  /** Validated Vision JSON retained for the single parent terminal response. */
+  readonly visionContent?: string;
+  /** Guarded Vision data retained for the single parent terminal response. */
+  readonly visionData?: Record<string, unknown>;
+}
 
 /** Fields shared by every request-local domain execution result. */
 interface HarnessDomainResultBase {
@@ -13,6 +32,8 @@ interface HarnessDomainResultBase {
   toolResults: ToolResult[];
   /** Provider-neutral model-token usage reported by this unit. */
   usage: DomainUsage;
+  /** Server-only request effects collected by the parent; never a queue payload. */
+  effects?: HarnessDomainEffects;
 }
 
 /** Serializable error metadata recorded at the server execution boundary. */

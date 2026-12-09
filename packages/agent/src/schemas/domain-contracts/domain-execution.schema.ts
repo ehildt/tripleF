@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { DomainDataInputSchema } from './domain-data-input.schema.js';
+
 /** Stable request-local execution-unit or dependency identifier. */
 export const DomainExecutionIdSchema = z
   .string()
@@ -39,6 +41,9 @@ export const DomainExecutionUnitSchema = z.object({
     .max(7)
     .default([])
     .describe('IDs of execution units whose required outputs must be available before this unit starts.'),
+  input: DomainDataInputSchema.optional().describe(
+    'Optional exact-version task data advertised by this domain and validated by the server before execution.',
+  ),
 });
 
 /** A backward-compatible empty plan is used when older classifier output omits domain units. */

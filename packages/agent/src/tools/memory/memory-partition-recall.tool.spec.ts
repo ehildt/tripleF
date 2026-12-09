@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createMemoryPartitionRecallTool } from './memory-partition-recall.tool.js';
+import type { MemoryPartitionRecallToolResult } from './memory-partition-recall.tool.types.js';
 import type { MemoryPoint } from './memory-point.model.js';
 
 const scope = {
@@ -23,7 +24,7 @@ function makePoint(overrides: Partial<MemoryPoint>): MemoryPoint {
 }
 
 describe('createMemoryPartitionRecallTool', () => {
-  it('searches with the partition scope, filters and topK, and renders the memory as attributable text', async () => {
+  it('searches with the partition scope, filters and topK, and returns structured records with attributable model output', async () => {
     const searchByText = vi.fn().mockResolvedValue([
       makePoint({
         id: 'a',
@@ -42,7 +43,12 @@ describe('createMemoryPartitionRecallTool', () => {
     const result = (await tool.execute!(
       { query: 'What is Sams number?', tags: ['contacts'], topK: 3 },
       {} as never,
-    )) as string;
+    )) as MemoryPartitionRecallToolResult;
+    const modelOutput = await tool.toModelOutput!({
+      toolCallId: 'memory-recall-1',
+      input: { query: 'What is Sams number?', tags: ['contacts'], topK: 3 },
+      output: result,
+    });
 
     expect(searchByText).toHaveBeenCalledWith({
       memoryPartition: 'christopher',
@@ -51,10 +57,23 @@ describe('createMemoryPartitionRecallTool', () => {
       contains: undefined,
       limit: 3,
     });
-    expect(result).toContain('YOUR MEMORY OF THIS USER');
-    expect(result).toContain('"Sams phone number is 555-1234"');
-    expect(result).toContain('stated by the user');
-    expect(result).toContain('stated by you (assistant)');
+    expect(result.hits.map((hit) => hit.id)).toEqual(['a', 'b']);
+    expect(modelOutput).toEqual({
+      type: 'text',
+      value: expect.stringContaining('YOUR MEMORY OF THIS USER'),
+    });
+    expect(modelOutput).toEqual({
+      type: 'text',
+      value: expect.stringContaining('"Sams phone number is 555-1234"'),
+    });
+    expect(modelOutput).toEqual({
+      type: 'text',
+      value: expect.stringContaining('stated by the user'),
+    });
+    expect(modelOutput).toEqual({
+      type: 'text',
+      value: expect.stringContaining('stated by you (assistant)'),
+    });
   });
 
   it('threads the contains filter through', async () => {
@@ -66,12 +85,21 @@ describe('createMemoryPartitionRecallTool', () => {
     expect(searchByText).toHaveBeenCalledWith(expect.objectContaining({ contains: 'prod' }));
   });
 
-  it('returns a plain no-results note when nothing matches', async () => {
+  it('returns structured empty hits and a plain no-results model note when nothing matches', async () => {
     const searchByText = vi.fn().mockResolvedValue([]);
     const tool = createMemoryPartitionRecallTool({ scope, searchByText });
 
-    const result = (await tool.execute!({ query: 'nothing here' }, {} as never)) as string;
+    const result = (await tool.execute!({ query: 'nothing here' }, {} as never)) as MemoryPartitionRecallToolResult;
+    const modelOutput = await tool.toModelOutput!({
+      toolCallId: 'memory-recall-empty',
+      input: { query: 'nothing here' },
+      output: result,
+    });
 
-    expect(result).toContain('No memories found');
+    expect(result).toEqual({ hits: [] });
+    expect(modelOutput).toEqual({
+      type: 'text',
+      value: 'No memories found for this user on this topic.',
+    });
   });
 });

@@ -6,6 +6,7 @@ import { normalizeJsonResponse } from '../../helpers/json/normalize-json-respons
 import { getOptionalTemplateKeys } from '../../helpers/respond/get-optional-template-keys.helper.js';
 import { getRequiredTemplateKeys } from '../../helpers/respond/get-required-template-keys.helper.js';
 import { sanitizeBlockedImageUrls } from '../../helpers/sanitize/response/sanitize-blocked-image-urls.helper.js';
+import { stripInternalSourceReferences } from '../../helpers/sanitize/response/strip-internal-source-references.helper.js';
 import { stripUrlsFromTextFields } from '../../helpers/sanitize/response/strip-urls-from-text-fields.helper.js';
 
 import { validateCompareOutput } from './response-validators/compare.validator.js';
@@ -94,6 +95,7 @@ export class ResponseValidatorService {
     }
 
     parsed = normalizeJsonResponse(parsed, template);
+    parsed = stripInternalSourceReferences(parsed);
     parsed = sanitizeBlockedImageUrls(parsed) as Record<string, unknown>;
     // Free-form templates may reference URLs in plain text; structured
     // templates must keep URLs inside their designated URL fields.

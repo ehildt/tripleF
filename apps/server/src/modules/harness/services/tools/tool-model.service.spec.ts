@@ -24,6 +24,8 @@ function createContext(): HarnessContext {
     },
     processedMeta: [],
     buffers: [],
+    documentOriginals: [],
+    visionTasks: [],
     stream: false,
     hasNewImages: false,
     abortSignal: new AbortController().signal,
@@ -34,6 +36,7 @@ function createContext(): HarnessContext {
       domainDependencies: [],
       domainSubscriptions: [],
       domainResults: [],
+      domainEvents: [],
     },
     done: false,
   };

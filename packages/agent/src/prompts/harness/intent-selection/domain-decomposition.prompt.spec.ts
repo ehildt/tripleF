@@ -29,6 +29,8 @@ describe('buildDomainDecompositionPrompt', () => {
     expect(prompt).toContain('Never create an execution unit for the primary Assistant');
     expect(prompt).toContain('The server validates and compiles every proposal');
     expect(prompt).toContain('Compatible reactive consumers are derived by the server');
+    expect(prompt).toContain('optional exact-version task-data envelope');
+    expect(prompt).toContain('Never invent a descriptor');
     expect(prompt).toContain('leave executionPlan empty');
     expect(prompt).not.toContain('ResearchStepRegistrationService');
   });

@@ -27,6 +27,9 @@ describe('PdfPageDescribeService', () => {
   it('describes pages sequentially, one call per page, thinking off', async () => {
     const descriptions = await service.describePages({
       model: 'vision-model',
+      requestId: 'request-1',
+      unitId: 'vision-1',
+      domain: 'vision',
       documentName: 'cv.pdf',
       pageCount: 3,
       pages: [
@@ -52,6 +55,9 @@ describe('PdfPageDescribeService', () => {
 
     const descriptions = await service.describePages({
       model: 'vision-model',
+      requestId: 'request-1',
+      unitId: 'vision-1',
+      domain: 'vision',
       documentName: 'blank.pdf',
       pageCount: 1,
       pages: [{ buffer: Buffer.from('png'), pageNumber: 1 }],
@@ -66,6 +72,9 @@ describe('PdfPageDescribeService', () => {
     await expect(
       service.describePages({
         model: 'vision-model',
+        requestId: 'request-1',
+        unitId: 'vision-1',
+        domain: 'vision',
         documentName: 'doc.pdf',
         pageCount: 2,
         pages: [{ buffer: Buffer.from('png'), pageNumber: 1 }],

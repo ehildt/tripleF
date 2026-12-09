@@ -1,5 +1,12 @@
 # @triplef/agent
 
+## 3.6.0
+
+### Minor Changes
+
+- Add optional exact-version JSON task inputs to domain execution units and a bounded Obsidian task descriptor for explicit read/create/update/delete/open operation grants. Domain-decomposition prompts now distinguish typed task data from forbidden tool, handler, failure-policy, and response-policy selection. Continues #173.
+- Return structured raw results from memory recall, encyclopedia search, and encyclopedia read tools while preserving their existing prose through AI SDK `toModelOutput`. Typed Memory and Knowledge workers can consume records and continuation metadata without reparsing presentation text.
+
 ## 3.5.0
 
 ### Minor Changes

@@ -22,16 +22,14 @@ export class ExecuteStepService implements StepHandler {
   ) {}
 
   async execute(ctx: HarnessContext): Promise<void> {
-    if (!ctx.outputs.intent) {
+    if (!ctx.outputs.intent)
       throw new Error('Missing interpret output — execute cannot run');
-    }
 
     const status = this.resolveExecuteStatus(ctx);
     if (status) await this.emitStatus(ctx, status);
 
     const result = await this.executeWorkflow.execute({
       ctx,
-      intent: ctx.outputs.intent,
       onToolEvent: (event) => void this.emitToolEvent(ctx, event),
       onChartData: (toolName, chartData) =>
         void this.emitChartData(ctx, toolName, chartData),
@@ -40,7 +38,13 @@ export class ExecuteStepService implements StepHandler {
     ctx.buffers = result.buffers;
     ctx.processedMeta = result.processedMeta;
     ctx.outputs.toolResults = result.toolResults;
+    ctx.outputs.domainResults = result.domainResults;
+    ctx.outputs.domainEvents = result.domainEvents;
     ctx.outputs.obsidianClarification = result.obsidianClarification;
+    if (result.visionContent) {
+      ctx.outputs.visionContent = result.visionContent;
+      ctx.outputs.visionData = result.visionData;
+    }
 
     if (result.obsidianWorkingNotePath !== undefined) {
       await emitHarnessEvent(
@@ -71,18 +75,22 @@ export class ExecuteStepService implements StepHandler {
     }
 
     if (result.inputTokens || result.outputTokens) {
-      ctx.outputs.inputTokens = result.inputTokens;
-      ctx.outputs.outputTokens = result.outputTokens;
+      ctx.outputs.inputTokens =
+        (ctx.outputs.inputTokens ?? 0) + (result.inputTokens ?? 0);
+      ctx.outputs.outputTokens =
+        (ctx.outputs.outputTokens ?? 0) + (result.outputTokens ?? 0);
     }
 
     this.logger.info(ExecuteStepService.name, {
-      msg: 'Tools executed',
+      msg: 'Domain units executed',
       requestId: ctx.requestId,
       step: 'execute',
       model: ctx.model,
       imageCount: ctx.buffers.length,
       imageHashes: ctx.processedMeta.map((entry) => entry.hash),
       toolCount: result.toolResults.length,
+      domainResultCount: result.domainResults.length,
+      domainEventCount: result.domainEvents.length,
       inputTokens: result.inputTokens,
       outputTokens: result.outputTokens,
     });
@@ -93,7 +101,9 @@ export class ExecuteStepService implements StepHandler {
    * memory, knowledge-base, web, and media work is named by tool-start events.
    */
   private resolveExecuteStatus(ctx: HarnessContext): string | undefined {
-    const hasTools = (ctx.outputs.intent?.tools ?? []).length > 0;
+    const hasTools = ctx.outputs.selectedPlan.some(
+      (unit) => unit.activation === 'classifier' && unit.domain !== 'vision',
+    );
     if (hasTools) return HARNESS_ACTIVITY_KEYS.choosingAction;
     if (ctx.buffers.length > 0 || ctx.processedMeta.length > 0)
       return HARNESS_ACTIVITY_KEYS.analyzingImages;
@@ -113,6 +123,8 @@ export class ExecuteStepService implements StepHandler {
       {
         template: ctx.outputs.intent?.template,
         name: event.name,
+        unitId: event.unitId,
+        domain: event.domain,
         category: event.category,
         query: event.query,
         input: event.input,
@@ -120,9 +132,8 @@ export class ExecuteStepService implements StepHandler {
         language: resolveHarnessActivityLanguage(ctx),
       },
     );
-    if (event.status === 'done') {
+    if (event.status === 'done')
       await this.emitStatus(ctx, HARNESS_ACTIVITY_KEYS.reviewingResults);
-    }
   }
 
   /**

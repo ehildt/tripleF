@@ -22,4 +22,25 @@ describe('buildIntentCorrectionMessage', () => {
       'Error: bad output',
     );
   });
+
+  it('explicitly rejects empty or invented unit input placeholders', () => {
+    const message = buildIntentCorrectionMessage(
+      new Error('executionPlan[0].input requires dataType'),
+    );
+
+    expect(message.content).toContain('omit the input property entirely');
+    expect(message.content).toContain('Research');
+    expect(message.content).toContain('invented dataType');
+  });
+
+  it('requires domain units when correcting legacy-only tool selections', () => {
+    const message = buildIntentCorrectionMessage(
+      new Error(
+        'Legacy tool selections require explicit domain execution units',
+      ),
+    );
+
+    expect(message.content).toContain('explicit executionPlan units');
+    expect(message.content).toContain('tools to []');
+  });
 });

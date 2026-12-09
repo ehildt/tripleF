@@ -1,18 +1,18 @@
-import type { IntentResult } from '@triplef/agent/schemas';
+import type { ToolSet } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { CompiledDomainUnit } from '../../helpers/planning/compile-domain-plan.helper.types.js';
-import type { HarnessContext } from '../../services/context/harness-context.types.js';
 import { ToolModelService } from '../../services/tools/tool-model.service.js';
-import { ToolSelectionService } from '../../services/tools/tool-selection.service.js';
 import { RESEARCH_DOMAIN_DEFINITION } from '../research/research.definition.js';
 
+import type { DomainUnitContext } from './domain-unit-context.model.js';
 import { DomainWorkerExecutorService } from './domain-worker-executor.service.js';
 
-function createContext(): HarnessContext {
+function createContext(): DomainUnitContext {
   return {
     requestId: 'request-1',
-    activeDomains: ['research'],
+    unitId: 'research-1',
+    domain: 'research',
     sessionId: 'session-1',
     memoryPartition: 'partition-1',
     memoryCognition: 'cognition-1',
@@ -26,25 +26,16 @@ function createContext(): HarnessContext {
       keep_alive: '5m',
       think: undefined,
     },
-    processedMeta: [],
-    buffers: [],
-    stream: false,
-    hasNewImages: false,
     abortSignal: new AbortController().signal,
-    steps: new Map(),
-    outputs: {
-      intent: {
-        language: 'en',
-        getDate: true,
-      } as IntentResult,
-      selectedPlan: [],
-      domainDependencies: [],
-      domainSubscriptions: [],
-      domainResults: [],
-      toolResults: [],
-    },
-    done: false,
-  } as HarnessContext;
+    language: 'en',
+    getDate: false,
+    inputs: [],
+    attachments: [],
+    documents: [],
+    buffers: [],
+    processedMeta: [],
+    toolResults: [],
+  };
 }
 
 const unit: CompiledDomainUnit = {
@@ -56,9 +47,12 @@ const unit: CompiledDomainUnit = {
   activation: 'classifier',
 };
 
+function createTools(): ToolSet {
+  return { webFetch: { execute: vi.fn() } } as unknown as ToolSet;
+}
+
 describe('DomainWorkerExecutorService', () => {
-  it('uses domain-scoped selection and forwards execution limits to the model', async () => {
-    const selectDomainTools = vi.fn(() => ({ webFetch: {} }));
+  it('forwards domain-owned tools and execution limits to the model', async () => {
     const generateWithTools = vi.fn(async () => ({
       text: 'model text',
       toolResults: [
@@ -66,31 +60,18 @@ describe('DomainWorkerExecutorService', () => {
       ],
       usage: { inputTokens: 12, outputTokens: 4 },
     }));
-    const executor = new DomainWorkerExecutorService(
-      { selectDomainTools } as unknown as ToolSelectionService,
-      { generateWithTools } as unknown as ToolModelService,
-    );
+    const executor = new DomainWorkerExecutorService({
+      generateWithTools,
+    } as unknown as ToolModelService);
 
     const result = await executor.execute({
       ctx: createContext(),
       unit,
       definition: RESEARCH_DOMAIN_DEFINITION,
-      enabledToolNames: ['webFetch'],
+      tools: createTools(),
       prompt: 'Research prompt',
     });
 
-    expect(selectDomainTools).toHaveBeenCalledWith({
-      definition: RESEARCH_DOMAIN_DEFINITION,
-      enabledToolNames: ['webFetch'],
-      defaultLang: 'en',
-      memoryScope: {
-        memoryPartition: 'partition-1',
-        memoryCognition: 'cognition-1',
-        sessionId: 'session-1',
-        conversationId: 'conversation-1',
-        requestId: 'request-1',
-      },
-    });
     expect(generateWithTools).toHaveBeenCalledWith(
       expect.objectContaining({
         messages: [{ role: 'user', content: 'Research prompt' }],
@@ -108,65 +89,58 @@ describe('DomainWorkerExecutorService', () => {
     });
   });
 
-  it('fails before tool selection when interpretation is absent', async () => {
-    const selectDomainTools = vi.fn();
-    const executor = new DomainWorkerExecutorService(
-      { selectDomainTools } as unknown as ToolSelectionService,
-      { generateWithTools: vi.fn() } as unknown as ToolModelService,
-    );
-    const ctx = createContext();
-    ctx.outputs.intent = undefined;
+  it('rejects an undeclared foreign tool before the model call', async () => {
+    const generateWithTools = vi.fn();
+    const executor = new DomainWorkerExecutorService({
+      generateWithTools,
+    } as unknown as ToolModelService);
 
     await expect(
       executor.execute({
-        ctx,
+        ctx: createContext(),
         unit,
         definition: RESEARCH_DOMAIN_DEFINITION,
-        enabledToolNames: ['webFetch'],
+        tools: { obsidianDeleteNote: {} } as unknown as ToolSet,
         prompt: 'Research prompt',
       }),
-    ).rejects.toThrow('Domain execution requires an interpreted intent');
-    expect(selectDomainTools).not.toHaveBeenCalled();
+    ).rejects.toThrow(
+      'Tool "obsidianDeleteNote" is not declared for domain "research"',
+    );
+    expect(generateWithTools).not.toHaveBeenCalled();
   });
 
   it('rejects a unit handed to the wrong domain worker', async () => {
-    const selectDomainTools = vi.fn();
-    const executor = new DomainWorkerExecutorService(
-      { selectDomainTools } as unknown as ToolSelectionService,
-      { generateWithTools: vi.fn() } as unknown as ToolModelService,
-    );
+    const generateWithTools = vi.fn();
+    const executor = new DomainWorkerExecutorService({
+      generateWithTools,
+    } as unknown as ToolModelService);
 
     await expect(
       executor.execute({
         ctx: createContext(),
         unit: { ...unit, domain: 'media' },
         definition: RESEARCH_DOMAIN_DEFINITION,
-        enabledToolNames: ['webFetch'],
+        tools: createTools(),
         prompt: 'Research prompt',
       }),
     ).rejects.toThrow(
       'Execution unit research-1 does not belong to domain research',
     );
-    expect(selectDomainTools).not.toHaveBeenCalled();
+    expect(generateWithTools).not.toHaveBeenCalled();
   });
 
-  it('rethrows the original model failure without logging or translation', async () => {
+  it('rethrows the original model failure without translation', async () => {
     const failure = { provider: 'failure' };
-    const executor = new DomainWorkerExecutorService(
-      {
-        selectDomainTools: vi.fn(() => ({ webFetch: {} })),
-      } as unknown as ToolSelectionService,
-      {
-        generateWithTools: vi.fn(async () => Promise.reject(failure)),
-      } as unknown as ToolModelService,
-    );
+    const executor = new DomainWorkerExecutorService({
+      generateWithTools: vi.fn(async () => Promise.reject(failure)),
+    } as unknown as ToolModelService);
 
     await expect(
       executor.execute({
         ctx: createContext(),
         unit,
         definition: RESEARCH_DOMAIN_DEFINITION,
-        enabledToolNames: ['webFetch'],
+        tools: createTools(),
         prompt: 'Research prompt',
       }),
     ).rejects.toBe(failure);

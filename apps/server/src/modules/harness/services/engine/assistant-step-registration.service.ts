@@ -15,7 +15,7 @@ export class AssistantStepRegistrationService implements OnModuleInit {
     this.stepRegistry.addStep({
       id: 'domain:assistant',
       handler: { execute: (ctx) => this.assistantStep.executeAssistant(ctx) },
-      dependsOn: ['interpret'],
+      dependsOn: ['sanitize'],
       domain: 'assistant',
       role: 'Assistant',
     });

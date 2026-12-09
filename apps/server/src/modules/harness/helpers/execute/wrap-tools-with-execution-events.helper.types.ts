@@ -12,6 +12,10 @@ export type ToolExecutionEvent = {
   input?: unknown;
   /** Current point in the tool execution lifecycle. */
   status: 'start' | 'done' | 'error';
+  /** Request-local unit executing the tool, when domain-scoped. */
+  unitId?: string;
+  /** Stable public domain executing the tool, when domain-scoped. */
+  domain?: string;
 };
 
 /** Receives synchronous notifications around tool execution. */

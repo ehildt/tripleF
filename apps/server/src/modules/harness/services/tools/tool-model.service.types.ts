@@ -3,10 +3,16 @@ import type { ToolSet } from 'ai';
 
 import type { HarnessContext } from '../context/harness-context.types.js';
 
+/** Structural model context implemented by parent steps and isolated domain units. */
+type ToolModelExecutionContext = Pick<
+  HarnessContext,
+  'requestId' | 'model' | 'request' | 'abortSignal'
+>;
+
 /** Parameters for one bounded model call with an explicit tool set. */
 export type ToolModelCallParams = {
   /** Request context supplying the model, provider options, and cancellation. */
-  ctx: HarnessContext;
+  ctx: ToolModelExecutionContext;
   /** Messages supplied to this model call. */
   messages: InputMessage[];
   /** Tools available to the model. */
@@ -17,7 +23,7 @@ export type ToolModelCallParams = {
   activeTools?: string[];
   /** Optional AI SDK tool concurrency; 1 enforces sequential execution. */
   toolCallConcurrency?: number;
-  /** Whether classifier-selected tools require an initial tool call. */
+  /** Whether domain-owned mandatory tools require an initial tool call. */
   hasMandatoryTools: boolean;
   /** Harness phase attached to fallback log entries. */
   logStep: 'execute' | 'obsidian';

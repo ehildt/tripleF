@@ -14,13 +14,13 @@ import { parseIntent } from '../helpers/interpret/parse-intent.helper.js';
 import { compileDomainPlan } from '../helpers/planning/compile-domain-plan.helper.js';
 import type { CompiledDomainPlan } from '../helpers/planning/compile-domain-plan.helper.types.js';
 import { consumeResponseStream } from '../helpers/stream/consume-response-stream.helper.js';
+import { InterpretOverridesService } from '../services/overrides/interpret-overrides.service.js';
 import { ClassifierCapabilityService } from '../services/planning/classifier-capability.service.js';
 
 import type {
   InterpretParams,
   InterpretResult,
 } from './interpret.action.types.js';
-const MAX_INTERPRET_RETRIES = 3;
 
 @Injectable()
 export class InterpretActionService {
@@ -28,6 +28,7 @@ export class InterpretActionService {
     private readonly logger: CoreLoggerService,
     private readonly aiSdkService: AiSdkService,
     private readonly classifierCapabilities: ClassifierCapabilityService,
+    private readonly interpretOverrides: InterpretOverridesService,
   ) {}
 
   /**
@@ -41,8 +42,15 @@ export class InterpretActionService {
    * No tools are executed and no response is produced here.
    */
   async execute(params: InterpretParams): Promise<InterpretResult> {
+    // Capture one durable limit per request; live updates affect later requests.
+    const { maxAttempts } = this.interpretOverrides.getConfig();
     const { enabledToolNames, domainCapabilities } =
-      this.classifierCapabilities.getSnapshot({ filters: params.filters });
+      this.classifierCapabilities.getSnapshot({
+        filters: params.filters,
+        visionAvailable: params.visionAvailable,
+        hasAttachments: params.hasAttachments,
+      });
+
     const classifyMessages: InputMessage[] = buildClassifyMessages({
       messages: params.messages,
       enabledToolNames,
@@ -58,7 +66,7 @@ export class InterpretActionService {
     let lastIntent: IntentResult | undefined;
     let lastDomainPlan: CompiledDomainPlan | undefined;
 
-    for (let attempt = 1; attempt <= MAX_INTERPRET_RETRIES; attempt++) {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       // Stream the classifier so its reasoning (thinking) reaches the client
       // during the "understanding" phase — the same thinking experience the
       // respond step provides. Text is accumulated for intent parsing.
@@ -111,10 +119,11 @@ export class InterpretActionService {
         });
         // Structurally invalid JSON (incl. empty output) — retry with a
         // correction prompt, mirroring the response step's validateWithRetries.
-        if (attempt === MAX_INTERPRET_RETRIES) throw error;
+        if (attempt === maxAttempts) throw error;
         classifyMessages.push(buildIntentCorrectionMessage(error));
         continue;
       }
+
       lastIntent = intent;
       lastDomainPlan = domainPlan;
       params.onIntent?.(intent);
@@ -151,21 +160,21 @@ export class InterpretActionService {
         template: intent.template,
       });
 
-      if (attempt < MAX_INTERPRET_RETRIES)
+      if (attempt < maxAttempts)
         classifyMessages.push({
           role: 'system',
           content: languageCorrectionPrompt,
         });
     }
 
-    // All retries exhausted — leave the language unset and let downstream
+    // All attempts exhausted — leave the language unset and let downstream
     // steps mirror the user's latest message instead of forcing English.
     if (lastIntent) {
       params.onIntent?.(lastIntent);
       params.onDomainPlan?.(lastDomainPlan!);
 
       this.logger.warn(InterpretActionService.name, {
-        msg: 'Interpret retries exhausted; language left unset',
+        msg: 'Interpret attempts exhausted; language left unset',
         requestId: params.requestId,
         step: 'interpret',
         model: params.model,

@@ -1,18 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ToolSelectionService } from '../../services/tools/tool-selection.service.js';
 import type { ExecutableToolName } from '../registry/domain-definition.model.js';
 import type { DomainWorkerExecutorService } from '../registry/domain-worker-executor.service.js';
 
+import type { MediaToolProvider } from './media-tool.provider.js';
 import { MediaWorkerService } from './media-worker.service.js';
 
 function createWorker(toolNames: ExecutableToolName[]): MediaWorkerService {
-  const selection = {
-    getDefaultTools: vi.fn(() =>
-      Object.fromEntries(toolNames.map((toolName) => [toolName, {}])),
-    ),
-  } as unknown as ToolSelectionService;
-  return new MediaWorkerService(selection, {} as DomainWorkerExecutorService);
+  const tools = {
+    getAvailableToolNames: vi.fn(() => toolNames),
+  } as unknown as MediaToolProvider;
+  return new MediaWorkerService(tools, {} as DomainWorkerExecutorService);
 }
 
 describe('MediaWorkerService availability', () => {

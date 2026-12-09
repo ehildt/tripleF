@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { VARIANT_NAMES, type VariantName } from '@triplef/agent/schemas';
 
 import { SharpService } from '../../../sharp/services/sharp.service.js';
-import type { HarnessContext } from '../../services/context/harness-context.types.js';
+import type { DomainUnitContext } from '../registry/domain-unit-context.model.js';
 
 import type {
   ExecutedImages,
@@ -20,13 +20,13 @@ export class ImagePlanExecutionService {
   async prepareImages(
     params: PrepareImagePlanParams,
   ): Promise<ImagePlanPreparation> {
-    const { ctx, intent } = params;
+    const { ctx, task } = params;
     const hasImages = ctx.buffers.length > 0;
     const preprocessing = ctx.filters.preprocessing;
     let buffers = ctx.buffers;
     let processedMeta = ctx.processedMeta;
 
-    if (hasImages && intent.plan.images?.resize !== false) {
+    if (hasImages && task.preprocessing.resize !== false) {
       const resized = await this.sharpService.resizeImages(
         buffers,
         processedMeta,
@@ -37,8 +37,8 @@ export class ImagePlanExecutionService {
     }
 
     const availableVariants = this.getAvailableVariants(ctx);
-    const requestedVariants = (intent.plan.images?.variants ?? []).filter(
-      (variant) => availableVariants.includes(variant),
+    const requestedVariants = task.preprocessing.variants.filter((variant) =>
+      availableVariants.includes(variant),
     );
 
     return {
@@ -86,7 +86,7 @@ export class ImagePlanExecutionService {
     };
   }
 
-  private getAvailableVariants(ctx: HarnessContext): VariantName[] {
+  private getAvailableVariants(ctx: DomainUnitContext): VariantName[] {
     const preprocessing = ctx.filters.preprocessing;
     if (!preprocessing?.enabled) return [];
     return VARIANT_NAMES.filter(
