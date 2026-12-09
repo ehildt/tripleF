@@ -16,7 +16,7 @@ import { RespondStepService } from '../services/engine/steps/respond-step.servic
 import { SanitizeStepService } from '../services/engine/steps/sanitize-step.service.js';
 import { VectorizeStepService } from '../services/engine/steps/vectorize-step.service.js';
 import { HarnessCancellationService } from '../services/queue/harness-cancellation.service.js';
-import { HarnessChatStreamingService } from '../services/response/harness-chat-streaming.service.js';
+import { HarnessRunLifecycleService } from '../services/runs/harness-run-lifecycle.service.js';
 
 import { HarnessProcessor } from './harness.processor.js';
 
@@ -38,7 +38,8 @@ describe('HarnessProcessor', () => {
   let processor: TestHarnessProcessor;
   let contextService: HarnessContextService;
   let stepEngine: HarnessStepEngineService;
-  let chatStreaming: HarnessChatStreamingService;
+  let cancellationService: HarnessCancellationService;
+  let runLifecycle: HarnessRunLifecycleService;
   let dlqLifecycleService: LifecycleService;
   let bullMQLogger: BullMQLoggerService;
 
@@ -72,7 +73,10 @@ describe('HarnessProcessor', () => {
         {
           provide: HarnessContextService,
           useValue: {
-            buildContext: vi.fn().mockResolvedValue({ requestId: 'req-1' }),
+            buildContext: vi.fn().mockResolvedValue({
+              requestId: 'req-1',
+              outputs: { finalContent: 'response' },
+            }),
           },
         },
         {
@@ -89,9 +93,15 @@ describe('HarnessProcessor', () => {
           },
         },
         {
-          provide: HarnessChatStreamingService,
+          provide: HarnessRunLifecycleService,
           useValue: {
-            streamResult: vi.fn().mockResolvedValue(undefined),
+            start: vi.fn(async (job: Job<HarnessJobPayload>) => ({
+              requestId: job.data.requestId,
+              rootJobId: job.id,
+              attempt: job.attemptsMade + 1,
+            })),
+            finishAndStream: vi.fn(),
+            onFailed: vi.fn(),
           },
         },
         {
@@ -134,8 +144,6 @@ describe('HarnessProcessor', () => {
           provide: LifecycleService,
           useValue: {
             onJobCompleted: vi.fn(),
-            onJobFailed: vi.fn(),
-            handleFailed: vi.fn(),
           },
         },
       ],
@@ -144,8 +152,11 @@ describe('HarnessProcessor', () => {
     processor = module.get<TestHarnessProcessor>(TestHarnessProcessor);
     contextService = module.get<HarnessContextService>(HarnessContextService);
     stepEngine = module.get<HarnessStepEngineService>(HarnessStepEngineService);
-    chatStreaming = module.get<HarnessChatStreamingService>(
-      HarnessChatStreamingService,
+    cancellationService = module.get<HarnessCancellationService>(
+      HarnessCancellationService,
+    );
+    runLifecycle = module.get<HarnessRunLifecycleService>(
+      HarnessRunLifecycleService,
     );
     dlqLifecycleService = module.get<LifecycleService>(LifecycleService);
     bullMQLogger = module.get<BullMQLoggerService>(BullMQLoggerService);
@@ -174,14 +185,79 @@ describe('HarnessProcessor', () => {
     expect(processor).toBeDefined();
   });
 
-  it('runs context, step engine, and streaming', async () => {
+  it('runs context, step engine, and terminal coordination', async () => {
     const job = createJob();
 
     await processor.process(job);
 
     expect(contextService.buildContext).toHaveBeenCalledWith(job);
+    expect(runLifecycle.start).toHaveBeenCalledWith(job);
     expect(stepEngine.run).toHaveBeenCalled();
-    expect(chatStreaming.streamResult).toHaveBeenCalled();
+    expect(runLifecycle.finishAndStream).toHaveBeenCalledWith(
+      expect.objectContaining({ requestId: 'req-1' }),
+      {
+        requestId: 'req-1',
+        rootJobId: 'job-1',
+        attempt: 2,
+        status: 'completed',
+      },
+    );
+  });
+
+  it.each([undefined, ''])(
+    'delegates failed terminal content outcome for %s',
+    async (finalContent) => {
+      vi.mocked(contextService.buildContext).mockResolvedValueOnce({
+        requestId: 'req-1',
+        outputs: { finalContent },
+      } as any);
+
+      await processor.process(createJob());
+
+      expect(runLifecycle.finishAndStream).toHaveBeenCalledWith(
+        expect.objectContaining({ requestId: 'req-1' }),
+        {
+          requestId: 'req-1',
+          rootJobId: 'job-1',
+          attempt: 2,
+          status: 'failed',
+        },
+      );
+    },
+  );
+
+  it('suppresses completion and failure when cancellation races the response', async () => {
+    const controller = new AbortController();
+    vi.mocked(cancellationService.register).mockReturnValueOnce(controller);
+    vi.mocked(stepEngine.run).mockImplementationOnce(async () => {
+      controller.abort(new Error('user-cancelled'));
+    });
+
+    await processor.process(createJob());
+
+    expect(runLifecycle.finishAndStream).toHaveBeenCalledWith(
+      expect.objectContaining({ requestId: 'req-1' }),
+      expect.objectContaining({ status: 'cancelled' }),
+    );
+  });
+
+  it('starts before context construction', async () => {
+    const error = new Error('context failed');
+    const job = createJob({ attemptsMade: 0 });
+    vi.mocked(contextService.buildContext).mockRejectedValueOnce(error);
+
+    await expect(processor.process(job)).rejects.toBe(error);
+    expect(runLifecycle.start).toHaveBeenCalledWith(job);
+    expect(runLifecycle.finishAndStream).not.toHaveBeenCalled();
+  });
+
+  it('delegates failed jobs without directly finalizing durable state', async () => {
+    const job = createJob({ attemptsMade: 1 });
+
+    await processor.testOnFailed(job);
+
+    expect(runLifecycle.onFailed).toHaveBeenCalledWith(job);
+    expect(runLifecycle.finishAndStream).not.toHaveBeenCalled();
   });
 
   describe('onCompleted', () => {
@@ -206,17 +282,13 @@ describe('HarnessProcessor', () => {
   });
 
   describe('onFailed', () => {
-    it('logs failure and delegates cleanup to LifecycleService', async () => {
+    it('logs failure and delegates to the run lifecycle owner', async () => {
       const job = createJob({ attemptsMade: 1 });
 
       await processor.testOnFailed(job);
 
       expect(bullMQLogger.error).toHaveBeenCalledWith(job, 'failed');
-      expect(dlqLifecycleService.onJobFailed).toHaveBeenCalled();
-      expect(dlqLifecycleService.handleFailed).toHaveBeenCalledWith(
-        job,
-        undefined,
-      );
+      expect(runLifecycle.onFailed).toHaveBeenCalledWith(job);
     });
 
     it('logs canceled status and delegates to LifecycleService with reason', async () => {
@@ -228,10 +300,7 @@ describe('HarnessProcessor', () => {
       await processor.testOnFailed(job);
 
       expect(bullMQLogger.log).toHaveBeenCalledWith(job, 'canceled');
-      expect(dlqLifecycleService.handleFailed).toHaveBeenCalledWith(
-        job,
-        'canceled by user',
-      );
+      expect(runLifecycle.onFailed).toHaveBeenCalledWith(job);
     });
   });
 });

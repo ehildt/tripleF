@@ -16,6 +16,10 @@ import { extractVideoCountFromToolResults } from '../../helpers/media/extract-vi
 import { filterExistingGalleryItems } from '../../helpers/media/filter-existing-gallery-items.helper.js';
 import { HarnessContext } from '../context/harness-context.types.js';
 import { mapStreamMeta } from '../helpers/map-stream-meta.helper.js';
+import { resolveHarnessRunStatus } from '../runs/resolve-harness-run-status.helper.js';
+import type { HarnessTerminalRunStatus } from '../runs/resolve-harness-run-status.helper.types.js';
+
+import { resolveFinalContentError } from './helpers/resolve-final-content-error.helper.js';
 
 @Injectable()
 export class HarnessChatStreamingService {
@@ -40,22 +44,45 @@ export class HarnessChatStreamingService {
       this.objectStorage.objectExists(ctx.sessionId!, conversationId, hash),
     );
 
-    if (existing.length !== items.length) {
+    if (existing.length !== items.length)
       this.logger.info(HarnessChatStreamingService.name, {
         msg: 'Dropped missing storage objects',
         requestId: ctx.requestId,
         step: 'stream',
         removedCount: items.length - existing.length,
       });
-    }
 
     return existing;
   }
 
-  async streamResult(ctx: HarnessContext): Promise<void> {
+  async streamResult(
+    ctx: HarnessContext,
+    terminalStatus?: HarnessTerminalRunStatus,
+  ): Promise<void> {
+    const status =
+      terminalStatus ??
+      resolveHarnessRunStatus(ctx.doneReason, false, ctx.outputs.finalContent);
+
     // Socket.IO cancellation already acknowledges the request on cancel_result.
-    // Do not turn an intentional abort into a second, failed terminal response.
-    if (ctx.doneReason === 'cancelled') return;
+    // The resolved outcome suppresses completion/failure during cancellation races.
+    if (status === 'cancelled') return;
+
+    if (status === 'failed') {
+      const reason =
+        ctx.doneReason === 'error'
+          ? ctx.error || 'An unexpected error occurred'
+          : (resolveFinalContentError(ctx.outputs.finalContent) ??
+            'An unexpected error occurred');
+      await emitHarnessEvent(
+        this.io,
+        ctx.event,
+        ctx.roomId,
+        ctx.requestId,
+        HARNESS_EVENT_TYPES.failed,
+        { reason },
+      );
+      return;
+    }
 
     if (ctx.doneReason === 'clarification') {
       await emitHarnessEvent(
@@ -67,38 +94,6 @@ export class HarnessChatStreamingService {
         {
           template: 'text',
           result: ctx.outputs.intent!.clarificationQuestion,
-        },
-      );
-      return;
-    }
-
-    if (ctx.doneReason === 'error') {
-      await emitHarnessEvent(
-        this.io,
-        ctx.event,
-        ctx.roomId,
-        ctx.requestId,
-        HARNESS_EVENT_TYPES.failed,
-        {
-          reason: ctx.error || 'An unexpected error occurred',
-        },
-      );
-      return;
-    }
-
-    if (!ctx.outputs.finalContent) {
-      const message =
-        ctx.outputs.finalContent === undefined
-          ? 'No response content produced'
-          : 'The model returned an empty response';
-      await emitHarnessEvent(
-        this.io,
-        ctx.event,
-        ctx.roomId,
-        ctx.requestId,
-        HARNESS_EVENT_TYPES.failed,
-        {
-          reason: message,
         },
       );
       return;

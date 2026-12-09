@@ -6,6 +6,8 @@ export function createHarnessContext(
 ): HarnessContext {
   return {
     requestId: 'req-1',
+    rootJobId: 'root-1',
+    runAttempt: 1,
     filters: {},
     model: 'model',
     request: { messages: [], options: {}, model: 'model', keep_alive: '5m' },

@@ -18,7 +18,9 @@ model DeadLetterJob {
   id             String    @id @default(uuid())
   queueName      String    @db.VarChar(100)
   jobId          String    @db.VarChar(255)
-  /** BullMQ job name — the logical identity (harness jobs: the request id). */
+  /**
+   * BullMQ job name — the logical identity (harness jobs: the request id).
+   */
   jobName        String    @db.VarChar(255)
   status         DlqStatus @default(Failed)
   payload        Json      @default(dbgenerated())
@@ -51,6 +53,117 @@ model HarnessConversation {
   @@id([sessionId, conversationId, requestId])
   @@index([sessionId, conversationId])
   @@map("harness_conversation")
+}
+
+enum HarnessDomainRunStatus {
+  pending
+  running
+  completed
+  failed
+  cancelled
+}
+
+enum HarnessDomainUnitState {
+  pending
+  queued
+  running
+  done
+  error
+  skipped
+  cancelled
+}
+
+enum HarnessDomainActivation {
+  classifier
+  subscription
+}
+
+/**
+ * Durable root state for one logical harness request and its compiled plan.
+ */
+model HarnessDomainRun {
+  requestId     String                      @id @db.VarChar(255)
+  rootJobId     String                      @db.VarChar(255)
+  attempt       Int                     @default(1)
+  status        HarnessDomainRunStatus  @default(pending)
+  planVersion   Int?
+  planHash      String?                     @db.Char(64)
+  createdAt     DateTime                    @default(now())
+  updatedAt     DateTime                    @default(now()) @updatedAt
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  units         HarnessDomainUnit[]
+  dependencies  HarnessDomainDependency[]
+  subscriptions HarnessDomainSubscription[]
+
+  @@index([rootJobId, attempt])
+  @@map("harness_domain_run")
+}
+
+/**
+ * Durable task, policy, and dispatch state for one request-local domain unit.
+ */
+model HarnessDomainUnit {
+  requestId  String                  @db.VarChar(255)
+  unitId     String                  @db.VarChar(64)
+  domain     String                  @db.VarChar(64)
+  task       String                  @db.VarChar(4000)
+  input      Json?
+  position   Int
+  /** Required units block final parent composition; reactive units never do. */
+  required   Boolean
+  activation HarnessDomainActivation
+  state      HarnessDomainUnitState  @default(pending)
+  childJobId String?                 @unique @db.VarChar(80)
+  outputRef  String?                 @db.VarChar(2048)
+  queuedAt   DateTime?
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @default(now()) @updatedAt
+  run        HarnessDomainRun        @relation(fields: [requestId], references: [requestId], onDelete: Cascade)
+
+  @@id([requestId, unitId])
+  @@index([requestId, state])
+  @@index([requestId, position])
+  @@map("harness_domain_unit")
+}
+
+/**
+ * Normalized control edge; consumers are queryable by producer unit.
+ */
+model HarnessDomainDependency {
+  requestId      String           @db.VarChar(255)
+  producerUnitId String           @db.VarChar(64)
+  consumerUnitId String           @db.VarChar(64)
+  required       Boolean
+  createdAt      DateTime         @default(now())
+  run            HarnessDomainRun @relation(fields: [requestId], references: [requestId], onDelete: Cascade)
+
+  @@id([requestId, producerUnitId, consumerUnitId])
+  @@index([requestId, producerUnitId])
+  @@index([requestId, consumerUnitId])
+  @@map("harness_domain_dependency")
+}
+
+/**
+ * Exact-version output subscription and its request-scoped activation state.
+ */
+model HarnessDomainSubscription {
+  requestId      String                  @db.VarChar(255)
+  subscriptionId String                  @db.VarChar(255)
+  producerUnitId String                  @db.VarChar(64)
+  consumerUnitId String                  @db.VarChar(64)
+  outputType     String                  @db.VarChar(128)
+  schemaVersion  Int
+  activation     HarnessDomainActivation
+  active         Boolean
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @default(now()) @updatedAt
+  run            HarnessDomainRun        @relation(fields: [requestId], references: [requestId], onDelete: Cascade)
+
+  @@id([requestId, subscriptionId])
+  @@index([requestId, producerUnitId, outputType, schemaVersion, active])
+  @@index([requestId, consumerUnitId])
+  @@map("harness_domain_subscription")
 }
 
 model HarnessConfig {
@@ -187,15 +300,23 @@ model StockMarketHistoryRange {
 model MemoryInsertLedger {
   id              String    @id @default(uuid())
   memoryPartition String    @db.VarChar(255)
-  /** The Qdrant point id this row tracks (deterministic id from the store path). */
+  /**
+   * The Qdrant point id this row tracks (deterministic id from the store path).
+   */
   pointId         String    @db.VarChar(64)
   role            String    @db.VarChar(16)
-  /** Snapshot of the stored record text — the sweep's adjudication input. */
+  /**
+   * Snapshot of the stored record text — the sweep's adjudication input.
+   */
   text            String
-  /** Harness turn id that wrote the record, when initiated by a turn. */
+  /**
+   * Harness turn id that wrote the record, when initiated by a turn.
+   */
   requestId       String?   @db.VarChar(255)
   createdAt       DateTime  @default(now())
-  /** null = pending consolidation; set once the sweep processed this insert. */
+  /**
+   * null = pending consolidation; set once the sweep processed this insert.
+   */
   sweptAt         DateTime?
 
   @@index([memoryPartition, sweptAt])
@@ -214,18 +335,28 @@ model MemoryInsertLedger {
 model MemoryEncyclopediaInsertLedger {
   id             String    @id @default(uuid())
   url            String    @db.VarChar(2048)
-  /** Hash of the full cleaned document content — the supersede identity. */
+  /**
+   * Hash of the full cleaned document content — the supersede identity.
+   */
   contentHash    String    @db.VarChar(64)
-  /** Number of chunk points this document version stored. */
+  /**
+   * Number of chunk points this document version stored.
+   */
   chunkCount     Int
-  /** Partition that fetched the content — provenance, not a scope filter. */
+  /**
+   * Partition that fetched the content — provenance, not a scope filter.
+   */
   partitionScope String    @db.VarChar(255)
   title          String?   @db.VarChar(500)
   requestId      String?   @db.VarChar(255)
   createdAt      DateTime  @default(now())
-  /** null = pending consolidation; set once the sweep processed this insert. */
+  /**
+   * null = pending consolidation; set once the sweep processed this insert.
+   */
   sweptAt        DateTime?
-  /** null = pending classification; set once the classify job labeled the document. */
+  /**
+   * null = pending classification; set once the classify job labeled the document.
+   */
   classifiedAt   DateTime?
 
   @@index([sweptAt])
@@ -239,7 +370,6 @@ model MemoryEncyclopediaInsertLedger {
  * the link threshold at store time. Written incrementally by the store paths
  * (each new point links to its top-k nearest neighbors) and cascaded on
  * delete, so the dashboard reads a ready graph with zero Qdrant round-trips.
- *
  * `lane` + `collection` + `scopeKey` scope the graph: partition facts and
  * cognition insights live in the memory collection (scope = the space key),
  * encyclopedia chunks in the encyclopedia collection (scope = 'global'). `collection`
@@ -248,17 +378,29 @@ model MemoryEncyclopediaInsertLedger {
  */
 model MemoryLink {
   id         String   @id @default(uuid())
-  /** 'partition' | 'cognition' | 'encyclopedia' */
+  /**
+   * 'partition' | 'cognition' | 'encyclopedia'
+   */
   lane       String   @db.VarChar(16)
-  /** Model-namespaced Qdrant collection name the points live in. */
+  /**
+   * Model-namespaced Qdrant collection name the points live in.
+   */
   collection String   @db.VarChar(128)
-  /** Space key: partition key / cognition key / 'global' (encyclopedia). */
+  /**
+   * Space key: partition key / cognition key / 'global' (encyclopedia).
+   */
   scopeKey   String   @db.VarChar(255)
-  /** Lexicographically smaller point id (canonical undirected ordering). */
+  /**
+   * Lexicographically smaller point id (canonical undirected ordering).
+   */
   source     String   @db.VarChar(64)
-  /** Lexicographically larger point id. */
+  /**
+   * Lexicographically larger point id.
+   */
   target     String   @db.VarChar(64)
-  /** Cosine similarity at edge-creation time. */
+  /**
+   * Cosine similarity at edge-creation time.
+   */
   score      Float
   /**
    * Edge kind: 'semantic' = enforced kNN link (store paths); 'topical' =
@@ -285,29 +427,45 @@ model MemoryLink {
  * undirected order.
  */
 model MemoryFriction {
-  id         String   @id @default(uuid())
-  /** 'partition' | 'cognition' | 'encyclopedia' */
-  lane       String   @db.VarChar(16)
-  /** Model-namespaced Qdrant collection name the points live in. */
-  collection String   @db.VarChar(128)
-  /** Space key: partition key / cognition key / 'global' (encyclopedia). */
-  scopeKey   String   @db.VarChar(255)
-  /** Lexicographically smaller point id (canonical undirected ordering). */
-  source     String   @db.VarChar(64)
-  /** Lexicographically larger point id. */
-  target     String   @db.VarChar(64)
+  id         String    @id @default(uuid())
+  /**
+   * 'partition' | 'cognition' | 'encyclopedia'
+   */
+  lane       String    @db.VarChar(16)
+  /**
+   * Model-namespaced Qdrant collection name the points live in.
+   */
+  collection String    @db.VarChar(128)
+  /**
+   * Space key: partition key / cognition key / 'global' (encyclopedia).
+   */
+  scopeKey   String    @db.VarChar(255)
+  /**
+   * Lexicographically smaller point id (canonical undirected ordering).
+   */
+  source     String    @db.VarChar(64)
+  /**
+   * Lexicographically larger point id.
+   */
+  target     String    @db.VarChar(64)
   /**
    * Friction kind: 'contradiction' | 'superseded' | 'outdated' |
    * 'disagreement' — the reflection pass classifies the conflict.
    */
-  kind       String   @db.VarChar(16)
-  /** 'open' | 'resolved' | 'dismissed' — the friction's lifecycle state. */
-  status     String   @default("open") @db.VarChar(16)
-  /** LLM-written description of the conflict. */
-  reason     String?  @db.VarChar(2000)
-  /** How the friction was resolved (which point won, why). */
-  resolution String?  @db.VarChar(2000)
-  createdAt  DateTime @default(now())
+  kind       String    @db.VarChar(16)
+  /**
+   * 'open' | 'resolved' | 'dismissed' — the friction's lifecycle state.
+   */
+  status     String    @default("open") @db.VarChar(16)
+  /**
+   * LLM-written description of the conflict.
+   */
+  reason     String?   @db.VarChar(2000)
+  /**
+   * How the friction was resolved (which point won, why).
+   */
+  resolution String?   @db.VarChar(2000)
+  createdAt  DateTime  @default(now())
   resolvedAt DateTime?
 
   @@unique([lane, collection, scopeKey, source, target])
@@ -322,7 +480,6 @@ model MemoryFriction {
  * into a title + summary. The summary is the cluster's "report" — the
  * connective tissue that lets retrieval answer cross-cutting questions
  * without reading every member.
- *
  * Scoped like MemoryLink: `lane` + `collection` + `scopeKey` identify the
  * space. `fingerprint` is the hash of the sorted member ids — the drift
  * signal: a cluster whose membership changed gets a new fingerprint (and
@@ -331,25 +488,45 @@ model MemoryFriction {
  */
 model MemoryCluster {
   id          String   @id @db.VarChar(64)
-  /** 'partition' | 'cognition' | 'encyclopedia' */
+  /**
+   * 'partition' | 'cognition' | 'encyclopedia'
+   */
   lane        String   @db.VarChar(16)
-  /** Model-namespaced Qdrant collection name the points live in. */
+  /**
+   * Model-namespaced Qdrant collection name the points live in.
+   */
   collection  String   @db.VarChar(128)
-  /** Space key: partition key / cognition key / 'global' (encyclopedia). */
+  /**
+   * Space key: partition key / cognition key / 'global' (encyclopedia).
+   */
   scopeKey    String   @db.VarChar(255)
-  /** Hash of the sorted member ids — the membership-drift signal. */
+  /**
+   * Hash of the sorted member ids — the membership-drift signal.
+   */
   fingerprint String   @db.VarChar(64)
-  /** LLM-written short noun-phrase label (2–6 words). */
+  /**
+   * LLM-written short noun-phrase label (2–6 words).
+   */
   title       String   @db.VarChar(200)
-  /** LLM-written one/two-sentence summary of the cluster. */
+  /**
+   * LLM-written one/two-sentence summary of the cluster.
+   */
   summary     String   @db.VarChar(2000)
-  /** Number of member points (denormalized for the dashboard). */
+  /**
+   * Number of member points (denormalized for the dashboard).
+   */
   memberCount Int
-  /** The member point ids (authoritative membership list). */
+  /**
+   * The member point ids (authoritative membership list).
+   */
   memberIds   String[]
-  /** Hierarchy level: 0 = leaf cluster over points; 1+ = cluster of cluster synopses. */
+  /**
+   * Hierarchy level: 0 = leaf cluster over points; 1+ = cluster of cluster synopses.
+   */
   level       Int      @default(0)
-  /** Parent cluster id at level+1 (null on the top level). */
+  /**
+   * Parent cluster id at level+1 (null on the top level).
+   */
   parentId    String?  @db.VarChar(64)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
@@ -361,25 +538,45 @@ model MemoryCluster {
 }
 
 model MemoryMainNode {
-  /** Deterministic id — sha256 of lane|collection|scopeKey|groupKey. */
+  /**
+   * Deterministic id — sha256 of lane|collection|scopeKey|groupKey.
+   */
   id          String   @id @db.VarChar(64)
-  /** 'partition' | 'encyclopedia' */
+  /**
+   * 'partition' | 'encyclopedia'
+   */
   lane        String   @db.VarChar(16)
-  /** Model-namespaced Qdrant collection name the points live in. */
+  /**
+   * Model-namespaced Qdrant collection name the points live in.
+   */
   collection  String   @db.VarChar(128)
-  /** Space key: partition key / 'global' (encyclopedia). */
+  /**
+   * Space key: partition key / 'global' (encyclopedia).
+   */
   scopeKey    String   @db.VarChar(255)
-  /** The blob key this main node represents — the dashboard's topic-grouping key (subject/tag/title/domain). */
+  /**
+   * The blob key this main node represents — the dashboard's topic-grouping key (subject/tag/title/domain).
+   */
   groupKey    String   @db.VarChar(255)
-  /** Hash of sorted member id + content-hash pairs — the drift signal (re-summarize on change). */
+  /**
+   * Hash of sorted member id + content-hash pairs — the drift signal (re-summarize on change).
+   */
   fingerprint String   @db.VarChar(64)
-  /** The group's human label (the tier's title: hub subject, document title, …). */
+  /**
+   * The group's human label (the tier's title: hub subject, document title, …).
+   */
   title       String   @db.VarChar(200)
-  /** LLM-written summary of the attached leafs. */
+  /**
+   * LLM-written summary of the attached leafs.
+   */
   summary     String   @db.VarChar(2000)
-  /** Number of leaf points (denormalized for the dashboard). */
+  /**
+   * Number of leaf points (denormalized for the dashboard).
+   */
   memberCount Int
-  /** The leaf point ids (authoritative membership list). */
+  /**
+   * The leaf point ids (authoritative membership list).
+   */
   memberIds   String[]
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
@@ -396,7 +593,6 @@ model MemoryMainNode {
  * e.g. `project zomboid`), `tag` (flat recall vocabulary). Scope =
  * (lane, scopeKey): partition facts per partition key, encyclopedia labels
  * under 'global'; the cognition lane is path-routed and taxonomy-free.
- *
  * The registry is the AI's read-only pick-list and the user's rename/merge
  * surface: persisted rows are never model-rewritten, only adopted (the probe
  * tool picks an id, or mints a new row via CREATE_NEW). Deliberately NOT
@@ -409,33 +605,57 @@ model MemoryMainNode {
  * every kind.
  */
 model MemoryTaxonomyNode {
-  id             String   @id @default(uuid())
-  /** 'partition' | 'encyclopedia' (cognition is path-routed, taxonomy-free). */
-  lane           String   @db.VarChar(16)
-  /** Space key: partition key / 'global' (encyclopedia). */
-  scopeKey       String   @db.VarChar(255)
-  /** 'cluster' | 'community' | 'hub' | 'tag'. */
-  kind           String   @db.VarChar(16)
-  /** Id of the node one tier up; '' for cluster roots and flat tags. */
-  parentId       String   @default("") @db.VarChar(64)
-  /** Canonical display label as adopted at creation. */
-  name           String   @db.VarChar(120)
-  /** Normalized lookup form (trim/lowercase/folded) — uniqueness + snapping. */
-  normalizedName String   @db.VarChar(120)
-  /** Lucide allowlist icon name (macro-nodes; model-suggested on create, user-overridable). */
-  icon           String?  @db.VarChar(64)
-  /** Concise semantic summary of what belongs under this label. */
-  summary        String?  @db.VarChar(2000)
-  /** 'model' | 'user' — who minted the label. */
-  createdBy      String   @default("model") @db.VarChar(16)
-  /** Last reflection pass that touched points under this label. */
-  lastReflectedAt  DateTime?
-  /** Last consolidation pass that touched points under this label. */
+  id                 String    @id @default(uuid())
+  /**
+   * 'partition' | 'encyclopedia' (cognition is path-routed, taxonomy-free).
+   */
+  lane               String    @db.VarChar(16)
+  /**
+   * Space key: partition key / 'global' (encyclopedia).
+   */
+  scopeKey           String    @db.VarChar(255)
+  /**
+   * 'cluster' | 'community' | 'hub' | 'tag'.
+   */
+  kind               String    @db.VarChar(16)
+  /**
+   * Id of the node one tier up; '' for cluster roots and flat tags.
+   */
+  parentId           String    @default("") @db.VarChar(64)
+  /**
+   * Canonical display label as adopted at creation.
+   */
+  name               String    @db.VarChar(120)
+  /**
+   * Normalized lookup form (trim/lowercase/folded) — uniqueness + snapping.
+   */
+  normalizedName     String    @db.VarChar(120)
+  /**
+   * Lucide allowlist icon name (macro-nodes; model-suggested on create, user-overridable).
+   */
+  icon               String?   @db.VarChar(64)
+  /**
+   * Concise semantic summary of what belongs under this label.
+   */
+  summary            String?   @db.VarChar(2000)
+  /**
+   * 'model' | 'user' — who minted the label.
+   */
+  createdBy          String    @default("model") @db.VarChar(16)
+  /**
+   * Last reflection pass that touched points under this label.
+   */
+  lastReflectedAt    DateTime?
+  /**
+   * Last consolidation pass that touched points under this label.
+   */
   lastConsolidatedAt DateTime?
-  /** Last relink pass that touched points under this label. */
-  lastRelinkedAt   DateTime?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @default(now()) @updatedAt
+  /**
+   * Last relink pass that touched points under this label.
+   */
+  lastRelinkedAt     DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @default(now()) @updatedAt
 
   aliases MemoryTaxonomyAlias[]
 
@@ -455,18 +675,22 @@ model MemoryTaxonomyNode {
  * similarity that justified the rewrite.
  */
 model MemoryTaxonomyAlias {
-  id       String             @id @default(uuid())
-  node     MemoryTaxonomyNode @relation(fields: [nodeId], references: [id], onDelete: Cascade)
-  nodeId   String
-  /** Denormalized node scope (same values — powers the unique lookup). */
-  lane     String   @db.VarChar(16)
-  scopeKey String   @db.VarChar(255)
-  kind     String   @db.VarChar(16)
-  /** The normalized variant label that resolves to the node. */
-  alias    String   @db.VarChar(120)
-  source   String   @db.VarChar(16)
-  score    Float?
-  createdAt DateTime @default(now())
+  id        String             @id @default(uuid())
+  node      MemoryTaxonomyNode @relation(fields: [nodeId], references: [id], onDelete: Cascade)
+  nodeId    String
+  /**
+   * Denormalized node scope (same values — powers the unique lookup).
+   */
+  lane      String             @db.VarChar(16)
+  scopeKey  String             @db.VarChar(255)
+  kind      String             @db.VarChar(16)
+  /**
+   * The normalized variant label that resolves to the node.
+   */
+  alias     String             @db.VarChar(120)
+  source    String             @db.VarChar(16)
+  score     Float?
+  createdAt DateTime           @default(now())
 
   @@unique([lane, scopeKey, kind, alias])
   @@index([nodeId])

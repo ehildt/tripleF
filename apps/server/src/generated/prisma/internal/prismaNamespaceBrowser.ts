@@ -56,6 +56,10 @@ export const AnyNull = runtime.AnyNull;
 export const ModelName = {
   DeadLetterJob: 'DeadLetterJob',
   HarnessConversation: 'HarnessConversation',
+  HarnessDomainRun: 'HarnessDomainRun',
+  HarnessDomainUnit: 'HarnessDomainUnit',
+  HarnessDomainDependency: 'HarnessDomainDependency',
+  HarnessDomainSubscription: 'HarnessDomainSubscription',
   HarnessConfig: 'HarnessConfig',
   HarnessShownMedia: 'HarnessShownMedia',
   HarnessProviderOverride: 'HarnessProviderOverride',
@@ -122,6 +126,69 @@ export const HarnessConversationScalarFieldEnum = {
 
 export type HarnessConversationScalarFieldEnum =
   (typeof HarnessConversationScalarFieldEnum)[keyof typeof HarnessConversationScalarFieldEnum];
+
+export const HarnessDomainRunScalarFieldEnum = {
+  requestId: 'requestId',
+  rootJobId: 'rootJobId',
+  attempt: 'attempt',
+  status: 'status',
+  planVersion: 'planVersion',
+  planHash: 'planHash',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  startedAt: 'startedAt',
+  finishedAt: 'finishedAt',
+} as const;
+
+export type HarnessDomainRunScalarFieldEnum =
+  (typeof HarnessDomainRunScalarFieldEnum)[keyof typeof HarnessDomainRunScalarFieldEnum];
+
+export const HarnessDomainUnitScalarFieldEnum = {
+  requestId: 'requestId',
+  unitId: 'unitId',
+  domain: 'domain',
+  task: 'task',
+  input: 'input',
+  position: 'position',
+  required: 'required',
+  activation: 'activation',
+  state: 'state',
+  childJobId: 'childJobId',
+  outputRef: 'outputRef',
+  queuedAt: 'queuedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type HarnessDomainUnitScalarFieldEnum =
+  (typeof HarnessDomainUnitScalarFieldEnum)[keyof typeof HarnessDomainUnitScalarFieldEnum];
+
+export const HarnessDomainDependencyScalarFieldEnum = {
+  requestId: 'requestId',
+  producerUnitId: 'producerUnitId',
+  consumerUnitId: 'consumerUnitId',
+  required: 'required',
+  createdAt: 'createdAt',
+} as const;
+
+export type HarnessDomainDependencyScalarFieldEnum =
+  (typeof HarnessDomainDependencyScalarFieldEnum)[keyof typeof HarnessDomainDependencyScalarFieldEnum];
+
+export const HarnessDomainSubscriptionScalarFieldEnum = {
+  requestId: 'requestId',
+  subscriptionId: 'subscriptionId',
+  producerUnitId: 'producerUnitId',
+  consumerUnitId: 'consumerUnitId',
+  outputType: 'outputType',
+  schemaVersion: 'schemaVersion',
+  activation: 'activation',
+  active: 'active',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+} as const;
+
+export type HarnessDomainSubscriptionScalarFieldEnum =
+  (typeof HarnessDomainSubscriptionScalarFieldEnum)[keyof typeof HarnessDomainSubscriptionScalarFieldEnum];
 
 export const HarnessConfigScalarFieldEnum = {
   sessionId: 'sessionId',

@@ -1,6 +1,8 @@
 import type { CoreLoggerService } from '@triplef/core-logger';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { HarnessRunRepository } from '../../runs/harness-run.repository.js';
+
 import type { ClarificationLocalizationService } from './interpretation/clarification-localization.service.js';
 import type { ClarificationResolutionService } from './interpretation/clarification-resolution.service.js';
 import type { IntentPolicyService } from './interpretation/intent-policy.service.js';
@@ -28,6 +30,9 @@ function createServices() {
   const clarificationLocalization = {
     localize: vi.fn(),
   } as unknown as ClarificationLocalizationService;
+  const runRepository = {
+    persistPlan: vi.fn().mockResolvedValue(true),
+  } as unknown as HarnessRunRepository;
   vi.mocked(memoryContext.resolvePersonaName).mockResolvedValue('Shinku');
   vi.mocked(clarificationLocalization.localize).mockImplementation(
     async (_ctx, question) => question,
@@ -40,17 +45,19 @@ function createServices() {
       clarificationResolution,
       intentPolicy,
       clarificationLocalization,
+      runRepository,
     ),
     interpretPass,
     clarificationResolution,
     intentPolicy,
     clarificationLocalization,
+    runRepository,
   };
 }
 
 describe('InterpretStepService', () => {
   it('stores the classifier result and continues when no clarification is needed', async () => {
-    const { service, interpretPass, clarificationResolution } =
+    const { service, interpretPass, clarificationResolution, runRepository } =
       createServices();
     const intent = createIntent();
     vi.mocked(interpretPass.execute).mockResolvedValue({
@@ -70,6 +77,12 @@ describe('InterpretStepService', () => {
       personaName: 'Shinku',
     });
     expect(clarificationResolution.resolve).not.toHaveBeenCalled();
+    expect(runRepository.persistPlan).toHaveBeenCalledWith({
+      requestId: 'req-1',
+      rootJobId: 'root-1',
+      attempt: 1,
+      plan: { units: [], dependencies: [], subscriptions: [] },
+    });
   });
 
   it('uses a memory-resolved pass and accumulates both passes usage', async () => {

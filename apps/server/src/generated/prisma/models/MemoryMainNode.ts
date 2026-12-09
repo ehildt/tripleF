@@ -638,43 +638,53 @@ export type $MemoryMainNodePayload<
   scalars: runtime.Types.Extensions.GetPayloadResult<
     {
       /**
-       * * Deterministic id — sha256 of lane|collection|scopeKey|groupKey.
+       * *
+       *    * Deterministic id — sha256 of lane|collection|scopeKey|groupKey.
        */
       id: string;
       /**
-       * * 'partition' | 'encyclopedia'
+       * *
+       *    * 'partition' | 'encyclopedia'
        */
       lane: string;
       /**
-       * * Model-namespaced Qdrant collection name the points live in.
+       * *
+       *    * Model-namespaced Qdrant collection name the points live in.
        */
       collection: string;
       /**
-       * * Space key: partition key / 'global' (encyclopedia).
+       * *
+       *    * Space key: partition key / 'global' (encyclopedia).
        */
       scopeKey: string;
       /**
-       * * The blob key this main node represents — the dashboard's topic-grouping key (subject/tag/title/domain).
+       * *
+       *    * The blob key this main node represents — the dashboard's topic-grouping key (subject/tag/title/domain).
        */
       groupKey: string;
       /**
-       * * Hash of sorted member id + content-hash pairs — the drift signal (re-summarize on change).
+       * *
+       *    * Hash of sorted member id + content-hash pairs — the drift signal (re-summarize on change).
        */
       fingerprint: string;
       /**
-       * * The group's human label (the tier's title: hub subject, document title, …).
+       * *
+       *    * The group's human label (the tier's title: hub subject, document title, …).
        */
       title: string;
       /**
-       * * LLM-written summary of the attached leafs.
+       * *
+       *    * LLM-written summary of the attached leafs.
        */
       summary: string;
       /**
-       * * Number of leaf points (denormalized for the dashboard).
+       * *
+       *    * Number of leaf points (denormalized for the dashboard).
        */
       memberCount: number;
       /**
-       * * The leaf point ids (authoritative membership list).
+       * *
+       *    * The leaf point ids (authoritative membership list).
        */
       memberIds: string[];
       createdAt: Date;
