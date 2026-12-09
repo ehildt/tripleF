@@ -1,5 +1,6 @@
+import type { DomainName } from '@triplef/agent/schemas';
+
 import type { DomainCapability } from '../../helpers/planning/domain-capability.model.js';
-import type { AssistantId } from '../../services/engine/harness-step.types.js';
 
 import type {
   DomainAvailability,
@@ -32,7 +33,7 @@ interface DomainRegistrationSnapshot {
 /** Inputs for resolving a real worker immediately before execution. */
 export interface ResolveDomainWorkerParams {
   /** Stable domain identifier requested by the compiled plan or parent. */
-  readonly domain: AssistantId;
+  readonly domain: DomainName;
   /** Activation channel being attempted. */
   readonly activation: 'parent' | 'classifier' | 'subscription';
   /** Effective request filters used by availability policy. */

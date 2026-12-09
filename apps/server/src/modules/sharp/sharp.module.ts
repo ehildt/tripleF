@@ -1,5 +1,7 @@
 import { DynamicModule, Module } from '@nestjs/common';
 
+import { PersistenceModule } from '../persistence/persistence.module.js';
+
 import { SharpConfigService } from './configs/sharp-config.service.js';
 import { SharpOverridesController } from './controllers/sharp-overrides.controller.js';
 import { ImagePipelineFactory } from './services/image-pipeline-factory.service.js';
@@ -14,6 +16,7 @@ export class SharpModule {
     module: SharpModule,
     controllers: [SharpOverridesController],
     exports: [SharpService, SharpConfigService, SharpOverridesService],
+    imports: [PersistenceModule.register()],
     providers: [
       SharpService,
       SharpConfigService,

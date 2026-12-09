@@ -1,41 +1,30 @@
-import { Test } from '@nestjs/testing';
-import type { IntentResult, ToolName } from '@triplef/agent/schemas';
-import { CoreLoggerService } from '@triplef/core-logger';
+import type { CoreLoggerService } from '@triplef/core-logger';
 import { tool, type ToolSet } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import { ObsidianStatusService } from '../../../provider-overrides/services/obsidian-status.service.js';
-import { ProviderOverridesService } from '../../../provider-overrides/services/provider-overrides.service.js';
-import type { HarnessContext } from '../../services/context/harness-context.types.js';
-import { ToolModelService } from '../../services/tools/tool-model.service.js';
-import { ToolSelectionService } from '../../services/tools/tool-selection.service.js';
+import type { ProviderOverridesService } from '../../../provider-overrides/services/provider-overrides.service.js';
+import type { CompiledDomainUnit } from '../../helpers/planning/compile-domain-plan.helper.types.js';
+import type { DomainUnitContext } from '../registry/domain-unit-context.model.js';
+import type { DomainWorkerExecutorService } from '../registry/domain-worker-executor.service.js';
 
 import { ObsidianCurationService } from './obsidian-curation.service.js';
+import type { ObsidianToolProvider } from './obsidian-tool.provider.js';
 
-function createIntent(tools: ToolName[]): IntentResult {
-  return {
-    template: 'text',
-    prompt: 'default',
-    tools,
-    getDate: true,
-    imageCount: 0,
-    videoCount: 0,
-    reasoning: '',
-    contextSummary: '',
-    needsClarification: false,
-    language: 'en',
-    contentLanguages: [],
-    contentCreator: '',
-    executionPlan: [],
-    plan: {},
-  };
-}
+const unit: CompiledDomainUnit = {
+  id: 'obsidian-1',
+  domain: 'obsidian',
+  task: 'Save the completed plan',
+  dependsOn: [],
+  required: true,
+  activation: 'classifier',
+};
 
-function createContext(autoSave: boolean): HarnessContext {
+function createContext(autoSave: boolean): DomainUnitContext {
   return {
     requestId: 'req-obsidian',
-    activeDomains: [],
+    unitId: 'obsidian-1',
+    domain: 'obsidian',
     filters: { obsidianAutoSave: autoSave },
     model: 'model',
     request: {
@@ -46,20 +35,15 @@ function createContext(autoSave: boolean): HarnessContext {
       keep_alive: '5m',
       think: undefined,
     },
+    abortSignal: new AbortController().signal,
+    language: 'en',
+    getDate: false,
+    inputs: [],
+    attachments: [],
+    documents: [],
     processedMeta: [],
     buffers: [],
-    stream: false,
-    hasNewImages: false,
-    abortSignal: new AbortController().signal,
-    steps: new Map(),
-    outputs: {
-      toolResults: [],
-      selectedPlan: [],
-      domainDependencies: [],
-      domainSubscriptions: [],
-      domainResults: [],
-    },
-    done: false,
+    toolResults: [],
   };
 }
 
@@ -69,71 +53,51 @@ function createToolSet(names: readonly string[]): ToolSet {
   );
 }
 
-describe('ObsidianCurationService', () => {
-  async function createService(options: {
-    autoSave: boolean;
-    state?: string;
-    configured?: boolean;
-  }) {
-    const module = await Test.createTestingModule({
-      providers: [
-        {
-          provide: CoreLoggerService,
-          useValue: { info: vi.fn(), warn: vi.fn() },
-        },
-        ObsidianCurationService,
-        {
-          provide: ProviderOverridesService,
-          useValue: {
-            getConfig: () =>
-              options.configured === false
-                ? {}
-                : {
-                    obsidian: {
-                      enabled: true,
-                      baseUrl: 'https://obsidian.lan:27124',
-                      apiKey: 'secret',
-                      vaultFolder: 'tripleF',
-                      requestTimeoutMs: 5000,
-                    },
-                  },
-          },
-        },
-        {
-          provide: ObsidianStatusService,
-          useValue: {
-            check: vi
-              .fn()
-              .mockResolvedValue({ state: options.state ?? 'ready' }),
-          },
-        },
-        {
-          provide: ToolSelectionService,
-          useValue: {
-            selectToolsByName: vi.fn((names: ToolName[]) =>
-              createToolSet(names),
-            ),
-          },
-        },
-        {
-          provide: ToolModelService,
-          useValue: { generateWithTools: vi.fn() },
-        },
-      ],
-    }).compile();
-    return {
-      service: module.get(ObsidianCurationService),
-      status: module.get(ObsidianStatusService),
-      selection: module.get(ToolSelectionService),
-      toolModel: module.get(ToolModelService),
-    };
-  }
+function createService(configured = true) {
+  const provider = {
+    createOperationTools: vi.fn(
+      (_ctx: DomainUnitContext, operations: readonly string[]) =>
+        createToolSet(
+          operations.map((operation) => {
+            if (operation === 'create') return 'obsidianCreateNote';
+            if (operation === 'update') return 'obsidianUpdateNote';
+            if (operation === 'delete') return 'obsidianDeleteNote';
+            if (operation === 'open') return 'obsidianOpenNote';
+            return 'obsidianReadNote';
+          }),
+        ),
+    ),
+  } as unknown as ObsidianToolProvider;
+  const executor = {
+    execute: vi.fn(),
+  } as unknown as DomainWorkerExecutorService;
+  const overrides = {
+    getConfig: () =>
+      configured
+        ? {
+            obsidian: {
+              enabled: true,
+              baseUrl: 'https://obsidian.lan:27124',
+              apiKey: 'secret',
+              vaultFolder: 'tripleF',
+              requestTimeoutMs: 5000,
+            },
+          }
+        : {},
+  } as unknown as ProviderOverridesService;
+  const service = new ObsidianCurationService(
+    { info: vi.fn(), warn: vi.fn() } as unknown as CoreLoggerService,
+    overrides,
+    provider,
+    executor,
+  );
+  return { service, provider, executor };
+}
 
-  it('curates with research results and resolves the explicit working note', async () => {
-    const { service, status, selection, toolModel } = await createService({
-      autoSave: false,
-    });
-    vi.mocked(toolModel.generateWithTools).mockResolvedValue({
+describe('ObsidianCurationService', () => {
+  it('uses typed producer input and resolves the explicit working note', async () => {
+    const { service, provider, executor } = createService();
+    vi.mocked(executor.execute).mockResolvedValue({
       text: 'Discard this curation prose',
       toolResults: [
         {
@@ -143,55 +107,47 @@ describe('ObsidianCurationService', () => {
       ],
       usage: { inputTokens: 5, outputTokens: 3 },
     });
-    const intent = createIntent([
-      'serperWebSearch',
-      'obsidianCreateNote',
-      'obsidianOpenNote',
-    ]);
+    const ctx = createContext(false);
+    const inputs = [
+      {
+        dataType: 'research.result',
+        schemaVersion: 1,
+        producerUnitId: 'research-1',
+        producerDomain: 'research',
+        outputRef: 'request-1/research-1/research.result',
+        eventId: 'research-event',
+        data: { summary: 'Confirmed research findings' },
+      },
+    ];
+    Object.assign(ctx, { inputs });
 
     const result = await service.curateVault({
-      ctx: createContext(false),
-      intent,
-      researchResults: [
-        {
-          toolName: 'serperWebSearch',
-          result: { results: [], synthesis: 'Confirmed research findings' },
-        },
-      ],
+      ctx,
+      unit,
+      task: { operations: ['create', 'open'] },
     });
 
-    expect(selection.selectToolsByName).toHaveBeenCalledWith(
-      [
-        'obsidianSearchNotes',
-        'obsidianReadNote',
-        'obsidianCreateNote',
-        'obsidianOpenNote',
-      ],
-      undefined,
-      undefined,
-      undefined,
-      'en',
-    );
-    const call = vi.mocked(toolModel.generateWithTools).mock.calls[0][0];
+    expect(provider.createOperationTools).toHaveBeenCalledWith(ctx, [
+      'create',
+      'open',
+    ]);
+    const call = vi.mocked(executor.execute).mock.calls[0][0];
     expect(JSON.stringify(call.messages)).toContain(
       'Confirmed research findings',
     );
-    expect(call).toEqual(
-      expect.objectContaining({ maxSteps: 5, hasMandatoryTools: true }),
-    );
+    expect(call).toEqual(expect.objectContaining({ unit, ctx }));
     expect(result.toolResults.at(-1)?.toolName).toBe('obsidianCreateNote');
     expect(result.workingNotePath).toBe('tripleF/Completed Plan.md');
     expect(result.inputTokens).toBe(5);
     expect(result.outputTokens).toBe(3);
-    expect(status.check).not.toHaveBeenCalled();
   });
 
   it('returns a newly confirmed conversation folder from the marked root note', async () => {
-    const { service, toolModel } = await createService({ autoSave: false });
+    const { service, executor } = createService();
     const ctx = createContext(false);
     ctx.filters.conversationId = 'conversation-123';
     const conversationFolder = 'tripleF/Space Roguelike - conversation-123';
-    vi.mocked(toolModel.generateWithTools).mockResolvedValue({
+    vi.mocked(executor.execute).mockResolvedValue({
       text: '',
       toolResults: [
         {
@@ -208,8 +164,8 @@ describe('ObsidianCurationService', () => {
 
     const result = await service.curateVault({
       ctx,
-      intent: createIntent(['obsidianCreateNote']),
-      researchResults: [],
+      unit,
+      task: { operations: ['create'] },
     });
 
     expect(result.conversationFolder).toBe(conversationFolder);
@@ -217,7 +173,7 @@ describe('ObsidianCurationService', () => {
       `${conversationFolder}/Space Roguelike Overview.md`,
     );
     expect(
-      vi.mocked(toolModel.generateWithTools).mock.calls[0][0].messages[0],
+      vi.mocked(executor.execute).mock.calls[0][0].messages?.[0],
     ).toMatchObject({
       content: expect.stringContaining(
         'The exact conversation identifier is "conversation-123"',
@@ -225,63 +181,31 @@ describe('ObsidianCurationService', () => {
     });
   });
 
-  it('skips autonomous curation during a known outage', async () => {
-    const { service, selection, toolModel } = await createService({
-      autoSave: true,
-      state: 'unreachable',
-    });
-
-    const result = await service.curateVault({
-      ctx: createContext(true),
-      intent: createIntent([]),
-      researchResults: [],
-    });
-
-    expect(result).toEqual({
-      toolResults: [],
-      inputTokens: 0,
-      outputTokens: 0,
-      workingNotePath: undefined,
-    });
-    expect(toolModel.generateWithTools).not.toHaveBeenCalled();
-    expect(selection.selectToolsByName).not.toHaveBeenCalled();
-  });
-
-  it('does not select tools when the Obsidian integration is not configured', async () => {
-    const { service, status, selection, toolModel } = await createService({
-      autoSave: false,
-      configured: false,
-    });
-
-    const result = await service.curateVault({
-      ctx: createContext(false),
-      intent: createIntent(['obsidianCreateNote']),
-      researchResults: [],
-    });
-
-    expect(result.toolResults).toEqual([]);
-    expect(status.check).not.toHaveBeenCalled();
-    expect(selection.selectToolsByName).not.toHaveBeenCalled();
-    expect(toolModel.generateWithTools).not.toHaveBeenCalled();
-  });
-
-  it('continues with an empty result when curation fails', async () => {
-    const { service, toolModel } = await createService({ autoSave: false });
-    vi.mocked(toolModel.generateWithTools).mockRejectedValue(
-      new Error('model unavailable'),
-    );
+  it('fails before selecting tools when Obsidian is not configured', async () => {
+    const { service, provider, executor } = createService(false);
 
     await expect(
       service.curateVault({
         ctx: createContext(false),
-        intent: createIntent(['obsidianCreateNote']),
-        researchResults: [],
+        unit,
+        task: { operations: ['create'] },
       }),
-    ).resolves.toEqual({
-      toolResults: [],
-      inputTokens: 0,
-      outputTokens: 0,
-      workingNotePath: undefined,
-    });
+    ).rejects.toThrow('Obsidian integration is unavailable');
+    expect(provider.createOperationTools).not.toHaveBeenCalled();
+    expect(executor.execute).not.toHaveBeenCalled();
+  });
+
+  it('rethrows the original curation failure', async () => {
+    const { service, executor } = createService();
+    const failure = new Error('model unavailable');
+    vi.mocked(executor.execute).mockRejectedValue(failure);
+
+    await expect(
+      service.curateVault({
+        ctx: createContext(false),
+        unit,
+        task: { operations: ['create'] },
+      }),
+    ).rejects.toBe(failure);
   });
 });

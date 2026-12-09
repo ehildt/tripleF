@@ -6,6 +6,10 @@ import type { ExecutableToolName } from './domain-definition.model.js';
 export interface DomainAvailabilityRequest {
   /** Optional user/integration filters supplied with the current request. */
   readonly filters?: HarnessJobPayload['filters'];
+  /** Whether the selected model passed the request's vision capability probe. */
+  readonly visionAvailable?: boolean;
+  /** Whether the request has attached visual work requiring Vision routing. */
+  readonly hasAttachments?: boolean;
 }
 
 /** Effective domain availability and tool names for one request. */

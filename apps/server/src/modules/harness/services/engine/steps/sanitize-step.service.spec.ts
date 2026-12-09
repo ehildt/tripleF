@@ -144,6 +144,7 @@ describe('SanitizeStepService', () => {
         domainDependencies: [],
         domainSubscriptions: [],
         domainResults: [],
+        domainEvents: [],
       },
     });
     (action.execute as any).mockResolvedValue({

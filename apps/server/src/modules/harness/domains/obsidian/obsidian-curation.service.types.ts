@@ -1,17 +1,18 @@
-import type { IntentResult } from '@triplef/agent/schemas';
+import type { ObsidianTask } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
 
 import type { ToolExecutionEventHandler } from '../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
-import type { HarnessContext } from '../../services/context/harness-context.types.js';
+import type { CompiledDomainUnit } from '../../helpers/planning/compile-domain-plan.helper.types.js';
+import type { DomainUnitContext } from '../registry/domain-unit-context.model.js';
 
-/** Input for optional post-research vault curation. */
+/** Input for one typed, explicitly granted vault execution unit. */
 export type CurateObsidianParams = {
-  /** Request context supplying vault filters, messages, and cancellation. */
-  ctx: HarnessContext;
-  /** Validated interpretation containing explicit vault operations. */
-  intent: IntentResult;
-  /** Research results used to ground curation and working-note resolution. */
-  researchResults: ToolResult[];
+  /** Isolated unit state supplying messages, typed inputs, policy, and cancellation. */
+  ctx: DomainUnitContext;
+  /** Server-compiled Obsidian unit. */
+  unit: CompiledDomainUnit;
+  /** Validated operation categories granted to this unit. */
+  task: ObsidianTask;
   /** Client notification callback for curation tool lifecycle events. */
   onToolEvent?: ToolExecutionEventHandler;
 };
@@ -24,7 +25,7 @@ export type ObsidianCurationResult = {
   inputTokens: number;
   /** Output tokens consumed by curation. */
   outputTokens: number;
-  /** Bounded no-write clarification requested by the curation model. */
+  /** Bounded no-write clarification requested by curation. */
   clarification?: string;
   /** Changed, cleared, or unchanged working-note binding for this turn. */
   workingNotePath?: string | null;

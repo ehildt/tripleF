@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ResearchResultDataDescriptor } from '@triplef/agent/schemas';
 import { AiSdkService } from '@triplef/ai-sdk';
 import { CoreLoggerService } from '@triplef/core-logger';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,27 +8,43 @@ import { MEMORY_CLIENT_CONFIG } from '../../memory-client/constants/memory-clien
 import { MemoryCognitionService } from '../../memory-client/services/memory-cognition.service.js';
 import { MemoryEncyclopediaService } from '../../memory-client/services/memory-encyclopedia.service.js';
 import { MemoryPartitionRecordsService } from '../../memory-client/services/memory-partition-records.service.js';
+import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
 import { EodhdDiscoveryService } from '../../provider-overrides/services/eodhd-discovery.service.js';
 import { ProviderOverridesService } from '../../provider-overrides/services/provider-overrides.service.js';
 import { StockHistoryService } from '../../stock-data/services/stock-history.service.js';
 import { AssistantDomainService } from '../domains/assistant/assistant-domain.service.js';
+import { CommerceToolProvider } from '../domains/commerce/commerce-tool.provider.js';
 import { CommerceWorkerService } from '../domains/commerce/commerce-worker.service.js';
 import { FinanceCapabilityService } from '../domains/finance/finance-capability.service.js';
+import { FinanceToolProvider } from '../domains/finance/finance-tool.provider.js';
 import { FinanceWorkerService } from '../domains/finance/finance-worker.service.js';
-import { KnowledgeDomainService } from '../domains/knowledge/knowledge-domain.service.js';
+import { KnowledgeToolProvider } from '../domains/knowledge/knowledge-tool.provider.js';
+import { KnowledgeWorkerService } from '../domains/knowledge/knowledge-worker.service.js';
+import { MediaToolProvider } from '../domains/media/media-tool.provider.js';
 import { MediaWorkerService } from '../domains/media/media-worker.service.js';
-import { MemoryDomainService } from '../domains/memory/memory-domain.service.js';
-import { ObsidianDomainService } from '../domains/obsidian/obsidian-domain.service.js';
+import { MemoryToolProvider } from '../domains/memory/memory-tool.provider.js';
+import { MemoryWorkerService } from '../domains/memory/memory-worker.service.js';
+import { ObsidianCurationService } from '../domains/obsidian/obsidian-curation.service.js';
+import { ObsidianToolProvider } from '../domains/obsidian/obsidian-tool.provider.js';
+import { ObsidianWorkerService } from '../domains/obsidian/obsidian-worker.service.js';
+import { PlacesToolProvider } from '../domains/places/places-tool.provider.js';
 import { PlacesWorkerService } from '../domains/places/places-worker.service.js';
 import { DOMAIN_REGISTRATIONS } from '../domains/registry/domain-registry.constant.js';
 import { DomainRegistryService } from '../domains/registry/domain-registry.service.js';
 import type { DomainRegistration } from '../domains/registry/domain-worker.model.js';
 import { DomainWorkerExecutorService } from '../domains/registry/domain-worker-executor.service.js';
+import { ResearchToolProvider } from '../domains/research/research-tool.provider.js';
 import { ResearchWorkerService } from '../domains/research/research-worker.service.js';
 import { SearchResultAutoFetchService } from '../domains/research/search-result-auto-fetch.service.js';
-import { VisionDomainService } from '../domains/vision/vision-domain.service.js';
+import { VisionImageExecutionService } from '../domains/vision/execution/vision-image-execution.service.js';
+import { VisionPdfExecutionService } from '../domains/vision/execution/vision-pdf-execution.service.js';
+import { ImagePlanExecutionService } from '../domains/vision/image-plan-execution.service.js';
+import { VisionImageResponseService } from '../domains/vision/vision-image-response.service.js';
+import { VisionToolProvider } from '../domains/vision/vision-tool.provider.js';
+import { VisionWorkerService } from '../domains/vision/vision-worker.service.js';
+import { PdfVisionTaskService } from '../services/documents/pdf-vision/pdf-vision-task.service.js';
+import { InterpretOverridesService } from '../services/overrides/interpret-overrides.service.js';
 import { ClassifierCapabilityService } from '../services/planning/classifier-capability.service.js';
-import { ToolSelectionService } from '../services/tools/tool-selection.service.js';
 
 import { InterpretActionService } from './interpret.action.js';
 
@@ -40,19 +57,32 @@ const coreLoggerProvider = {
   useValue: { debug: vi.fn(), info: vi.fn(), warn: vi.fn() },
 };
 const classifierCapabilityProviders = [
+  {
+    provide: InterpretOverridesService,
+    useValue: { getConfig: vi.fn(() => ({ maxAttempts: 3 })) },
+  },
   ClassifierCapabilityService,
   DomainRegistryService,
-  ToolSelectionService,
   FinanceCapabilityService,
   AssistantDomainService,
-  VisionDomainService,
+  VisionToolProvider,
+  VisionImageExecutionService,
+  VisionPdfExecutionService,
+  VisionWorkerService,
+  ResearchToolProvider,
   ResearchWorkerService,
+  MediaToolProvider,
   MediaWorkerService,
+  CommerceToolProvider,
   CommerceWorkerService,
+  PlacesToolProvider,
   PlacesWorkerService,
-  ObsidianDomainService,
-  MemoryDomainService,
-  KnowledgeDomainService,
+  ObsidianToolProvider,
+  ObsidianWorkerService,
+  MemoryToolProvider,
+  MemoryWorkerService,
+  KnowledgeToolProvider,
+  KnowledgeWorkerService,
   {
     provide: DOMAIN_REGISTRATIONS,
     useFactory: (
@@ -60,23 +90,29 @@ const classifierCapabilityProviders = [
     ): readonly DomainRegistration[] => registrations,
     inject: [
       AssistantDomainService,
-      VisionDomainService,
+      VisionWorkerService,
       ResearchWorkerService,
       MediaWorkerService,
       CommerceWorkerService,
       PlacesWorkerService,
       FinanceWorkerService,
-      ObsidianDomainService,
-      MemoryDomainService,
-      KnowledgeDomainService,
+      ObsidianWorkerService,
+      MemoryWorkerService,
+      KnowledgeWorkerService,
     ],
   },
   FinanceWorkerService,
+  FinanceToolProvider,
   { provide: StockHistoryService, useValue: { getHistory: vi.fn() } },
   { provide: MemoryPartitionRecordsService, useValue: {} },
   { provide: MemoryCognitionService, useValue: {} },
   { provide: MemoryEncyclopediaService, useValue: {} },
   { provide: DomainWorkerExecutorService, useValue: { execute: vi.fn() } },
+  { provide: PdfVisionTaskService, useValue: {} },
+  { provide: ImagePlanExecutionService, useValue: {} },
+  { provide: VisionImageResponseService, useValue: {} },
+  { provide: ObjectStorageService, useValue: {} },
+  { provide: ObsidianCurationService, useValue: {} },
   {
     provide: SearchResultAutoFetchService,
     useValue: { fetchSearchResultPages: vi.fn() },
@@ -349,7 +385,7 @@ describe('InterpretActionService', () => {
     expect(userMessage?.content).not.toContain('Image(s):');
   });
 
-  it('adds enabled image and video search tools for article template', async () => {
+  it('uses explicit research and media units for article template', async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
@@ -368,6 +404,20 @@ describe('InterpretActionService', () => {
                 JSON.stringify({
                   template: 'article',
                   tools: ['serperWebSearch'],
+                  executionPlan: [
+                    {
+                      id: 'research',
+                      domain: 'research',
+                      task: 'Research the topic',
+                      dependsOn: [],
+                    },
+                    {
+                      id: 'media',
+                      domain: 'media',
+                      task: 'Find article illustrations',
+                      dependsOn: [],
+                    },
+                  ],
                   reasoning: 'research',
                   language: 'en',
                   needsClarification: false,
@@ -426,13 +476,14 @@ describe('InterpretActionService', () => {
     });
 
     expect(result.intent.template).toBe('article');
-    expect(result.intent.tools).toContain('serperWebSearch');
-    expect(result.intent.tools).toContain('serperImageSearch');
-    expect(result.intent.tools).toContain('serperVideoSearch');
-    expect(result.intent.tools).toHaveLength(3);
+    expect(result.intent.tools).toEqual([]);
+    expect(result.intent.executionPlan.map((unit) => unit.domain)).toEqual([
+      'research',
+      'media',
+    ]);
   });
 
-  it('adds enabled image and video search tools for news template', async () => {
+  it('uses explicit research and media units for news template', async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
@@ -451,6 +502,20 @@ describe('InterpretActionService', () => {
                 JSON.stringify({
                   template: 'news',
                   tools: ['serperWebSearch', 'serperNewsSearch'],
+                  executionPlan: [
+                    {
+                      id: 'research',
+                      domain: 'research',
+                      task: 'Research current events',
+                      dependsOn: [],
+                    },
+                    {
+                      id: 'media',
+                      domain: 'media',
+                      task: 'Find news illustrations',
+                      dependsOn: [],
+                    },
+                  ],
                   reasoning: 'current events',
                   language: 'en',
                   needsClarification: false,
@@ -509,10 +574,11 @@ describe('InterpretActionService', () => {
     });
 
     expect(result.intent.template).toBe('news');
-    expect(result.intent.tools).toContain('serperWebSearch');
-    expect(result.intent.tools).toContain('serperNewsSearch');
-    expect(result.intent.tools).toContain('serperImageSearch');
-    expect(result.intent.tools).toContain('serperVideoSearch');
+    expect(result.intent.tools).toEqual([]);
+    expect(result.intent.executionPlan.map((unit) => unit.domain)).toEqual([
+      'research',
+      'media',
+    ]);
   });
 
   it('does not add media search tools for non-media templates', async () => {
@@ -539,7 +605,7 @@ describe('InterpretActionService', () => {
     expect(result.intent.tools).toEqual([]);
   });
 
-  it('does not force media search tools for summary and evaluation templates', async () => {
+  it('discards redundant legacy tools when an evaluation has a domain unit', async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
@@ -558,6 +624,14 @@ describe('InterpretActionService', () => {
                 JSON.stringify({
                   template: 'evaluation',
                   tools: ['serperWebSearch'],
+                  executionPlan: [
+                    {
+                      id: 'research',
+                      domain: 'research',
+                      task: 'Research online reviews',
+                      dependsOn: [],
+                    },
+                  ],
                   reasoning: 'review',
                   language: 'en',
                   needsClarification: false,
@@ -616,7 +690,7 @@ describe('InterpretActionService', () => {
     });
 
     expect(result.intent.template).toBe('evaluation');
-    expect(result.intent.tools).toEqual(['serperWebSearch']);
+    expect(result.intent.tools).toEqual([]);
   });
 
   it('defaults imageCount and videoCount to 6 when media tools are selected', async () => {
@@ -641,6 +715,20 @@ describe('InterpretActionService', () => {
                     'webSearch',
                     'serperImageSearch',
                     'serperVideoSearch',
+                  ],
+                  executionPlan: [
+                    {
+                      id: 'research',
+                      domain: 'research',
+                      task: 'Research the topic',
+                      dependsOn: [],
+                    },
+                    {
+                      id: 'media',
+                      domain: 'media',
+                      task: 'Find requested media',
+                      dependsOn: [],
+                    },
                   ],
                   reasoning: 'research',
                   language: 'en',
@@ -726,6 +814,20 @@ describe('InterpretActionService', () => {
                     'serperImageSearch',
                     'serperVideoSearch',
                   ],
+                  executionPlan: [
+                    {
+                      id: 'research',
+                      domain: 'research',
+                      task: 'Research the topic',
+                      dependsOn: [],
+                    },
+                    {
+                      id: 'media',
+                      domain: 'media',
+                      task: 'Find seven images and two videos',
+                      dependsOn: [],
+                    },
+                  ],
                   imageCount: 7,
                   videoCount: 2,
                   reasoning: 'research',
@@ -787,6 +889,103 @@ describe('InterpretActionService', () => {
 
     expect(result.intent.imageCount).toBe(7);
     expect(result.intent.videoCount).toBe(2);
+  });
+
+  it('corrects legacy-only tool selections into explicit domain units', async () => {
+    const streamChat = vi
+      .fn()
+      .mockResolvedValueOnce(
+        mockStream(
+          JSON.stringify({
+            template: 'text',
+            tools: ['serperWebSearch'],
+            reasoning: 'legacy selection',
+            language: 'en',
+            needsClarification: false,
+            executionPlan: [],
+            plan: {},
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        mockStream(
+          JSON.stringify({
+            template: 'text',
+            tools: [],
+            reasoning: 'domain unit',
+            language: 'en',
+            needsClarification: false,
+            executionPlan: [
+              {
+                id: 'research',
+                domain: 'research',
+                task: 'Research the requested topic',
+                dependsOn: [],
+              },
+            ],
+            plan: {},
+          }),
+        ),
+      );
+    const action = new InterpretActionService(
+      coreLoggerProvider.useValue as unknown as CoreLoggerService,
+      { streamChat } as unknown as AiSdkService,
+      {
+        getSnapshot: vi.fn(() => ({
+          enabledToolNames: ['serperWebSearch'],
+          domainCapabilities: [
+            {
+              domain: 'research',
+              description: 'Web research',
+              activation: 'classifier',
+              produces: [ResearchResultDataDescriptor],
+            },
+          ],
+        })),
+      } as unknown as ClassifierCapabilityService,
+      {
+        getConfig: vi.fn(() => ({ maxAttempts: 3 })),
+      } as unknown as InterpretOverridesService,
+    );
+
+    const result = await action.execute({
+      model: 'model',
+      requestId: 'req-legacy-correction',
+      messages: [{ role: 'user', content: 'Research this topic' }],
+    });
+
+    expect(streamChat).toHaveBeenCalledTimes(2);
+    expect(result.intent.tools).toEqual([]);
+    expect(result.intent.executionPlan).toHaveLength(1);
+    expect(result.intent.executionPlan[0].domain).toBe('research');
+  });
+
+  it('uses the configured total attempts including the initial call', async () => {
+    const streamChat = vi.fn().mockResolvedValue(mockStream('not json'));
+    const interpretOverrides = {
+      getConfig: vi.fn(() => ({ maxAttempts: 2 })),
+    };
+    const action = new InterpretActionService(
+      coreLoggerProvider.useValue as unknown as CoreLoggerService,
+      { streamChat } as unknown as AiSdkService,
+      {
+        getSnapshot: vi.fn(() => ({
+          enabledToolNames: [],
+          domainCapabilities: [],
+        })),
+      } as unknown as ClassifierCapabilityService,
+      interpretOverrides as unknown as InterpretOverridesService,
+    );
+
+    await expect(
+      action.execute({
+        model: 'model',
+        requestId: 'req-configured-attempts',
+        messages: [{ role: 'user', content: 'hello' }],
+      }),
+    ).rejects.toThrow('Intent classification produced invalid JSON');
+    expect(streamChat).toHaveBeenCalledTimes(2);
+    expect(interpretOverrides.getConfig).toHaveBeenCalledOnce();
   });
 
   it('throws when classification output is empty', async () => {

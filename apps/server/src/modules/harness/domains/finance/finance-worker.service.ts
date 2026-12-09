@@ -17,7 +17,7 @@ import { DomainWorkerExecutorService } from '../registry/domain-worker-executor.
 import { mapFinanceResult } from './helpers/map-finance-result.helper.js';
 import type { FinanceChartInput } from './helpers/map-finance-result.helper.types.js';
 import { FINANCE_DOMAIN_DEFINITION } from './finance.definition.js';
-import { FinanceCapabilityService } from './finance-capability.service.js';
+import { FinanceToolProvider } from './finance-tool.provider.js';
 
 /** Finance-owned EODHD execution, cached capability policy, and chart references. */
 @Injectable()
@@ -25,13 +25,13 @@ export class FinanceWorkerService implements DomainWorker<FinanceResult> {
   readonly definition = FINANCE_DOMAIN_DEFINITION;
 
   constructor(
-    private readonly capabilities: FinanceCapabilityService,
+    private readonly tools: FinanceToolProvider,
     private readonly executor: DomainWorkerExecutorService,
   ) {}
 
   /** Resolve cached EODHD endpoint availability through the Finance owner. */
   resolveAvailability(): DomainAvailability {
-    const toolNames = this.capabilities.getEnabledToolNames();
+    const toolNames = this.tools.getAvailableToolNames();
     return {
       enabled: toolNames.length > 0,
       toolNames,
@@ -45,16 +45,20 @@ export class FinanceWorkerService implements DomainWorker<FinanceResult> {
   async execute(
     params: DomainWorkerExecutionParams,
   ): Promise<HarnessDomainResult<FinanceResult>> {
-    const availability = this.resolveAvailability();
+    const tools = this.tools.createTools();
+    const toolNames = Object.keys(tools);
+    if (toolNames.length === 0)
+      throw new Error('Finance unit has no executable EODHD tools');
+
     const charts: FinanceChartInput[] = [];
     const execution = await this.executor.execute({
       ...params,
       definition: this.definition,
-      enabledToolNames: availability.toolNames,
+      tools,
       prompt: buildFinanceWorkerPrompt({
         task: params.unit.task,
-        toolNames: availability.toolNames,
-        language: params.ctx.outputs.intent?.language ?? undefined,
+        toolNames,
+        language: params.ctx.language,
         currentTimestamp: formatCurrentTimestamp(),
       }),
       onChartData: (toolName, chartData) => {
@@ -66,6 +70,7 @@ export class FinanceWorkerService implements DomainWorker<FinanceResult> {
         params.onChartData?.(toolName, chartData);
       },
     });
+
     return createDomainSuccessResult<FinanceResult>({
       ctx: params.ctx,
       unit: params.unit,

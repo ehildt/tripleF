@@ -1,21 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ToolSelectionService } from '../../services/tools/tool-selection.service.js';
 import type { ExecutableToolName } from '../registry/domain-definition.model.js';
 import type { DomainWorkerExecutorService } from '../registry/domain-worker-executor.service.js';
 
+import type { CommerceToolProvider } from './commerce-tool.provider.js';
 import { CommerceWorkerService } from './commerce-worker.service.js';
 
 function createWorker(toolNames: ExecutableToolName[]): CommerceWorkerService {
-  const selection = {
-    getDefaultTools: vi.fn(() =>
-      Object.fromEntries(toolNames.map((toolName) => [toolName, {}])),
-    ),
-  } as unknown as ToolSelectionService;
-  return new CommerceWorkerService(
-    selection,
-    {} as DomainWorkerExecutorService,
-  );
+  const tools = {
+    getAvailableToolNames: vi.fn(() => toolNames),
+  } as unknown as CommerceToolProvider;
+  return new CommerceWorkerService(tools, {} as DomainWorkerExecutorService);
 }
 
 describe('CommerceWorkerService availability', () => {

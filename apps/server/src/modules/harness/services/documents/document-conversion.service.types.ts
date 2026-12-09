@@ -1,42 +1,11 @@
 import type { FastifyMultipartMeta } from '../../dtos/harness-job.dto.js';
 import type { DocumentManifest } from '../../helpers/documents/document-manifest.helper.js';
-import type { DocumentSection } from '../../helpers/documents/document-section.types.js';
-import type { EncodedPdfPage } from '../../helpers/documents/re-encode-pdf-pages.helper.js';
-
-/**
- * Boundary shapes of the document-conversion lane: what original-resolution
- * needs beyond the job record itself.
- */
-
-/** Vision context for one turn (attachments only exist under a vision model). */
-export interface ResolveOriginalsVision {
-  /** Turn chat model — describes selected pdf pages that lack one. */
-  model?: string;
-  /** False when the turn's model lacks vision (pdf pages excluded this turn). */
-  ready: boolean;
-}
-
-/** Model-facing content resolved from all originals in one conversation. */
-export interface ResolveOriginalsResult {
-  /** Rendered PDF page metadata carried through the regular image pipeline. */
-  pageImageMeta: FastifyMultipartMeta[];
-  /** Text sections injected into the prompt for non-PDF documents. */
-  textSections: DocumentSection[];
-}
-
-/** Result of converting one original into its manifest and derived pages. */
-export interface BuiltDocumentManifest {
-  /** Serializable conversion manifest persisted to object storage. */
-  json: DocumentManifest;
-  /** Rendered and encoded PDF pages awaiting object-storage upload. */
-  pageBuffers: EncodedPdfPage[];
-}
 
 /** One uploaded original adapted from multipart transport for conversion. */
 export interface DocumentConversionPayload {
   /** Original document bytes supplied by the upload. */
   buffer: Buffer;
-  /** Object-storage metadata and content hash for the original. */
+  /** Object-storage metadata and content hash of the original. */
   meta: FastifyMultipartMeta;
 }
 

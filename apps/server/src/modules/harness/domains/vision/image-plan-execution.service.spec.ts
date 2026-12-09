@@ -1,40 +1,38 @@
 import { Test } from '@nestjs/testing';
-import type { IntentResult } from '@triplef/agent/schemas';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { PreprocessedImage } from '../../../sharp/dtos/sharp-options.dto.js';
 import { SharpService } from '../../../sharp/services/sharp.service.js';
-import type { HarnessContext } from '../../services/context/harness-context.types.js';
+import type { DomainUnitContext } from '../registry/domain-unit-context.model.js';
 
 import { ImagePlanExecutionService } from './image-plan-execution.service.js';
+import type { VisionImageTask } from './image-plan-execution.service.types.js';
 import type { ImagePlanPreparation } from './image-plan-execution.service.types.js';
 
-function createIntent(overrides: Partial<IntentResult> = {}): IntentResult {
+function createTask(overrides: Partial<VisionImageTask> = {}): VisionImageTask {
   return {
-    template: 'describe',
-    prompt: 'default',
-    tools: [],
-    getDate: true,
-    imageCount: 0,
-    videoCount: 0,
-    reasoning: '',
-    contextSummary: '',
-    needsClarification: false,
-    language: 'en',
-    contentLanguages: [],
-    contentCreator: '',
-    plan: {},
+    operation: 'describe',
+    task: 'Describe the image',
+    images: [
+      {
+        url: '/storage/test.png',
+        name: 'test.png',
+        hash: 'abc',
+        mimeType: 'image/png',
+      },
+    ],
+    preprocessing: { resize: true, variants: [] },
     ...overrides,
-    executionPlan: overrides.executionPlan ?? [],
   };
 }
 
 function createContext(
-  overrides: Partial<HarnessContext> = {},
-): HarnessContext {
+  overrides: Partial<DomainUnitContext> = {},
+): DomainUnitContext {
   return {
     requestId: 'req-1',
-    activeDomains: [],
+    unitId: 'vision-1',
+    domain: 'vision',
     filters: {},
     model: 'model',
     request: {
@@ -47,18 +45,12 @@ function createContext(
     },
     processedMeta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
     buffers: [Buffer.from('img')],
-    stream: false,
-    hasNewImages: true,
     abortSignal: new AbortController().signal,
-    steps: new Map(),
-    outputs: {
-      toolResults: [],
-      selectedPlan: [],
-      domainDependencies: [],
-      domainSubscriptions: [],
-      domainResults: [],
-    },
-    done: false,
+    getDate: false,
+    inputs: [],
+    attachments: [],
+    documents: [],
+    toolResults: [],
     ...overrides,
   };
 }
@@ -116,8 +108,8 @@ describe('ImagePlanExecutionService', () => {
 
     const result = await service.prepareImages({
       ctx,
-      intent: createIntent({
-        plan: { images: { resize: true, variants: ['grayscale', 'denoised'] } },
+      task: createTask({
+        preprocessing: { resize: true, variants: ['grayscale', 'denoised'] },
       }),
     });
 
@@ -136,8 +128,8 @@ describe('ImagePlanExecutionService', () => {
 
     await service.prepareImages({
       ctx: createContext(),
-      intent: createIntent({
-        plan: { images: { resize: false, variants: [] } },
+      task: createTask({
+        preprocessing: { resize: false, variants: [] },
       }),
     });
 

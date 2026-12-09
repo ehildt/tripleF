@@ -233,8 +233,8 @@ importers:
   .:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: 3.1186.0
-        version: 3.1186.0
+        specifier: 3.1187.0
+        version: 3.1187.0
       '@fastify/compress':
         specifier: ^9.3.1
         version: 9.3.1
@@ -275,11 +275,11 @@ importers:
         specifier: '7'
         version: 7.10.1(prisma@7.10.1(@types/node@26.6.11)(@types/react@19.3.3)(magicast@0.5.5)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3))(typescript@6.0.3)
       '@triplef/agent':
-        specifier: ^3.5.0
-        version: 3.5.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(ai@7.1.1(zod@4.6.7))(pino@10.4.0)(zod@4.6.7)
+        specifier: ^3.6.0
+        version: 3.6.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(ai@7.1.2(zod@4.6.7))(pino@10.4.0)(zod@4.6.7)
       '@triplef/ai-sdk':
         specifier: ^1.1.0
-        version: 1.1.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(ai@7.1.1(zod@4.6.7))(zod@4.6.7)
+        version: 1.1.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(ai@7.1.2(zod@4.6.7))(zod@4.6.7)
       '@triplef/bullmq':
         specifier: ^1.1.7
         version: 1.1.7(@nestjs/bullmq@12.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(bullmq@6.7.13(ioredis@6.1.1(supports-color@8.1.1))(pg@8.23.1)))(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(bullmq@6.7.13(ioredis@6.1.1(supports-color@8.1.1))(pg@8.23.1))(ioredis@6.1.1(supports-color@8.1.1))(zod@4.6.7)
@@ -303,7 +303,7 @@ importers:
         version: 1.0.2
       '@triplef/ollama-api':
         specifier: ^1.0.2
-        version: 1.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(ollama-ai-provider-v2@4.1.0(ai@7.1.1(zod@4.6.7))(zod@4.6.7))(zod@4.6.7)
+        version: 1.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(ollama-ai-provider-v2@4.1.0(ai@7.1.2(zod@4.6.7))(zod@4.6.7))(zod@4.6.7)
       '@triplef/pdf':
         specifier: ^1.0.2
         version: 1.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))
@@ -314,8 +314,8 @@ importers:
         specifier: ^0.9.12
         version: 0.9.12
       ai:
-        specifier: ^7.1.1
-        version: 7.1.1(zod@4.6.7)
+        specifier: ^7.1.2
+        version: 7.1.2(zod@4.6.7)
       bullmq:
         specifier: ^6.7.13
         version: 6.7.13(ioredis@6.1.1(supports-color@8.1.1))(pg@8.23.1)
@@ -390,8 +390,8 @@ importers:
         specifier: ^1.4.7
         version: 1.4.7(supports-color@8.1.1)
       dependency-cruiser:
-        specifier: ^18.9.0
-        version: 18.9.0
+        specifier: ^18.9.1
+        version: 18.9.1
       dotenv-cli:
         specifier: ^11.1.0
         version: 11.1.0
@@ -463,10 +463,10 @@ importers:
         version: 5.1.2(@types/node@26.6.11)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
 
 packages:
-  '@ai-sdk/gateway@4.0.163':
+  '@ai-sdk/gateway@4.0.164':
     resolution:
       {
-        integrity: sha512-ueAF0MX1UqYHilDIXWjnNkwJBrMu8xHU7rCFGgm7zt1r1soxYETQ8HQybl+9oVQSXNSvWKZ3RgHKJFeLOPE6Qg==,
+        integrity: sha512-oWxKSfTLWcp90rmixvQ/aoeA0zkD/Bi1uLaH0r6DKcIrU0WxJMRxXr2Fx96wbgNtYSlmQPfgfn4eso6SrSkM1w==,
       }
     engines: { node: '>=22' }
     peerDependencies:
@@ -476,6 +476,15 @@ packages:
     resolution:
       {
         integrity: sha512-uo+8dBXdAMFSszHEKz29N3iY8WtK5fQQytcw4DDXPAfxq8vCfmVfq7bOJiAJpRCfBTihQKWVQd2Pc/2UTuctEg==,
+      }
+    engines: { node: '>=22' }
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/provider-utils@5.0.89':
+    resolution:
+      {
+        integrity: sha512-yFnWd+eHQzdVjytY1GoPTqzQ/ZWbCTioG9ksAJQdvW5PWffUnN8xcjKWqpD+idzgwmXfOiqhFsFwA3zP6jOTXA==,
       }
     engines: { node: '>=22' }
     peerDependencies:
@@ -537,10 +546,10 @@ packages:
       }
     engines: { node: '>=20.0.0' }
 
-  '@aws-sdk/client-s3@3.1186.0':
+  '@aws-sdk/client-s3@3.1187.0':
     resolution:
       {
-        integrity: sha512-W1cFauCb/lz1tWgvt01jHex8Ro2hOBAAdHrxjg8eeqdPWzZxncZAtC0Kl5FUOMmWkAll79K00w1p8n2CH1bM1A==,
+        integrity: sha512-KGqpN9qpleEd/M5VgPfBdevubhOaXyHn+50KpNOMcoNty/VaCt4QCbrtvGlq10fmmuU55rm5HVSvbj+0k03s+Q==,
       }
     engines: { node: '>=20.0.0' }
 
@@ -2625,10 +2634,10 @@ packages:
         integrity: sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A==,
       }
 
-  '@triplef/agent@3.5.0':
+  '@triplef/agent@3.6.0':
     resolution:
       {
-        integrity: sha512-oO/2HewLN942XW6bkUt88P02fvVp7MV+xj8gEfzCfQzJOIYFryNh5GtfmiC3HGZo0GzgaPPoRZt5f1C3vQ9CAQ==,
+        integrity: sha512-kj4x1MyvmHdNLVt9VLTq7+UANqD28gneFUGNqXUv18/JZQCQNARlIZWQK1M5vyh65cIaFlrcV8BHzNZIIFIF4A==,
       }
     peerDependencies:
       ai: ^7.1.1
@@ -3448,10 +3457,10 @@ packages:
       }
     engines: { node: '>= 6.0.0' }
 
-  ai@7.1.1:
+  ai@7.1.2:
     resolution:
       {
-        integrity: sha512-P9LEBIcPs7X8ZQLoEP2wVdOP+l3tjEVn89B91W2R3XSdSpKOXhT/+Ofe+mDOIcA/D4m8aABbmDuIOqiBtBepOA==,
+        integrity: sha512-fbCUEiemACzrwG8eMa0k5Oqq0XB/IMvBkSl31Bf99YPfADcdoLedJPNsG3kkPXU3bG/1DHn183jv1fju9/qQGA==,
       }
     engines: { node: '>=22' }
     peerDependencies:
@@ -4244,10 +4253,10 @@ packages:
       }
     engines: { node: '>= 0.8' }
 
-  dependency-cruiser@18.9.0:
+  dependency-cruiser@18.9.1:
     resolution:
       {
-        integrity: sha512-b6fjm/8OI0HYRW3Mo/y6GlUMPk//3LPBxd0CsEaPNDJXospJDYG8rpyoz/Izk5xTkfYWEMYl8cTQWupgpmkBOg==,
+        integrity: sha512-lZMYHa2KCOL5HH6meS+MDiyhfjQmx2eDh3zx//QEjkiAEwbmS4lu0gfklRuHy1vUXMR2/IqfaZ+6FFuGC5gU6Q==,
       }
     engines: { node: ^22||^24||>=26 }
     hasBin: true
@@ -4462,17 +4471,17 @@ packages:
       }
     engines: { node: '>=10.2.0' }
 
-  enhanced-resolve@5.27.0:
-    resolution:
-      {
-        integrity: sha512-Do6BB2xzlcc/odFg+XEYyneAx4T/WfywO71yw9ePS2tVfRsf7JVR4mUeELadIeHzixkzbG5DpluiEFPi2WGfYQ==,
-      }
-    engines: { node: '>=10.13.0' }
-
   enhanced-resolve@5.27.1:
     resolution:
       {
         integrity: sha512-QnT3ioXm47iCbUZ4yz+I04XStINU9hslvd0XuifFqp9VjkEP3tOAhmhfbRCn4W5uFlpP76XqzFh4eQ8wRGRWMQ==,
+      }
+    engines: { node: '>=10.13.0' }
+
+  enhanced-resolve@5.27.2:
+    resolution:
+      {
+        integrity: sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw==,
       }
     engines: { node: '>=10.13.0' }
 
@@ -5232,13 +5241,6 @@ packages:
     resolution:
       {
         integrity: sha512-hsBTNUqQTDwkWtcdYI2i06Y/nUBEsNEDJKjWdigLvegy8kDuJAS8uRlpkkcQpyEXL0Z/pjDy5HBmMjRCJ2gq+g==,
-      }
-    engines: { node: '>= 4' }
-
-  ignore@7.0.16:
-    resolution:
-      {
-        integrity: sha512-52N+Y4HRMOJmbLmr+DqO4iSRyyB7N52gm7PWCT6h0p978+oKbqHCB7gIJIwZvBUsjlSdWbrBFqUSmIFNZMpn0A==,
       }
     engines: { node: '>= 4' }
 
@@ -7872,14 +7874,22 @@ packages:
       }
 
 snapshots:
-  '@ai-sdk/gateway@4.0.163(zod@4.6.7)':
+  '@ai-sdk/gateway@4.0.164(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.89(zod@4.6.7)
       '@vercel/oidc': 3.2.0
       zod: 4.6.7
 
   '@ai-sdk/provider-utils@5.0.88(zod@4.6.7)':
+    dependencies:
+      '@ai-sdk/provider': 4.0.40
+      '@standard-schema/spec': 1.1.0
+      '@workflow/serde': 4.1.0
+      eventsource-parser: 3.1.1
+      zod: 4.6.7
+
+  '@ai-sdk/provider-utils@5.0.89(zod@4.6.7)':
     dependencies:
       '@ai-sdk/provider': 4.0.40
       '@standard-schema/spec': 1.1.0
@@ -7929,7 +7939,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.9.1
 
-  '@aws-sdk/client-s3@3.1186.0':
+  '@aws-sdk/client-s3@3.1187.0':
     dependencies:
       '@aws-sdk/checksums': 3.1002.8
       '@aws-sdk/core': 3.981.3
@@ -9177,7 +9187,7 @@ snapshots:
 
   '@tokenizer/token@0.3.0': {}
 
-  '@triplef/agent@3.5.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(ai@7.1.1(zod@4.6.7))(pino@10.4.0)(zod@4.6.7)':
+  '@triplef/agent@3.6.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(ai@7.1.2(zod@4.6.7))(pino@10.4.0)(zod@4.6.7)':
     dependencies:
       '@mozilla/readability': 0.6.0
       '@triplef/helpers': 1.6.4(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/swagger@12.1.3(@fastify/static@10.1.12)(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(typescript@6.0.3))(pino@10.4.0)(zod@4.6.7)
@@ -9186,17 +9196,17 @@ snapshots:
       turndown: 7.2.5
       zod: 4.6.7
     optionalDependencies:
-      ai: 7.1.1(zod@4.6.7)
+      ai: 7.1.2(zod@4.6.7)
     transitivePeerDependencies:
       - '@nestjs/common'
       - '@nestjs/swagger'
       - canvas
       - pino
 
-  '@triplef/ai-sdk@1.1.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(ai@7.1.1(zod@4.6.7))(zod@4.6.7)':
+  '@triplef/ai-sdk@1.1.0(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(ai@7.1.2(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@nestjs/common': 12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      ai: 7.1.1(zod@4.6.7)
+      ai: 7.1.2(zod@4.6.7)
       zod: 4.6.7
 
   '@triplef/bullmq-logger@1.3.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(bullmq@6.7.13(ioredis@6.1.1(supports-color@8.1.1))(pg@8.23.1))(pino-pretty@13.2.0)(pino@10.4.0)(zod@4.6.7)':
@@ -9242,10 +9252,10 @@ snapshots:
 
   '@triplef/obsidian-api@1.0.2': {}
 
-  '@triplef/ollama-api@1.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(ollama-ai-provider-v2@4.1.0(ai@7.1.1(zod@4.6.7))(zod@4.6.7))(zod@4.6.7)':
+  '@triplef/ollama-api@1.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(ollama-ai-provider-v2@4.1.0(ai@7.1.2(zod@4.6.7))(zod@4.6.7))(zod@4.6.7)':
     dependencies:
       '@nestjs/common': 12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      ollama-ai-provider-v2: 4.1.0(ai@7.1.1(zod@4.6.7))(zod@4.6.7)
+      ollama-ai-provider-v2: 4.1.0(ai@7.1.2(zod@4.6.7))(zod@4.6.7)
       zod: 4.6.7
 
   '@triplef/pdf@1.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))':
@@ -9777,11 +9787,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  ai@7.1.1(zod@4.6.7):
+  ai@7.1.2(zod@4.6.7):
     dependencies:
-      '@ai-sdk/gateway': 4.0.163(zod@4.6.7)
+      '@ai-sdk/gateway': 4.0.164(zod@4.6.7)
       '@ai-sdk/provider': 4.0.40
-      '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
+      '@ai-sdk/provider-utils': 5.0.89(zod@4.6.7)
       zod: 4.6.7
 
   ajv-formats@3.0.1:
@@ -10199,7 +10209,7 @@ snapshots:
 
   depd@2.0.0: {}
 
-  dependency-cruiser@18.9.0:
+  dependency-cruiser@18.9.1:
     dependencies:
       acorn: 8.19.0
       acorn-jsx: 5.3.2(acorn@8.19.0)
@@ -10207,8 +10217,8 @@ snapshots:
       acorn-loose: 8.5.2
       acorn-walk: 8.3.5
       commander: 15.1.0
-      enhanced-resolve: 5.27.0
-      ignore: 7.0.16
+      enhanced-resolve: 5.27.2
+      ignore: 7.0.17
       interpret: 3.1.1
       is-installed-globally: 1.0.1
       json5: 2.2.3
@@ -10343,12 +10353,12 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  enhanced-resolve@5.27.0:
+  enhanced-resolve@5.27.1:
     dependencies:
       graceful-fs: 4.2.12
       tapable: 2.3.4
 
-  enhanced-resolve@5.27.1:
+  enhanced-resolve@5.27.2:
     dependencies:
       graceful-fs: 4.2.12
       tapable: 2.3.4
@@ -10821,8 +10831,6 @@ snapshots:
 
   ignore@5.3.2: {}
 
-  ignore@7.0.16: {}
-
   ignore@7.0.17: {}
 
   immediate@3.0.6: {}
@@ -11255,11 +11263,11 @@ snapshots:
 
   ohash@2.0.12: {}
 
-  ollama-ai-provider-v2@4.1.0(ai@7.1.1(zod@4.6.7))(zod@4.6.7):
+  ollama-ai-provider-v2@4.1.0(ai@7.1.2(zod@4.6.7))(zod@4.6.7):
     dependencies:
       '@ai-sdk/provider': 4.0.40
       '@ai-sdk/provider-utils': 5.0.88(zod@4.6.7)
-      ai: 7.1.1(zod@4.6.7)
+      ai: 7.1.2(zod@4.6.7)
       zod: 4.6.7
 
   on-exit-leak-free@2.1.2: {}
@@ -11984,7 +11992,7 @@ snapshots:
   tsconfig-paths-webpack-plugin@4.2.0:
     dependencies:
       chalk: 4.1.2
-      enhanced-resolve: 5.27.1
+      enhanced-resolve: 5.27.2
       tapable: 2.3.4
       tsconfig-paths: 4.2.0
 

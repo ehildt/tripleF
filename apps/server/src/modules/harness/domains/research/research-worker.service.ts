@@ -1,15 +1,11 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import {
   buildResearchWorkerPrompt,
   formatCurrentTimestamp,
 } from '@triplef/agent/prompts';
 import type { ResearchResult } from '@triplef/agent/schemas';
-import { MEMORY_TOOL_NAMES } from '@triplef/agent/schemas';
 
-import type { MemoryClientConfig } from '../../../memory-client/configs/memory-client-config.adapter.js';
-import { MEMORY_CLIENT_CONFIG } from '../../../memory-client/constants/memory-client.constants.js';
 import type { HarnessDomainResult } from '../../services/execution/domain-result.model.js';
-import { ToolSelectionService } from '../../services/tools/tool-selection.service.js';
 import { createDomainSuccessResult } from '../registry/create-domain-success-result.helper.js';
 import type { DomainAvailability } from '../registry/domain-availability.model.js';
 import type {
@@ -20,6 +16,7 @@ import { DomainWorkerExecutorService } from '../registry/domain-worker-executor.
 
 import { mapResearchResult } from './helpers/map-research-result.helper.js';
 import { RESEARCH_DOMAIN_DEFINITION } from './research.definition.js';
+import { ResearchToolProvider } from './research-tool.provider.js';
 import { SearchResultAutoFetchService } from './search-result-auto-fetch.service.js';
 
 /** Research-owned web/news/fetch/scrape execution and deterministic result fetching. */
@@ -28,32 +25,22 @@ export class ResearchWorkerService implements DomainWorker<ResearchResult> {
   readonly definition = RESEARCH_DOMAIN_DEFINITION;
 
   constructor(
-    @Inject(MEMORY_CLIENT_CONFIG)
-    private readonly memoryConfig: MemoryClientConfig,
-    private readonly toolSelection: ToolSelectionService,
+    private readonly tools: ResearchToolProvider,
     private readonly executor: DomainWorkerExecutorService,
     private readonly autoFetch: SearchResultAutoFetchService,
   ) {}
 
   /** Resolve provider research tools and explicitly inherited shared tools. */
   resolveAvailability(): DomainAvailability {
-    const tools = this.toolSelection.getDefaultTools();
-    const ownedTools = (this.definition.tools ?? []).filter((toolName) =>
-      Boolean(tools[toolName]),
+    const toolNames = this.tools.getAvailableToolNames();
+    const enabled = (this.definition.enablingTools ?? []).some((toolName) =>
+      toolNames.includes(toolName),
     );
-    const inheritedTools = (this.definition.inheritedTools ?? []).filter(
-      (toolName) =>
-        Boolean(tools[toolName]) ||
-        (this.memoryConfig.enabled &&
-          (MEMORY_TOOL_NAMES as readonly string[]).includes(toolName)),
-    );
-    const toolNames = [...ownedTools, ...inheritedTools];
+
     return {
-      enabled: ownedTools.length > 0,
+      enabled,
       toolNames,
-      ...(ownedTools.length === 0
-        ? { reason: 'missing-credentials' as const }
-        : {}),
+      ...(!enabled ? { reason: 'missing-credentials' as const } : {}),
     };
   }
 
@@ -61,26 +48,35 @@ export class ResearchWorkerService implements DomainWorker<ResearchResult> {
   async execute(
     params: DomainWorkerExecutionParams,
   ): Promise<HarnessDomainResult<ResearchResult>> {
-    const availability = this.resolveAvailability();
-    const intent = params.ctx.outputs.intent;
-    if (!intent) throw new Error('Research execution requires an intent');
+    const tools = this.tools.createTools(params.ctx);
+    const toolNames = Object.keys(tools);
+
+    if (
+      !(this.definition.enablingTools ?? []).some((toolName) =>
+        toolNames.includes(toolName),
+      )
+    )
+      throw new Error('Research requires at least one owned research provider');
+
     const execution = await this.executor.execute({
       ...params,
       definition: this.definition,
-      enabledToolNames: availability.toolNames,
+      tools,
       prompt: buildResearchWorkerPrompt({
         task: params.unit.task,
-        toolNames: availability.toolNames,
-        language: intent.language ?? undefined,
+        toolNames,
+        language: params.ctx.language,
         currentTimestamp: formatCurrentTimestamp(),
       }),
     });
+
     const fetched = await this.autoFetch.fetchSearchResultPages({
       ctx: params.ctx,
-      intent,
+      executedTools: execution.toolResults.map((result) => result.toolName),
       toolResults: execution.toolResults,
       onToolEvent: params.onToolEvent,
     });
+
     const toolResults = [...execution.toolResults, ...fetched];
     return createDomainSuccessResult<ResearchResult>({
       ctx: params.ctx,

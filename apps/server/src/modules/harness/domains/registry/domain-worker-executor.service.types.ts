@@ -1,5 +1,7 @@
 import type { DomainUsage } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
+import type { InputMessage } from '@triplef/ai-sdk';
+import type { ToolSet } from 'ai';
 
 import type { DomainDefinition } from './domain-definition.model.js';
 import type { DomainWorkerExecutionParams } from './domain-worker.model.js';
@@ -8,10 +10,12 @@ import type { DomainWorkerExecutionParams } from './domain-worker.model.js';
 export interface DomainWorkerExecutorParams extends DomainWorkerExecutionParams {
   /** Resolved worker definition and execution limits. */
   readonly definition: DomainDefinition;
-  /** Effective enabled tools resolved by the owning domain. */
-  readonly enabledToolNames: NonNullable<DomainDefinition['tools']>;
-  /** Fully built domain-scoped worker prompt. */
-  readonly prompt: string;
+  /** Executable tools constructed by the owning domain provider. */
+  readonly tools: ToolSet;
+  /** Fully built domain-scoped worker prompt; defaults to one user message. */
+  readonly prompt?: string;
+  /** Optional prebuilt isolated messages for workers with domain-specific history/policy. */
+  readonly messages?: InputMessage[];
 }
 
 /** Raw application-only execution data retained beside the public domain output. */

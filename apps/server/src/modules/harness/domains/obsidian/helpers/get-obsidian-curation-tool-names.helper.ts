@@ -1,30 +1,25 @@
-import {
-  AUTONOMOUS_OBSIDIAN_TOOL_NAMES,
-  OBSIDIAN_TOOL_NAMES,
-  type ToolName,
-} from '@triplef/agent/schemas';
+import type { ObsidianOperation, ToolName } from '@triplef/agent/schemas';
 
-import { shouldDeferObsidianOpen } from './should-defer-obsidian-open.helper.js';
+const OBSIDIAN_TOOL_BY_OPERATION: Readonly<
+  Record<ObsidianOperation, ToolName | undefined>
+> = {
+  create: 'obsidianCreateNote',
+  update: 'obsidianUpdateNote',
+  delete: 'obsidianDeleteNote',
+  open: 'obsidianOpenNote',
+  read: undefined,
+};
 
-/** Green offers autonomous CRUD-minus-delete; explicit writes add delete. */
+/** Map typed operation grants to Obsidian tools; read/search support every operation. */
 export function getObsidianCurationToolNames(
-  autoSave: boolean,
-  intentTools: readonly ToolName[],
+  operations: readonly ObsidianOperation[],
 ): ToolName[] {
-  const names = new Set<ToolName>();
-  if (autoSave) {
-    for (const name of AUTONOMOUS_OBSIDIAN_TOOL_NAMES) names.add(name);
-  } else {
-    names.add('obsidianSearchNotes');
-    names.add('obsidianReadNote');
+  const names = new Set<ToolName>(['obsidianSearchNotes', 'obsidianReadNote']);
+
+  for (const operation of operations) {
+    const toolName = OBSIDIAN_TOOL_BY_OPERATION[operation];
+    if (toolName) names.add(toolName);
   }
-  for (const name of intentTools) {
-    if (
-      (name !== 'obsidianOpenNote' || shouldDeferObsidianOpen(intentTools)) &&
-      OBSIDIAN_TOOL_NAMES.some((obsidianName) => obsidianName === name)
-    ) {
-      names.add(name);
-    }
-  }
+
   return [...names];
 }

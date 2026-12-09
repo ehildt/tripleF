@@ -1,38 +1,18 @@
-import { Test } from '@nestjs/testing';
-import type { IntentResult } from '@triplef/agent/schemas';
-import { CoreLoggerService } from '@triplef/core-logger';
+import type { CoreLoggerService } from '@triplef/core-logger';
 import { tool } from 'ai';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
-import type { HarnessContext } from '../../services/context/harness-context.types.js';
-import { ToolSelectionService } from '../../services/tools/tool-selection.service.js';
+import type { DomainUnitContext } from '../registry/domain-unit-context.model.js';
 
+import type { ResearchToolProvider } from './research-tool.provider.js';
 import { SearchResultAutoFetchService } from './search-result-auto-fetch.service.js';
 
-function createIntent(tools: IntentResult['tools']): IntentResult {
-  return {
-    template: 'article',
-    prompt: 'default',
-    tools,
-    getDate: true,
-    imageCount: 0,
-    videoCount: 0,
-    reasoning: '',
-    contextSummary: '',
-    needsClarification: false,
-    language: 'en',
-    contentLanguages: [],
-    contentCreator: '',
-    executionPlan: [],
-    plan: {},
-  };
-}
-
-function createContext(): HarnessContext {
+function createContext(): DomainUnitContext {
   return {
     requestId: 'req-1',
-    activeDomains: [],
+    unitId: 'research-1',
+    domain: 'research',
     filters: {},
     model: 'model',
     request: {
@@ -43,49 +23,34 @@ function createContext(): HarnessContext {
       keep_alive: '5m',
       think: undefined,
     },
+    abortSignal: new AbortController().signal,
+    getDate: true,
+    inputs: [],
+    attachments: [],
+    documents: [],
     processedMeta: [],
     buffers: [],
-    stream: false,
-    hasNewImages: false,
-    abortSignal: new AbortController().signal,
-    steps: new Map(),
-    outputs: {
-      toolResults: [],
-      selectedPlan: [],
-      domainDependencies: [],
-      domainSubscriptions: [],
-      domainResults: [],
-    },
-    done: false,
+    toolResults: [],
   };
 }
 
-describe('SearchResultAutoFetchService', () => {
-  async function createService() {
-    const module = await Test.createTestingModule({
-      providers: [
-        {
-          provide: CoreLoggerService,
-          useValue: { info: vi.fn(), warn: vi.fn() },
-        },
-        SearchResultAutoFetchService,
-        {
-          provide: ToolSelectionService,
-          useValue: { selectToolsByName: vi.fn() },
-        },
-      ],
-    }).compile();
-    return {
-      service: module.get(SearchResultAutoFetchService),
-      selection: module.get(ToolSelectionService),
-    };
-  }
+function createService() {
+  const provider = {
+    createTools: vi.fn(),
+  } as unknown as ResearchToolProvider;
+  const service = new SearchResultAutoFetchService(
+    { info: vi.fn(), warn: vi.fn() } as unknown as CoreLoggerService,
+    provider,
+  );
+  return { service, provider };
+}
 
+describe('SearchResultAutoFetchService', () => {
   it('emits lifecycle events and returns deterministic page results', async () => {
-    const { service, selection } = await createService();
+    const { service, provider } = createService();
     const url = 'https://example.com/article';
     const execute = vi.fn().mockResolvedValue({ url, content: 'Full page' });
-    vi.mocked(selection.selectToolsByName).mockReturnValue({
+    vi.mocked(provider.createTools).mockReturnValue({
       webFetch: tool({
         inputSchema: z.object({ url: z.string() }),
         execute,
@@ -96,7 +61,7 @@ describe('SearchResultAutoFetchService', () => {
 
     const result = await service.fetchSearchResultPages({
       ctx,
-      intent: createIntent(['serperWebSearch']),
+      executedTools: ['serperWebSearch'],
       toolResults: [
         {
           toolName: 'serperWebSearch',
@@ -120,9 +85,9 @@ describe('SearchResultAutoFetchService', () => {
   });
 
   it('warns and continues without a result when page fetching fails', async () => {
-    const { service, selection } = await createService();
+    const { service, provider } = createService();
     const execute = vi.fn().mockRejectedValue(new Error('offline'));
-    vi.mocked(selection.selectToolsByName).mockReturnValue({
+    vi.mocked(provider.createTools).mockReturnValue({
       webFetch: tool({
         inputSchema: z.object({ url: z.string() }),
         execute,
@@ -132,7 +97,7 @@ describe('SearchResultAutoFetchService', () => {
     await expect(
       service.fetchSearchResultPages({
         ctx: createContext(),
-        intent: createIntent(['serperWebSearch']),
+        executedTools: ['serperWebSearch'],
         toolResults: [
           {
             toolName: 'serperWebSearch',
@@ -143,16 +108,16 @@ describe('SearchResultAutoFetchService', () => {
     ).resolves.toEqual([]);
   });
 
-  it('does not select webFetch when no eligible search was selected', async () => {
-    const { service, selection } = await createService();
+  it('does not construct webFetch when no eligible search was selected', async () => {
+    const { service, provider } = createService();
 
     const result = await service.fetchSearchResultPages({
       ctx: createContext(),
-      intent: createIntent([]),
+      executedTools: [],
       toolResults: [],
     });
 
     expect(result).toEqual([]);
-    expect(selection.selectToolsByName).not.toHaveBeenCalled();
+    expect(provider.createTools).not.toHaveBeenCalled();
   });
 });

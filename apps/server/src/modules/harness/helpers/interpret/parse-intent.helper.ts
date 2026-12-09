@@ -3,8 +3,9 @@ import { type IntentResult, IntentSchema } from '@triplef/agent/schemas';
 import { parseLlmJson } from '@triplef/helpers/parse-llm-json';
 
 import { validateDomainExecutionPlan } from '../planning/validate-domain-execution-plan.helper.js';
-import { enforceRequiredTools } from '../tools/enforce-media-tools.helper.js';
 import { expandToolAliases } from '../tools/expand-tool-aliases.helper.js';
+
+import { normalizeVisionUnitInputs } from './normalize-vision-unit-inputs.helper.js';
 
 /** Parse + validate the classifier's raw JSON into a typed intent. */
 export function parseIntent(
@@ -19,9 +20,7 @@ export function parseIntent(
     .replace(/\s*```$/i, '')
     .trim();
 
-  if (!cleaned) {
-    throw new Error('Intent classification returned empty output');
-  }
+  if (!cleaned) throw new Error('Intent classification returned empty output');
 
   try {
     const parsed = parseLlmJson(cleaned) as Record<string, unknown>;
@@ -35,6 +34,7 @@ export function parseIntent(
     if (Array.isArray(parsed.tools))
       parsed.tools = expandToolAliases(parsed.tools, enabledToolNames);
 
+    normalizeVisionUnitInputs(parsed);
     const validated = IntentSchema.parse(parsed);
 
     if (!validated.needsClarification)
@@ -43,7 +43,18 @@ export function parseIntent(
     if (validated.tools)
       validated.tools = [...new Set(validated.tools)] as IntentResult['tools'];
 
-    validated.tools = enforceRequiredTools(validated, enabledToolNames);
+    if (
+      !validated.needsClarification &&
+      validated.tools.length > 0 &&
+      validated.executionPlan.length === 0
+    )
+      throw new Error(
+        'Legacy tool selections require explicit domain execution units',
+      );
+
+    // Tool execution is exclusively domain-owned; redundant legacy selections
+    // accompanying a valid unit plan are inert classifier output.
+    validated.tools = [];
     return validated;
   } catch (error) {
     throw new Error('Intent classification produced invalid JSON', {

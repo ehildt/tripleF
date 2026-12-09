@@ -1,4 +1,4 @@
-import type { IntentResult } from '@triplef/agent/schemas';
+import type { DomainOutputEvent } from '@triplef/agent/schemas';
 import type { ToolResult } from '@triplef/ai-sdk';
 
 import type { ExecutedImages } from '../../domains/vision/image-plan-execution.service.types.js';
@@ -6,21 +6,25 @@ import type { ChartDataHandler } from '../../helpers/execute/wrap-tools-with-cha
 import type { ToolExecutionEventHandler } from '../../helpers/execute/wrap-tools-with-execution-events.helper.types.js';
 import type { HarnessContext } from '../context/harness-context.types.js';
 
-/** Input for one complete execute-phase workflow. */
+import type { HarnessDomainResult } from './domain-result.model.js';
+
+/** Input for one complete request-local explicit-domain pipeline. */
 export type ExecuteWorkflowParams = {
-  /** Mutable harness context consumed by the execute-phase domain services. */
+  /** Mutable parent context owned by the execute phase. */
   ctx: HarnessContext;
-  /** Interpret output validated by the execute step before dispatch. */
-  intent: IntentResult;
   /** Client notification callback for tool lifecycle events. */
   onToolEvent?: ToolExecutionEventHandler;
-  /** Client callback for chart data emitted during research. */
+  /** Client callback for chart data emitted during Finance execution. */
   onChartData?: ChartDataHandler;
 };
 
 /** Fully composed execute-phase output consumed by the step boundary. */
 export type ExecuteWorkflowResult = ExecutedImages & {
-  /** Raw research and curation results retained for the sanitize phase. */
+  /** Successful required results in selected-plan order. */
+  domainResults: HarnessDomainResult[];
+  /** Reference-only output events; no durable publication has occurred. */
+  domainEvents: DomainOutputEvent[];
+  /** Raw required-unit results retained for one parent sanitize pass. */
   toolResults: ToolResult[];
   /** Total execute-phase input tokens, omitted when none were reported. */
   inputTokens?: number;
@@ -32,4 +36,8 @@ export type ExecuteWorkflowResult = ExecutedImages & {
   obsidianConversationFolder?: string;
   /** Bounded no-write clarification requested by curation. */
   obsidianClarification?: string;
+  /** Validated image-task JSON packaged by the parent response step. */
+  visionContent?: string;
+  /** Guarded image-task data packaged by the parent response step. */
+  visionData?: Record<string, unknown>;
 };

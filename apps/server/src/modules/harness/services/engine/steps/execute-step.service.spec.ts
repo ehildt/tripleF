@@ -49,6 +49,8 @@ function createContext(): HarnessContext {
     },
     processedMeta: [],
     buffers: [],
+    documentOriginals: [],
+    visionTasks: [],
     stream: false,
     hasNewImages: false,
     abortSignal: new AbortController().signal,
@@ -59,6 +61,7 @@ function createContext(): HarnessContext {
       domainDependencies: [],
       domainSubscriptions: [],
       domainResults: [],
+      domainEvents: [],
     },
     done: false,
   };
@@ -96,6 +99,8 @@ describe('ExecuteStepService', () => {
       buffers: [Buffer.from('processed')],
       processedMeta: [{ name: 'test.png', type: 'image/png', hash: 'abc' }],
       toolResults: [{ toolName: 'webSearch', result: { x: 1 } }],
+      domainResults: [],
+      domainEvents: [],
       inputTokens: 20,
       outputTokens: 10,
     });
@@ -107,7 +112,6 @@ describe('ExecuteStepService', () => {
 
     expect(workflow.execute).toHaveBeenCalledWith({
       ctx,
-      intent,
       onToolEvent: expect.any(Function),
       onChartData: expect.any(Function),
     });
@@ -135,10 +139,26 @@ describe('ExecuteStepService', () => {
         category: 'memoryRecall',
         status: 'done',
       });
-      return { buffers: [], processedMeta: [], toolResults: [] };
+      return {
+        buffers: [],
+        processedMeta: [],
+        toolResults: [],
+        domainResults: [],
+        domainEvents: [],
+      };
     });
     const ctx = createContext();
-    ctx.outputs.intent = createIntent(['memory-partition-recall']);
+    ctx.outputs.intent = createIntent([]);
+    ctx.outputs.selectedPlan = [
+      {
+        id: 'memory-1',
+        domain: 'memory',
+        task: 'Recall the relevant preference',
+        dependsOn: [],
+        required: true,
+        activation: 'classifier',
+      },
+    ];
 
     await service.execute(ctx);
 
@@ -160,6 +180,8 @@ describe('ExecuteStepService', () => {
       buffers: [],
       processedMeta: [],
       toolResults: [],
+      domainResults: [],
+      domainEvents: [],
       obsidianConversationFolder: 'tripleF/Space Roguelike - conversation-123',
     });
     const ctx = createContext();

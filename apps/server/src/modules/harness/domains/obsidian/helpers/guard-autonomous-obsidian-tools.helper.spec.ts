@@ -9,7 +9,7 @@ describe('guardAutonomousObsidianTools', () => {
       { obsidianCreateNote: { execute } } as never,
       {
         autoSave: true,
-        intentTools: [],
+        explicitToolNames: [],
         defaultFolder: 'tripleF',
         conversationFolder: 'Elsewhere/Design - conversation-123',
       },
@@ -35,7 +35,7 @@ describe('guardAutonomousObsidianTools', () => {
       { obsidianUpdateNote: { execute } } as never,
       {
         autoSave: true,
-        intentTools: [],
+        explicitToolNames: [],
         workingNotePath: 'Elsewhere/Working.md',
         conversationFolder: 'Archive/Design - conversation-123',
         defaultFolder: 'tripleF',
@@ -63,7 +63,7 @@ describe('guardAutonomousObsidianTools', () => {
       { obsidianCreateNote: { execute } } as never,
       {
         autoSave: true,
-        intentTools: ['obsidianCreateNote'],
+        explicitToolNames: ['obsidianCreateNote'],
         defaultFolder: 'tripleF',
       },
     );
