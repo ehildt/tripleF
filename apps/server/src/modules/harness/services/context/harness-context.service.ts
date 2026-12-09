@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Job } from 'bullmq';
 
+import type { HarnessDomainRun } from '../../../../generated/prisma/client.js';
 import { ObjectStorageService } from '../../../object-storage/services/object-storage.service.js';
 import { OllamaConfigService } from '../../../ollama/configs/ollama-config.service.js';
 import { SharpService } from '../../../sharp/services/sharp.service.js';
@@ -29,7 +30,24 @@ export class HarnessContextService {
   ) {}
 
   async buildContext(job: Job<unknown>): Promise<HarnessContext> {
-    const payload = normalizeHarnessJobPayload(job.data);
+    return this.buildPayloadContext(job.data);
+  }
+
+  /** Rebuild from durable input, independently of BullMQ parent retention. */
+  async buildStoredContext(
+    run: HarnessDomainRun,
+    fallbackPayload?: unknown,
+  ): Promise<HarnessContext> {
+    const payload = run.parentPayload ?? fallbackPayload;
+
+    if (payload === null || payload === undefined)
+      throw new Error('Harness durable parent payload is missing');
+
+    return this.buildPayloadContext(payload);
+  }
+
+  private async buildPayloadContext(input: unknown): Promise<HarnessContext> {
+    const payload = normalizeHarnessJobPayload(input);
     if (payload.kind !== 'parent-request')
       throw new Error('Harness context requires a parent-request job');
 
@@ -129,6 +147,7 @@ export class HarnessContextService {
     // Seed only the core and activated domain steps from the same selective
     // registry policy used by the engine; inactive domains never enter state.
     const stepsMap: HarnessContext['steps'] = new Map();
+
     for (const id of requestRegistry.keys())
       stepsMap.set(id, { status: 'idle' });
 

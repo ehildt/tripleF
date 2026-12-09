@@ -13,7 +13,9 @@ export function indexDomainUnitChildReceipts(
 ): ReadonlyMap<string, HarnessDomainUnitChildReceipt> {
   const receipts = new Map<string, HarnessDomainUnitChildReceipt>();
   for (const value of params.values) {
-    const receipt = HarnessDomainUnitChildReceiptSchema.parse(value);
+    const parsed = HarnessDomainUnitChildReceiptSchema.safeParse(value);
+    if (!parsed.success) continue;
+    const receipt = parsed.data;
 
     if (
       receipt.requestId !== params.requestId ||

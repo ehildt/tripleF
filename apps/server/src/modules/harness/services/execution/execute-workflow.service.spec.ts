@@ -1,113 +1,120 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { CompiledDomainUnit } from '../../helpers/planning/compile-domain-plan.helper.types.js';
 import type { HarnessContext } from '../context/harness-context.types.js';
 
+import type { DomainUnitDispatchService } from './dispatch/domain-unit-dispatch.service.js';
+import type { DurableDomainResultService } from './durable/durable-domain-result.service.js';
 import type { DomainUnitExecutionRecord } from './domain-execution-record.model.js';
 import type { DomainResultCollectorService } from './domain-result-collector.service.js';
-import type { DomainUnitExecutionService } from './domain-unit-execution.service.js';
 import { ExecuteWorkflowService } from './execute-workflow.service.js';
 
-function unit(
-  id: string,
-  activation: 'classifier' | 'subscription' = 'classifier',
-): CompiledDomainUnit {
+const EMPTY_RESULT = {
+  buffers: [],
+  processedMeta: [],
+  toolResults: [],
+  domainResults: [],
+  domainEvents: [],
+};
+
+function createServices() {
+  const dispatch = {
+    ensureEligible: vi.fn().mockResolvedValue({ status: 'skipped' }),
+  };
+  const results = { restore: vi.fn().mockResolvedValue(new Map()) };
+  const collector = { collect: vi.fn().mockReturnValue(EMPTY_RESULT) };
   return {
-    id,
-    domain: id,
-    task: `Run ${id}`,
-    dependsOn: [],
-    required: activation === 'classifier',
-    activation,
+    service: new ExecuteWorkflowService(
+      dispatch as unknown as DomainUnitDispatchService,
+      results as unknown as DurableDomainResultService,
+      collector as unknown as DomainResultCollectorService,
+    ),
+    dispatch,
+    results,
+    collector,
   };
 }
 
-function createContext(units: CompiledDomainUnit[]): HarnessContext {
+function createContext(
+  selectedPlan: HarnessContext['outputs']['selectedPlan'] = [],
+) {
   return {
     requestId: 'request-1',
-    outputs: {
-      selectedPlan: units,
-      domainDependencies: [],
-      domainSubscriptions: [],
-      domainResults: [],
-      domainEvents: [],
-      toolResults: [],
-    },
+    rootJobId: 'root-1',
+    childReceipts: [],
+    outputs: { selectedPlan },
   } as unknown as HarnessContext;
 }
 
-function createRecord(unitId: string): DomainUnitExecutionRecord {
-  return {
-    result: {
-      unitId,
-      domain: 'research',
-      status: 'done',
-      output: { sources: [] },
-      outputRef: `request-1/${unitId}/research.result`,
-      toolResults: [],
-      usage: {},
-    },
-    event: {
-      eventId: `${unitId}-event`,
-      requestId: 'request-1',
-      unitId,
-      domain: 'research',
-      outputType: 'research.result',
-      schemaVersion: 1,
-      outputRef: `request-1/${unitId}/research.result`,
-      occurredAt: new Date(0).toISOString(),
-    },
-  };
-}
-
 describe('ExecuteWorkflowService', () => {
-  it('executes only explicit required units sequentially and performs one parent merge', async () => {
-    const calls: string[] = [];
-    const unitExecution = {
-      execute: vi.fn(async ({ unit: current, records }) => {
-        calls.push(current.id);
-        if (current.id === 'memory') {
-          expect(records.has('research')).toBe(true);
-          expect(records.has('obsidian')).toBe(false);
-        }
-        return createRecord(current.id);
-      }),
-    } as unknown as DomainUnitExecutionService;
-    const collected = {
-      buffers: [],
-      processedMeta: [],
-      domainResults: [],
-      domainEvents: [],
-      toolResults: [],
-    };
-    const collector = {
-      collect: vi.fn(() => collected),
-    } as unknown as DomainResultCollectorService;
-    const service = new ExecuteWorkflowService(unitExecution, collector);
-    const ctx = createContext([
-      unit('research'),
-      unit('obsidian', 'subscription'),
-      unit('memory'),
-    ]);
+  it('keeps Assistant-only chat request-local without creating durable child work', async () => {
+    const { service, dispatch, results, collector } = createServices();
+    const ctx = createContext();
 
-    await expect(service.execute({ ctx })).resolves.toBe(collected);
-    expect(calls).toEqual(['research', 'memory']);
-    expect(collector.collect).toHaveBeenCalledOnce();
+    await expect(service.execute({ ctx })).resolves.toEqual({
+      status: 'completed',
+      result: EMPTY_RESULT,
+    });
+    expect(dispatch.ensureEligible).not.toHaveBeenCalled();
+    expect(results.restore).toHaveBeenCalledWith({ ctx, receipts: [] });
+    expect(collector.collect).toHaveBeenCalledWith({
+      ctx,
+      records: new Map(),
+    });
   });
 
-  it('preserves the original unit failure and does not merge partial work', async () => {
-    const failure = { provider: 'failed' };
-    const unitExecution = {
-      execute: vi.fn(async () => Promise.reject(failure)),
-    } as unknown as DomainUnitExecutionService;
-    const collector = {
-      collect: vi.fn(),
-    } as unknown as DomainResultCollectorService;
-    const service = new ExecuteWorkflowService(unitExecution, collector);
+  it('dispatches selected required work and waits for an unavailable durable result', async () => {
+    const { service, dispatch, results, collector } = createServices();
+    const unit: HarnessContext['outputs']['selectedPlan'][number] = {
+      id: 'research-1',
+      domain: 'research',
+      task: 'Find current sources',
+      dependsOn: [],
+      required: true,
+      activation: 'classifier',
+    };
+    const ctx = createContext([unit]);
 
-    await expect(
-      service.execute({ ctx: createContext([unit('research')]) }),
-    ).rejects.toBe(failure);
+    await expect(service.execute({ ctx })).resolves.toEqual({
+      status: 'waiting',
+    });
+    expect(dispatch.ensureEligible).toHaveBeenCalledWith({
+      requestId: 'request-1',
+      rootJobId: 'root-1',
+      unitId: 'research-1',
+      activation: 'classifier',
+    });
+    expect(results.restore).toHaveBeenCalledWith({ ctx, receipts: [] });
     expect(collector.collect).not.toHaveBeenCalled();
+  });
+
+  it('restores completed selected units before plan-ordered collection', async () => {
+    const { service, dispatch, results, collector } = createServices();
+    const unit: HarnessContext['outputs']['selectedPlan'][number] = {
+      id: 'vision-1',
+      domain: 'vision',
+      task: 'Inspect the image',
+      dependsOn: [],
+      required: true,
+      activation: 'classifier',
+    };
+    const ctx = createContext([unit]);
+    const record = {
+      unit,
+      event: { eventId: 'event-1', unitId: 'vision-1' },
+      result: { unitId: 'vision-1', status: 'done' },
+    } as unknown as DomainUnitExecutionRecord;
+    const records = new Map([['vision-1', record]]);
+    results.restore.mockResolvedValue(records);
+    dispatch.ensureEligible.mockResolvedValue({
+      status: 'dispatched',
+      childJobId: 'domain-vision',
+    });
+
+    const outcome = await service.execute({ ctx });
+
+    expect(outcome).toEqual({ status: 'completed', result: EMPTY_RESULT });
+    expect(results.restore).toHaveBeenCalledWith({ ctx, receipts: [] });
+    expect(collector.collect).toHaveBeenCalledWith({ ctx, records });
+    expect(dispatch.ensureEligible).toHaveBeenCalledTimes(1);
   });
 });

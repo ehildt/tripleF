@@ -24,6 +24,8 @@ export interface PublishHarnessDomainUnitCompletionParams {
   rootJobId: string;
   /** Current one-based durable run attempt. */
   attempt: number;
+  /** Current one-based BullMQ child execution attempt fenced with completion. */
+  executionAttempt: number;
   /** Optional session scope for session-free requests. */
   sessionId?: string;
   /** Optional conversation scope. */

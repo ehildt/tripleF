@@ -40,6 +40,7 @@ export class DomainUnitCompletionRepository {
       where: { requestId: params.requestId },
       select: { rootJobId: true, attempt: true },
     });
+
     if (
       !run ||
       run.rootJobId !== params.rootJobId ||
@@ -61,10 +62,13 @@ export class DomainUnitCompletionRepository {
         unitId: params.unitId,
         domain: params.domain,
         state: { in: ['queued', 'running'] },
+        executionAttempt: params.executionAttempt,
         outputRef: null,
         run: {
           is: {
-            status: 'running',
+            status: params.required
+              ? 'running'
+              : { in: ['running', 'completed'] },
             rootJobId: params.rootJobId,
             attempt: params.attempt,
           },
@@ -110,6 +114,7 @@ export class DomainUnitCompletionRepository {
       unit.domain !== params.domain ||
       unit.state !== 'done' ||
       unit.outputRef !== params.outputRef ||
+      unit.executionAttempt !== params.executionAttempt ||
       unit.error !== null ||
       !isDeepStrictEqual(unit.executionResult, params.snapshot)
     )

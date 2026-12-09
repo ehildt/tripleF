@@ -5,6 +5,7 @@ import { Queue } from 'bullmq';
 import type { HarnessDomainOutbox } from '../../../../generated/prisma/client.js';
 import { HARNESS_QUEUE } from '../../../queue/constants/queue.constants.js';
 import { OutputDispatchJobPayloadSchema } from '../../jobs/payloads/output-dispatch-job-payload.schema.js';
+import { DomainRoutingRepository } from '../runs/domain-routing.repository.js';
 
 import { createOutputDispatchJobId } from './helpers/create-output-dispatch-job-id.helper.js';
 import { HandoffRepository } from './handoff.repository.js';
@@ -23,6 +24,7 @@ export class OutboxRelayService {
     @InjectQueue(HARNESS_QUEUE) private readonly queue: Queue,
     private readonly handoffs: HandoffRepository,
     private readonly outbox: OutboxRepository,
+    private readonly routing: DomainRoutingRepository,
   ) {}
 
   /** Drain bounded committed batches; uncertain queue outcomes remain recoverable. */
@@ -35,6 +37,8 @@ export class OutboxRelayService {
       alreadyHandled: 0,
     };
 
+    const retryGenerations = new Set<string>();
+
     while (true) {
       await this.handoffs.deleteExpired(new Date());
 
@@ -42,9 +46,34 @@ export class OutboxRelayService {
         HARNESS_OUTBOX_RELAY_BATCH_SIZE,
       );
 
-      summary.listed += records.length;
-      for (const record of records) await this.relayRecord(record, summary);
-      if (records.length < HARNESS_OUTBOX_RELAY_BATCH_SIZE) return summary;
+      const pending = records.filter(
+        (record) =>
+          !retryGenerations.has(
+            JSON.stringify([record.eventId, record.rootJobId]),
+          ),
+      );
+
+      if (pending.length === 0) return summary;
+
+      summary.listed += pending.length;
+      const retryCount = retryGenerations.size;
+
+      for (const record of pending) {
+        const alreadyHandled = summary.alreadyHandled;
+        await this.relayRecord(record, summary);
+
+        if (summary.alreadyHandled > alreadyHandled)
+          retryGenerations.add(
+            JSON.stringify([record.eventId, record.rootJobId]),
+          );
+      }
+
+      if (
+        records.length === HARNESS_OUTBOX_RELAY_BATCH_SIZE ||
+        retryGenerations.size > retryCount
+      )
+        continue;
+      return summary;
     }
   }
 
@@ -53,9 +82,11 @@ export class OutboxRelayService {
     summary: HarnessOutboxRelaySummary,
   ): Promise<void> {
     const parsed = HarnessDomainOutputEnvelopeSchema.safeParse(record.envelope);
+
     if (!parsed.success) {
       const failed = await this.outbox.markFailed({
         eventId: record.eventId,
+        rootJobId: record.rootJobId,
         failedAt: new Date(),
         error: 'Harness domain output envelope is invalid',
       });
@@ -71,6 +102,7 @@ export class OutboxRelayService {
     if (Date.parse(envelope.expiresAt) <= now.getTime()) {
       const failed = await this.outbox.markFailed({
         eventId: envelope.eventId,
+        rootJobId: record.rootJobId,
         failedAt: now,
         error: 'Harness domain output expired before publication',
       });
@@ -96,8 +128,26 @@ export class OutboxRelayService {
       outputRef: envelope.outputRef,
     });
 
+    const dependencies = await this.routing.listDependenciesByProducer(
+      envelope.requestId,
+      envelope.unitId,
+    );
+
+    const hasRequiredConsumers = dependencies.some(
+      (dependency) => dependency.required,
+    );
+
     const job = await this.queue.add(OUTPUT_DISPATCH_JOB_NAME, payload, {
       jobId: dispatchJobId,
+      ...(hasRequiredConsumers
+        ? {
+            parent: {
+              id: record.rootJobId,
+              queue: this.queue.qualifiedName,
+            },
+            continueParentOnFailure: true,
+          }
+        : {}),
     });
 
     if (!job || job.id !== dispatchJobId)
@@ -107,6 +157,7 @@ export class OutboxRelayService {
 
     const published = await this.outbox.markPublished({
       eventId: envelope.eventId,
+      rootJobId: record.rootJobId,
       dispatchJobId,
       publishedAt: new Date(),
     });

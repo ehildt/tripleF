@@ -60,12 +60,19 @@ function createServices() {
 describe('HarnessRunLifecycleService', () => {
   it('starts and returns the validated parent root attempt', async () => {
     const { service, runRepository } = createServices();
-    const job = createJob();
+    const parentPayload = {
+      kind: 'parent-request' as const,
+      requestId: 'request-1',
+      meta: [],
+      filters: {},
+    };
+    const job = createJob(parentPayload);
     const expected = {
       requestId: 'request-1',
       rootJobId: 'root-1',
       attempt: 4,
       inputHash: createHarnessParentInputHash(job.data),
+      parentPayload,
     };
 
     const stored: HarnessDomainRun = {
@@ -233,6 +240,37 @@ describe('HarnessRunLifecycleService', () => {
       job,
       'provider unavailable',
       expect.any(Function),
+    );
+  });
+
+  it('isolates owner failures so parent and child durable handling both run', async () => {
+    const { service, runRepository, logger } = createServices();
+    const parentError = new Error('parent persistence unavailable');
+    const childError = new Error('child persistence unavailable');
+    vi.mocked(runRepository.finish).mockRejectedValueOnce(parentError);
+    const onChildFailed = vi.fn().mockRejectedValueOnce(childError);
+
+    await expect(service.onFailed(createJob(), onChildFailed)).rejects.toBe(
+      parentError,
+    );
+    expect(onChildFailed).toHaveBeenCalledOnce();
+    expect(logger.error).toHaveBeenCalledWith(
+      'HarnessRunLifecycleService',
+      expect.objectContaining({ msg: 'Child failure persistence also failed' }),
+    );
+  });
+
+  it('finishes the parent before rethrowing an isolated child persistence failure', async () => {
+    const { service, runRepository } = createServices();
+    const childError = new Error('child persistence unavailable');
+
+    await expect(
+      service.onFailed(createJob(), async () => {
+        throw childError;
+      }),
+    ).rejects.toBe(childError);
+    expect(runRepository.finish).toHaveBeenCalledWith(
+      expect.objectContaining({ requestId: 'request-1', status: 'failed' }),
     );
   });
 

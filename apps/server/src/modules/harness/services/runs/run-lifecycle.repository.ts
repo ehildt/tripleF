@@ -5,6 +5,7 @@ import {
   Prisma,
 } from '../../../../generated/prisma/client.js';
 
+import { createHarnessParentInputHash } from './helpers/create-harness-parent-input-hash.helper.js';
 import { DomainPlanRepository } from './domain-plan.repository.js';
 import { HarnessInterpretationCheckpointSchema } from './harness-run-checkpoint.schema.js';
 import type {
@@ -29,6 +30,9 @@ export class RunLifecycleRepository {
       throw new Error('Harness run attempt must be a positive integer');
 
     const now = new Date();
+    const parentPayload = JSON.parse(
+      JSON.stringify(params.parentPayload),
+    ) as Prisma.InputJsonValue;
 
     return this.persistence.transaction(async (transaction) => {
       await transaction.harnessDomainRun.createMany({
@@ -38,6 +42,7 @@ export class RunLifecycleRepository {
           attempt: params.attempt,
           status: 'running',
           startedAt: now,
+          parentPayload,
         },
         skipDuplicates: true,
       });
@@ -65,6 +70,16 @@ export class RunLifecycleRepository {
         return this.resumeFailedWithFreshRoot(transaction, run, params, now);
       }
 
+      const hasParentPayload =
+        run.parentPayload !== null && run.parentPayload !== undefined;
+      if (
+        hasParentPayload &&
+        createHarnessParentInputHash(run.parentPayload) !== params.inputHash
+      )
+        throw new Error(
+          `Harness domain run input mismatch for request ${params.requestId}`,
+        );
+
       if (run.attempt > params.attempt)
         throw new Error(
           `Harness domain run attempt is stale for request ${params.requestId}`,
@@ -83,8 +98,13 @@ export class RunLifecycleRepository {
           `Harness domain run is already terminal for request ${params.requestId}`,
         );
 
-      if (run.attempt === params.attempt && run.status === 'running')
-        return run;
+      if (run.attempt === params.attempt && run.status === 'running') {
+        if (hasParentPayload) return run;
+        return transaction.harnessDomainRun.update({
+          where: { requestId: params.requestId },
+          data: { parentPayload },
+        });
+      }
 
       return transaction.harnessDomainRun.update({
         where: { requestId: params.requestId },
@@ -93,6 +113,7 @@ export class RunLifecycleRepository {
           status: 'running',
           startedAt: now,
           finishedAt: null,
+          parentPayload,
         },
       });
     });
@@ -122,6 +143,15 @@ export class RunLifecycleRepository {
     const resetPlan = hasStoredPlan && !matchingInput;
 
     if (resetPlan) await this.plans.reset(transaction, params.requestId);
+    else if (hasStoredPlan && matchingInput)
+      await this.plans.resetUnfinished(transaction, {
+        requestId: params.requestId,
+        rootJobId: params.rootJobId,
+      });
+
+    const parentPayload = JSON.parse(
+      JSON.stringify(params.parentPayload),
+    ) as Prisma.InputJsonValue;
 
     return transaction.harnessDomainRun.update({
       where: { requestId: params.requestId },
@@ -131,6 +161,7 @@ export class RunLifecycleRepository {
         status: 'running',
         startedAt: now,
         finishedAt: null,
+        parentPayload,
         ...(resetPlan
           ? {
               planVersion: null,

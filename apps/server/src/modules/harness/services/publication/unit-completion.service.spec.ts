@@ -76,6 +76,7 @@ describe('UnitCompletionService', () => {
         unitId: 'unit-1',
         domain: 'research',
         state: { in: ['queued', 'running'] },
+        executionAttempt: 1,
         outputRef: null,
         run: {
           is: { status: 'running', rootJobId: 'root-1', attempt: 1 },
@@ -89,6 +90,36 @@ describe('UnitCompletionService', () => {
       },
     });
     expect(result).toEqual({ created: true, handoff, outbox, unit });
+  });
+
+  it('rejects an older worker completion after a newer attempt has started', async () => {
+    const { service, transaction } = createService();
+    const params = createUnitCompletionParamsFixture();
+    const current = {
+      ...createCompletedUnitFixture(params),
+      state: 'running',
+      executionAttempt: 2,
+      outputRef: null,
+      executionResult: null,
+    };
+    transaction.harnessDomainHandoff.createMany.mockResolvedValue({ count: 1 });
+    transaction.harnessDomainHandoff.findUnique.mockResolvedValue(
+      createHandoffFixture(params),
+    );
+    transaction.harnessDomainOutbox.createMany.mockResolvedValue({ count: 1 });
+    transaction.harnessDomainOutbox.findUnique.mockResolvedValue(
+      createOutboxFixture(params),
+    );
+    transaction.harnessDomainUnit.findUnique.mockResolvedValue(current);
+    transaction.harnessDomainUnit.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(service.commit(params)).rejects.toThrow(
+      'Harness domain unit completion conflicts with producer unit-1',
+    );
+    expect(transaction.harnessDomainUnit.updateMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({ executionAttempt: 1 }),
+      data: expect.objectContaining({ state: 'done' }),
+    });
   });
 
   it('acknowledges an identical completed unit without rewriting output claims', async () => {

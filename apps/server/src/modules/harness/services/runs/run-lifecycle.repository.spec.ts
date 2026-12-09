@@ -1,11 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { Prisma } from '../../../../generated/prisma/client.js';
+import type { HarnessJobPayload } from '../../dtos/harness-job.dto.js';
 
 import { DomainPlanRepository } from './domain-plan.repository.js';
 import { HarnessInterpretationCheckpointSchema } from './harness-run-checkpoint.schema.js';
 import { RunLifecycleRepository } from './run-lifecycle.repository.js';
 import type { RunPrismaService } from './run-prisma.service.js';
+
+const PARENT_PAYLOAD: HarnessJobPayload = {
+  kind: 'parent-request',
+  requestId: 'request-1',
+  meta: [],
+  filters: {},
+};
 
 function createInterpretation() {
   return HarnessInterpretationCheckpointSchema.parse({
@@ -23,15 +31,26 @@ function createRepository() {
     updateMany: vi.fn(),
     findUnique: vi.fn(),
   };
-  const harnessDomainUnit = { deleteMany: vi.fn() };
-  const harnessDomainDependency = { deleteMany: vi.fn() };
+  const harnessDomainUnit = {
+    deleteMany: vi.fn(),
+    findMany: vi.fn().mockResolvedValue([]),
+    updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+  };
+  const harnessDomainDependency = {
+    deleteMany: vi.fn(),
+    updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+  };
   const harnessDomainSubscription = { deleteMany: vi.fn() };
+  const harnessDomainOutbox = {
+    updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+  };
   const transaction = {
     $queryRaw: vi.fn(),
     harnessDomainRun,
     harnessDomainUnit,
     harnessDomainDependency,
     harnessDomainSubscription,
+    harnessDomainOutbox,
   };
   const prisma = {
     $transaction: vi.fn(
@@ -55,6 +74,7 @@ function createRepository() {
     harnessDomainUnit,
     harnessDomainDependency,
     harnessDomainSubscription,
+    harnessDomainOutbox,
   };
 }
 
@@ -77,6 +97,7 @@ describe('RunLifecycleRepository', () => {
       rootJobId: 'job-1',
       attempt: 1,
       inputHash: 'a'.repeat(64),
+      parentPayload: PARENT_PAYLOAD,
     });
     await expect(
       repository.finish({
@@ -104,6 +125,7 @@ describe('RunLifecycleRepository', () => {
         status: 'running',
         startedAt: expect.any(Date),
         finishedAt: null,
+        parentPayload: PARENT_PAYLOAD,
       },
     });
     expect(harnessDomainRun.updateMany).toHaveBeenCalledWith({
@@ -187,6 +209,7 @@ describe('RunLifecycleRepository', () => {
         rootJobId: 'job-1',
         attempt: 3,
         inputHash: 'a'.repeat(64),
+        parentPayload: PARENT_PAYLOAD,
       }),
     ).rejects.toThrow('root job mismatch');
     await expect(
@@ -195,6 +218,7 @@ describe('RunLifecycleRepository', () => {
         rootJobId: 'job-1',
         attempt: 1,
         inputHash: 'a'.repeat(64),
+        parentPayload: PARENT_PAYLOAD,
       }),
     ).rejects.toThrow('attempt is stale');
     await expect(
@@ -203,6 +227,7 @@ describe('RunLifecycleRepository', () => {
         rootJobId: 'job-1',
         attempt: 3,
         inputHash: 'a'.repeat(64),
+        parentPayload: PARENT_PAYLOAD,
       }),
     ).rejects.toThrow('already terminal');
     expect(harnessDomainRun.update).not.toHaveBeenCalled();
@@ -228,6 +253,7 @@ describe('RunLifecycleRepository', () => {
       rootJobId: 'new-root',
       attempt: 1,
       inputHash: 'a'.repeat(64),
+      parentPayload: PARENT_PAYLOAD,
     });
 
     expect(harnessDomainRun.update).toHaveBeenCalledWith({
@@ -249,6 +275,7 @@ describe('RunLifecycleRepository', () => {
       harnessDomainUnit,
       harnessDomainDependency,
       harnessDomainSubscription,
+      harnessDomainOutbox,
     } = createRepository();
     transaction.$queryRaw.mockResolvedValue([
       {
@@ -268,6 +295,7 @@ describe('RunLifecycleRepository', () => {
       rootJobId: 'new-root',
       attempt: 1,
       inputHash: 'a'.repeat(64),
+      parentPayload: PARENT_PAYLOAD,
     });
 
     const data = vi.mocked(harnessDomainRun.update).mock.calls[0][0].data;
@@ -276,6 +304,75 @@ describe('RunLifecycleRepository', () => {
     expect(harnessDomainUnit.deleteMany).not.toHaveBeenCalled();
     expect(harnessDomainDependency.deleteMany).not.toHaveBeenCalled();
     expect(harnessDomainSubscription.deleteMany).not.toHaveBeenCalled();
+    expect(harnessDomainOutbox.updateMany).toHaveBeenCalledWith({
+      where: { requestId: 'request-1' },
+      data: {
+        rootJobId: 'new-root',
+        dispatchJobId: null,
+        publishedAt: null,
+        failedAt: null,
+        lastError: null,
+      },
+    });
+  });
+
+  it('resets unfinished worker state under unchanged fresh-root recovery', async () => {
+    const {
+      repository,
+      transaction,
+      harnessDomainUnit,
+      harnessDomainDependency,
+      harnessDomainOutbox,
+    } = createRepository();
+    transaction.$queryRaw.mockResolvedValue([
+      {
+        requestId: 'request-1',
+        rootJobId: 'old-root',
+        attempt: 3,
+        status: 'failed',
+        planVersion: 1,
+        planHash: 'stored-hash',
+        interpretation: createInterpretation(),
+      },
+    ]);
+    harnessDomainUnit.findMany.mockResolvedValue([{ unitId: 'research-1' }]);
+
+    await repository.start({
+      requestId: 'request-1',
+      rootJobId: 'new-root',
+      attempt: 1,
+      inputHash: 'a'.repeat(64),
+      parentPayload: PARENT_PAYLOAD,
+    });
+
+    expect(harnessDomainUnit.updateMany).toHaveBeenCalledWith({
+      where: {
+        requestId: 'request-1',
+        unitId: { in: ['research-1'] },
+      },
+      data: {
+        state: 'pending',
+        childJobId: null,
+        outputRef: null,
+        executionResult: Prisma.DbNull,
+        error: null,
+        queuedAt: null,
+        dispatchedAt: null,
+        executionAttempt: null,
+      },
+    });
+    expect(harnessDomainDependency.updateMany).toHaveBeenCalledWith({
+      where: {
+        requestId: 'request-1',
+        producerUnitId: { in: ['research-1'] },
+      },
+      data: { outputRef: null },
+    });
+    expect(harnessDomainOutbox.updateMany).toHaveBeenCalledWith({
+      where: { requestId: 'request-1' },
+      data: expect.objectContaining({ rootJobId: 'new-root' }),
+    });
+    expect(harnessDomainUnit.deleteMany).not.toHaveBeenCalled();
   });
 
   it('clears checkpoint topology before reinterpreting an edited DLQ payload', async () => {
@@ -305,6 +402,7 @@ describe('RunLifecycleRepository', () => {
       rootJobId: 'new-root',
       attempt: 1,
       inputHash: 'b'.repeat(64),
+      parentPayload: PARENT_PAYLOAD,
     });
 
     expect(harnessDomainDependency.deleteMany).toHaveBeenCalledWith({
@@ -344,6 +442,7 @@ describe('RunLifecycleRepository', () => {
       rootJobId: 'job-1',
       attempt: 2,
       inputHash: 'a'.repeat(64),
+      parentPayload: PARENT_PAYLOAD,
     });
 
     expect(harnessDomainRun.update).toHaveBeenCalledWith({
@@ -369,6 +468,7 @@ describe('RunLifecycleRepository', () => {
       rootJobId: 'job-1',
       attempt: 3,
       inputHash: 'a'.repeat(64),
+      parentPayload: PARENT_PAYLOAD,
     });
 
     expect(harnessDomainRun.update).toHaveBeenCalledWith({

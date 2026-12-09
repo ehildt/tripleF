@@ -89,6 +89,10 @@ export type HarnessContext = StepExecutionContext<
   runAttempt?: number;
   /** Canonical parent-payload hash binding any restored interpretation. */
   inputHash?: string;
+  /** Compact child return values used only as restoration hints. */
+  childReceipts?: readonly unknown[];
+  /** Application-owned suspension marker converted to BullMQ waiting-children by the parent. */
+  suspension?: 'domain-children';
   /** Model selected for the current turn. */
   model: string;
   /** Model-facing chat request derived from the job payload. */

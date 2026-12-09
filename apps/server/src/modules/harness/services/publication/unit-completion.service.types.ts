@@ -10,6 +10,8 @@ import type {
 export interface CommitHarnessDomainUnitCompletionParams extends CommitHarnessDomainOutputParams {
   /** Current one-based run attempt fenced with the root identity. */
   attempt: number;
+  /** Current BullMQ child execution attempt fenced with the producer write. */
+  executionAttempt: number;
   /** Validated internal execution projection without binary buffers. */
   snapshot: HarnessDomainUnitExecutionSnapshot;
 }

@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { DomainRoutingRepository } from '../runs/domain-routing.repository.js';
+
 import { createOutputDispatchJobId } from './helpers/create-output-dispatch-job-id.helper.js';
 import { HandoffRepository } from './handoff.repository.js';
 import { OutboxRepository } from './outbox.repository.js';
@@ -33,8 +35,9 @@ function createRecord(envelope = createEnvelope()) {
 }
 
 describe('OutboxRelayService', () => {
-  const queue = { add: vi.fn() };
+  const queue = { add: vi.fn(), qualifiedName: 'bull:harness' };
   const handoffs = { deleteExpired: vi.fn() };
+  const routing = { listDependenciesByProducer: vi.fn() };
   const outbox = {
     listUnpublished: vi.fn(),
     markFailed: vi.fn(),
@@ -44,11 +47,13 @@ describe('OutboxRelayService', () => {
     queue as never,
     handoffs as unknown as HandoffRepository,
     outbox as unknown as OutboxRepository,
+    routing as unknown as DomainRoutingRepository,
   );
 
   beforeEach(() => {
     vi.clearAllMocks();
     handoffs.deleteExpired.mockResolvedValue(0);
+    routing.listDependenciesByProducer.mockResolvedValue([]);
     outbox.listUnpublished.mockResolvedValue([]);
     outbox.markFailed.mockResolvedValue(true);
     outbox.markPublished.mockResolvedValue(true);
@@ -104,10 +109,35 @@ describe('OutboxRelayService', () => {
     );
     expect(outbox.markPublished).toHaveBeenCalledWith({
       eventId: 'event-1',
+      rootJobId: 'root-1',
       dispatchJobId,
       publishedAt: expect.any(Date),
     });
     expect(outbox.markFailed).not.toHaveBeenCalled();
+  });
+
+  it('attaches required downstream dispatch while keeping the parent failure policy', async () => {
+    const envelope = createEnvelope();
+    const record = createRecord(envelope);
+    const dispatchJobId = createOutputDispatchJobId({
+      eventId: envelope.eventId,
+      rootJobId: record.rootJobId,
+    });
+    outbox.listUnpublished.mockResolvedValue([record]);
+    routing.listDependenciesByProducer.mockResolvedValue([{ required: true }]);
+    queue.add.mockResolvedValue({ id: dispatchJobId });
+
+    await service.relayPending();
+
+    expect(queue.add).toHaveBeenCalledWith(
+      'output-dispatch',
+      expect.any(Object),
+      {
+        jobId: dispatchJobId,
+        parent: { id: 'root-1', queue: 'bull:harness' },
+        continueParentOnFailure: true,
+      },
+    );
   });
 
   it('drains a full batch and its remainder without another recovery signal', async () => {
@@ -158,6 +188,7 @@ describe('OutboxRelayService', () => {
     });
     expect(outbox.markFailed).toHaveBeenCalledWith({
       eventId: 'invalid-event',
+      rootJobId: 'root-1',
       failedAt: expect.any(Date),
       error: 'Harness domain output envelope is invalid',
     });
@@ -179,9 +210,44 @@ describe('OutboxRelayService', () => {
     expect(queue.add).not.toHaveBeenCalled();
     expect(outbox.markFailed).toHaveBeenCalledWith({
       eventId: 'event-1',
+      rootJobId: 'root-1',
       failedAt: expect.any(Date),
       error: 'Harness domain output expired before publication',
     });
+  });
+
+  it('re-reads a freshly rebound generation after a stale publication outcome', async () => {
+    const oldRecord = createRecord();
+    const newRecord = { ...oldRecord, rootJobId: 'root-2' };
+    outbox.listUnpublished
+      .mockResolvedValueOnce([oldRecord])
+      .mockResolvedValueOnce([newRecord]);
+    outbox.markPublished
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    queue.add.mockImplementation(async (_name, payload) => ({
+      id: createOutputDispatchJobId({
+        eventId: payload.eventId,
+        rootJobId: payload.rootJobId,
+      }),
+    }));
+
+    await expect(service.relayPending()).resolves.toMatchObject({
+      listed: 2,
+      published: 1,
+      alreadyHandled: 1,
+    });
+    expect(outbox.markPublished).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ rootJobId: 'root-1' }),
+    );
+    expect(outbox.markPublished).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ rootJobId: 'root-2' }),
+    );
+    const firstJobId = queue.add.mock.calls[0][2].jobId;
+    const secondJobId = queue.add.mock.calls[1][2].jobId;
+    expect(firstJobId).not.toBe(secondJobId);
   });
 
   it('rethrows the original queue failure and leaves publication unresolved', async () => {

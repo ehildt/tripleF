@@ -2,6 +2,14 @@ import type { CompiledDomainPlan } from '../../helpers/planning/compile-domain-p
 
 import type { HarnessInterpretationCheckpoint } from './harness-run-checkpoint.schema.js';
 
+/** Unchanged-input fresh-root state that must be rebound without changing the plan. */
+export interface ResetUnfinishedDomainPlanParams {
+  /** Logical request identity and run primary key. */
+  requestId: string;
+  /** Fresh BullMQ root generation used for subsequent queue identities. */
+  rootJobId: string;
+}
+
 /** Final routed plan persisted after all interpretation recovery passes. */
 export interface PersistHarnessDomainPlanParams {
   /** Logical request identity and run primary key. */
