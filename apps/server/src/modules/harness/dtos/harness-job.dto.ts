@@ -17,9 +17,15 @@ export type FastifyMultipartDataWithFiltersReq = {
   filters: Partial<FastifyMultipartFilter>;
 };
 
-/** Metadata-only payload stored in BullMQ. Buffers are offloaded to object storage. */
+/** Serializable parent-request payload stored in BullMQ. Buffers remain in object storage. */
 export type HarnessJobPayload = {
+  /** Discriminator used by the harness processor to select the parent workflow. */
+  kind: 'parent-request';
+  /** Originating request identity; never derived from the BullMQ job name. */
+  requestId: string;
+  /** Object-storage attachment metadata for the original request. */
   meta: Array<FastifyMultipartMeta>;
+  /** Original request settings and history required to rebuild parent context. */
   filters: Partial<
     FastifyMultipartFilter & { think: boolean | 'low' | 'medium' | 'high' }
   >;

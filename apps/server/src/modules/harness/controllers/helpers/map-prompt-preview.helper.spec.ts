@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { mapPromptPreview } from './map-prompt-preview.helper.js';
 
 describe('mapPromptPreview', () => {
-  it('projects a prompt into the log-preview shape', () => {
+  it('logs role and content length without exposing prompt text', () => {
     expect(
-      mapPromptPreview({ role: 'user', content: 'a'.repeat(300) }),
-    ).toEqual({ role: 'user', content: 'a'.repeat(200) });
+      mapPromptPreview({ role: 'user', content: 'private content' }),
+    ).toEqual({ role: 'user', contentLength: 15 });
   });
 });
