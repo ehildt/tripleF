@@ -40,6 +40,26 @@ export interface FindHarnessDomainHandoffParams {
   now: Date;
 }
 
+/** Parameters for marking actual BullMQ acceptance of one committed event. */
+export interface MarkHarnessPublicationPublishedParams {
+  /** Stable committed event identity. */
+  eventId: string;
+  /** Deterministic BullMQ job identity returned by the queue. */
+  dispatchJobId: string;
+  /** Publication completion timestamp. */
+  publishedAt: Date;
+}
+
+/** Parameters for permanently rejecting an event before queue insertion. */
+export interface MarkHarnessPublicationFailedParams {
+  /** Stable committed event identity. */
+  eventId: string;
+  /** Durable failure timestamp. */
+  failedAt: Date;
+  /** Bounded server-owned diagnostic; transient queue failures do not use this path. */
+  error: string;
+}
+
 /** Parameters for an exact-version producer dependency read. */
 export interface FindHarnessDomainProducerHandoffParams {
   /** Originating request identity. */

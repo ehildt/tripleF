@@ -31,6 +31,7 @@ export type HarnessDomainOutboxMinAggregateOutputType = {
   requestId: string | null
   rootJobId: string | null
   handoffRef: string | null
+  dispatchJobId: string | null
   publishedAt: Date | null
   failedAt: Date | null
   lastError: string | null
@@ -42,6 +43,7 @@ export type HarnessDomainOutboxMaxAggregateOutputType = {
   requestId: string | null
   rootJobId: string | null
   handoffRef: string | null
+  dispatchJobId: string | null
   publishedAt: Date | null
   failedAt: Date | null
   lastError: string | null
@@ -53,6 +55,7 @@ export type HarnessDomainOutboxCountAggregateOutputType = {
   requestId: number
   rootJobId: number
   handoffRef: number
+  dispatchJobId: number
   envelope: number
   publishedAt: number
   failedAt: number
@@ -67,6 +70,7 @@ export type HarnessDomainOutboxMinAggregateInputType = {
   requestId?: true
   rootJobId?: true
   handoffRef?: true
+  dispatchJobId?: true
   publishedAt?: true
   failedAt?: true
   lastError?: true
@@ -78,6 +82,7 @@ export type HarnessDomainOutboxMaxAggregateInputType = {
   requestId?: true
   rootJobId?: true
   handoffRef?: true
+  dispatchJobId?: true
   publishedAt?: true
   failedAt?: true
   lastError?: true
@@ -89,6 +94,7 @@ export type HarnessDomainOutboxCountAggregateInputType = {
   requestId?: true
   rootJobId?: true
   handoffRef?: true
+  dispatchJobId?: true
   envelope?: true
   publishedAt?: true
   failedAt?: true
@@ -174,6 +180,7 @@ export type HarnessDomainOutboxGroupByOutputType = {
   requestId: string
   rootJobId: string
   handoffRef: string
+  dispatchJobId: string | null
   envelope: runtime.JsonValue
   publishedAt: Date | null
   failedAt: Date | null
@@ -207,6 +214,7 @@ export type HarnessDomainOutboxWhereInput = {
   requestId?: Prisma.StringFilter<"HarnessDomainOutbox"> | string
   rootJobId?: Prisma.StringFilter<"HarnessDomainOutbox"> | string
   handoffRef?: Prisma.StringFilter<"HarnessDomainOutbox"> | string
+  dispatchJobId?: Prisma.StringNullableFilter<"HarnessDomainOutbox"> | string | null
   envelope?: Prisma.JsonFilter<"HarnessDomainOutbox">
   publishedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainOutbox"> | Date | string | null
   failedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainOutbox"> | Date | string | null
@@ -220,6 +228,7 @@ export type HarnessDomainOutboxOrderByWithRelationInput = {
   requestId?: Prisma.SortOrder
   rootJobId?: Prisma.SortOrder
   handoffRef?: Prisma.SortOrder
+  dispatchJobId?: Prisma.SortOrderInput | Prisma.SortOrder
   envelope?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   failedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -236,6 +245,7 @@ export type HarnessDomainOutboxWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.HarnessDomainOutboxWhereInput | Prisma.HarnessDomainOutboxWhereInput[]
   requestId?: Prisma.StringFilter<"HarnessDomainOutbox"> | string
   rootJobId?: Prisma.StringFilter<"HarnessDomainOutbox"> | string
+  dispatchJobId?: Prisma.StringNullableFilter<"HarnessDomainOutbox"> | string | null
   envelope?: Prisma.JsonFilter<"HarnessDomainOutbox">
   publishedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainOutbox"> | Date | string | null
   failedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainOutbox"> | Date | string | null
@@ -249,6 +259,7 @@ export type HarnessDomainOutboxOrderByWithAggregationInput = {
   requestId?: Prisma.SortOrder
   rootJobId?: Prisma.SortOrder
   handoffRef?: Prisma.SortOrder
+  dispatchJobId?: Prisma.SortOrderInput | Prisma.SortOrder
   envelope?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   failedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -267,6 +278,7 @@ export type HarnessDomainOutboxScalarWhereWithAggregatesInput = {
   requestId?: Prisma.StringWithAggregatesFilter<"HarnessDomainOutbox"> | string
   rootJobId?: Prisma.StringWithAggregatesFilter<"HarnessDomainOutbox"> | string
   handoffRef?: Prisma.StringWithAggregatesFilter<"HarnessDomainOutbox"> | string
+  dispatchJobId?: Prisma.StringNullableWithAggregatesFilter<"HarnessDomainOutbox"> | string | null
   envelope?: Prisma.JsonWithAggregatesFilter<"HarnessDomainOutbox">
   publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"HarnessDomainOutbox"> | Date | string | null
   failedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"HarnessDomainOutbox"> | Date | string | null
@@ -278,6 +290,7 @@ export type HarnessDomainOutboxCreateInput = {
   eventId: string
   requestId: string
   rootJobId: string
+  dispatchJobId?: string | null
   envelope: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Date | string | null
   failedAt?: Date | string | null
@@ -291,6 +304,7 @@ export type HarnessDomainOutboxUncheckedCreateInput = {
   requestId: string
   rootJobId: string
   handoffRef: string
+  dispatchJobId?: string | null
   envelope: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Date | string | null
   failedAt?: Date | string | null
@@ -302,6 +316,7 @@ export type HarnessDomainOutboxUpdateInput = {
   eventId?: Prisma.StringFieldUpdateOperationsInput | string
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   rootJobId?: Prisma.StringFieldUpdateOperationsInput | string
+  dispatchJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   envelope?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -315,6 +330,7 @@ export type HarnessDomainOutboxUncheckedUpdateInput = {
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   rootJobId?: Prisma.StringFieldUpdateOperationsInput | string
   handoffRef?: Prisma.StringFieldUpdateOperationsInput | string
+  dispatchJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   envelope?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -327,6 +343,7 @@ export type HarnessDomainOutboxCreateManyInput = {
   requestId: string
   rootJobId: string
   handoffRef: string
+  dispatchJobId?: string | null
   envelope: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Date | string | null
   failedAt?: Date | string | null
@@ -338,6 +355,7 @@ export type HarnessDomainOutboxUpdateManyMutationInput = {
   eventId?: Prisma.StringFieldUpdateOperationsInput | string
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   rootJobId?: Prisma.StringFieldUpdateOperationsInput | string
+  dispatchJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   envelope?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -350,6 +368,7 @@ export type HarnessDomainOutboxUncheckedUpdateManyInput = {
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   rootJobId?: Prisma.StringFieldUpdateOperationsInput | string
   handoffRef?: Prisma.StringFieldUpdateOperationsInput | string
+  dispatchJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   envelope?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -367,6 +386,7 @@ export type HarnessDomainOutboxCountOrderByAggregateInput = {
   requestId?: Prisma.SortOrder
   rootJobId?: Prisma.SortOrder
   handoffRef?: Prisma.SortOrder
+  dispatchJobId?: Prisma.SortOrder
   envelope?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   failedAt?: Prisma.SortOrder
@@ -379,6 +399,7 @@ export type HarnessDomainOutboxMaxOrderByAggregateInput = {
   requestId?: Prisma.SortOrder
   rootJobId?: Prisma.SortOrder
   handoffRef?: Prisma.SortOrder
+  dispatchJobId?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   failedAt?: Prisma.SortOrder
   lastError?: Prisma.SortOrder
@@ -390,6 +411,7 @@ export type HarnessDomainOutboxMinOrderByAggregateInput = {
   requestId?: Prisma.SortOrder
   rootJobId?: Prisma.SortOrder
   handoffRef?: Prisma.SortOrder
+  dispatchJobId?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   failedAt?: Prisma.SortOrder
   lastError?: Prisma.SortOrder
@@ -432,6 +454,7 @@ export type HarnessDomainOutboxCreateWithoutHandoffInput = {
   eventId: string
   requestId: string
   rootJobId: string
+  dispatchJobId?: string | null
   envelope: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Date | string | null
   failedAt?: Date | string | null
@@ -443,6 +466,7 @@ export type HarnessDomainOutboxUncheckedCreateWithoutHandoffInput = {
   eventId: string
   requestId: string
   rootJobId: string
+  dispatchJobId?: string | null
   envelope: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Date | string | null
   failedAt?: Date | string | null
@@ -470,6 +494,7 @@ export type HarnessDomainOutboxUpdateWithoutHandoffInput = {
   eventId?: Prisma.StringFieldUpdateOperationsInput | string
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   rootJobId?: Prisma.StringFieldUpdateOperationsInput | string
+  dispatchJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   envelope?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -481,6 +506,7 @@ export type HarnessDomainOutboxUncheckedUpdateWithoutHandoffInput = {
   eventId?: Prisma.StringFieldUpdateOperationsInput | string
   requestId?: Prisma.StringFieldUpdateOperationsInput | string
   rootJobId?: Prisma.StringFieldUpdateOperationsInput | string
+  dispatchJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   envelope?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   failedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -495,6 +521,7 @@ export type HarnessDomainOutboxSelect<ExtArgs extends runtime.Types.Extensions.I
   requestId?: boolean
   rootJobId?: boolean
   handoffRef?: boolean
+  dispatchJobId?: boolean
   envelope?: boolean
   publishedAt?: boolean
   failedAt?: boolean
@@ -508,6 +535,7 @@ export type HarnessDomainOutboxSelectCreateManyAndReturn<ExtArgs extends runtime
   requestId?: boolean
   rootJobId?: boolean
   handoffRef?: boolean
+  dispatchJobId?: boolean
   envelope?: boolean
   publishedAt?: boolean
   failedAt?: boolean
@@ -521,6 +549,7 @@ export type HarnessDomainOutboxSelectUpdateManyAndReturn<ExtArgs extends runtime
   requestId?: boolean
   rootJobId?: boolean
   handoffRef?: boolean
+  dispatchJobId?: boolean
   envelope?: boolean
   publishedAt?: boolean
   failedAt?: boolean
@@ -534,6 +563,7 @@ export type HarnessDomainOutboxSelectScalar = {
   requestId?: boolean
   rootJobId?: boolean
   handoffRef?: boolean
+  dispatchJobId?: boolean
   envelope?: boolean
   publishedAt?: boolean
   failedAt?: boolean
@@ -541,7 +571,7 @@ export type HarnessDomainOutboxSelectScalar = {
   createdAt?: boolean
 }
 
-export type HarnessDomainOutboxOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"eventId" | "requestId" | "rootJobId" | "handoffRef" | "envelope" | "publishedAt" | "failedAt" | "lastError" | "createdAt", ExtArgs["result"]["harnessDomainOutbox"]>
+export type HarnessDomainOutboxOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"eventId" | "requestId" | "rootJobId" | "handoffRef" | "dispatchJobId" | "envelope" | "publishedAt" | "failedAt" | "lastError" | "createdAt", ExtArgs["result"]["harnessDomainOutbox"]>
 export type HarnessDomainOutboxInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   handoff?: boolean | Prisma.HarnessDomainHandoffDefaultArgs<ExtArgs>
 }
@@ -562,6 +592,7 @@ export type $HarnessDomainOutboxPayload<ExtArgs extends runtime.Types.Extensions
     requestId: string
     rootJobId: string
     handoffRef: string
+    dispatchJobId: string | null
     envelope: runtime.JsonValue
     publishedAt: Date | null
     failedAt: Date | null
@@ -995,6 +1026,7 @@ export interface HarnessDomainOutboxFieldRefs {
   readonly requestId: Prisma.FieldRef<"HarnessDomainOutbox", 'String'>
   readonly rootJobId: Prisma.FieldRef<"HarnessDomainOutbox", 'String'>
   readonly handoffRef: Prisma.FieldRef<"HarnessDomainOutbox", 'String'>
+  readonly dispatchJobId: Prisma.FieldRef<"HarnessDomainOutbox", 'String'>
   readonly envelope: Prisma.FieldRef<"HarnessDomainOutbox", 'Json'>
   readonly publishedAt: Prisma.FieldRef<"HarnessDomainOutbox", 'DateTime'>
   readonly failedAt: Prisma.FieldRef<"HarnessDomainOutbox", 'DateTime'>
