@@ -5,7 +5,7 @@ import { OutputDispatchJobPayloadSchema } from '../../../jobs/payloads/output-di
 import { HandoffRepository } from '../../publication/handoff.repository.js';
 import { OutboxRepository } from '../../publication/outbox.repository.js';
 import { HarnessDomainOutputEnvelopeSchema } from '../../publication/output-envelope.schema.js';
-import { DomainRoutingRepository } from '../../runs/domain-routing.repository.js';
+import { DomainRoutingRepository } from '../../runs/routing/domain-routing.repository.js';
 
 import { DomainDependencyJoinService } from './domain-dependency-join.service.js';
 import { DomainUnitDispatchService } from './domain-unit-dispatch.service.js';

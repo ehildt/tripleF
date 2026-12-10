@@ -54,8 +54,6 @@ export interface IntentClassifiedLog extends CoreLogData {
   template: IntentResult['template'];
   /** Selected prompt variant. */
   prompt: IntentResult['prompt'];
-  /** Legacy tool selection retained by the current execution bridge. */
-  tools: IntentResult['tools'];
   /** Existing image-preprocessing plan. */
   plan: IntentResult['plan'];
   /** Classifier-proposed domain execution units. */

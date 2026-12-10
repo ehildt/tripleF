@@ -1,15 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BullMQLoggerService } from '@triplef/bullmq-logger';
 import { CoreLoggerService } from '@triplef/core-logger';
-import { Job } from 'bullmq';
+import { Job, UnrecoverableError } from 'bullmq';
 import { vi } from 'vitest';
 
-import { LifecycleService } from '../../dead-letter/services/lifecycle.service.js';
+import { LifecycleService } from '../../dead-letter/services/lifecycle/lifecycle.service.js';
 import { HarnessQueueJobPayload } from '../jobs/harness-job-payload.schema.js';
 import { OutputDispatchService } from '../services/execution/dispatch/output-dispatch.service.js';
 import { DomainUnitJobExecutionService } from '../services/execution/jobs/domain-unit-job-execution.service.js';
 import { ParentRequestExecutionService } from '../services/parent-request/parent-request-execution.service.js';
-import { HarnessRunLifecycleService } from '../services/runs/harness-run-lifecycle.service.js';
+import { HarnessCancellationRelayService } from '../services/queue/harness-cancellation-relay.service.js';
+import { HarnessQueueService } from '../services/queue/harness-queue.service.js';
+import { HarnessRunLifecycleService } from '../services/runs/lifecycle/harness-run-lifecycle.service.js';
 
 import { HarnessProcessor } from './harness.processor.js';
 
@@ -22,8 +24,8 @@ class TestHarnessProcessor extends HarnessProcessor {
     return this.onActive(job);
   }
 
-  testOnFailed(job: Job<HarnessQueueJobPayload>) {
-    return this.onFailed(job);
+  testOnFailed(job: Job<HarnessQueueJobPayload>, error?: Error) {
+    return this.onFailed(job, error);
   }
 }
 
@@ -35,6 +37,7 @@ describe('HarnessProcessor', () => {
   let runLifecycle: HarnessRunLifecycleService;
   let dlqLifecycleService: LifecycleService;
   let bullMQLogger: BullMQLoggerService;
+  let queueService: HarnessQueueService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -86,6 +89,20 @@ describe('HarnessProcessor', () => {
             onJobCompleted: vi.fn(),
           },
         },
+        {
+          provide: HarnessCancellationRelayService,
+          useValue: {
+            subscribe: vi.fn().mockResolvedValue(undefined),
+            cancel: vi.fn(),
+          },
+        },
+        {
+          provide: HarnessQueueService,
+          useValue: {
+            cancel: vi.fn().mockResolvedValue(true),
+            recoverRequestCancellation: vi.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     }).compile();
 
@@ -100,6 +117,7 @@ describe('HarnessProcessor', () => {
     );
     dlqLifecycleService = module.get<LifecycleService>(LifecycleService);
     bullMQLogger = module.get<BullMQLoggerService>(BullMQLoggerService);
+    queueService = module.get(HarnessQueueService);
   });
 
   function createJob(
@@ -130,7 +148,27 @@ describe('HarnessProcessor', () => {
 
     await processor.process(job);
 
-    expect(parentRequests.execute).toHaveBeenCalledWith(job);
+    expect(parentRequests.execute).toHaveBeenCalledWith(job, undefined);
+  });
+
+  it('forwards the worker cancellation signal to the parent owner', async () => {
+    const job = createJob();
+    const controller = new AbortController();
+
+    await processor.process(job, 'token-1', controller.signal);
+
+    expect(parentRequests.execute).toHaveBeenCalledWith(job, controller.signal);
+  });
+
+  it('turns an aborted delivery into permanent non-retrying cancellation', async () => {
+    const job = createJob();
+    const controller = new AbortController();
+    controller.abort(new Error('user-cancelled'));
+
+    await expect(
+      processor.process(job, 'token-1', controller.signal),
+    ).rejects.toBeInstanceOf(UnrecoverableError);
+    expect(parentRequests.execute).not.toHaveBeenCalled();
   });
 
   it('routes domain units to the durable child execution owner', async () => {
@@ -140,12 +178,13 @@ describe('HarnessProcessor', () => {
         requestId: 'req-1',
         rootJobId: 'job-1',
         unitId: 'research-1',
+        attempt: 1,
       },
     });
 
     await processor.process(job);
 
-    expect(domainUnits.execute).toHaveBeenCalledWith(job);
+    expect(domainUnits.execute).toHaveBeenCalledWith(job, undefined);
     expect(parentRequests.execute).not.toHaveBeenCalled();
   });
 
@@ -169,16 +208,16 @@ describe('HarnessProcessor', () => {
     expect(parentRequests.execute).not.toHaveBeenCalled();
   });
 
-  it('normalizes a legacy parent envelope before routing', async () => {
+  it('rejects a pre-envelope parent before routing', async () => {
     const job = createJob();
     job.data = {
       meta: [],
       filters: { requestId: 'req-legacy' },
     } as unknown as HarnessQueueJobPayload;
 
-    await processor.process(job);
+    await expect(processor.process(job)).rejects.toThrow();
 
-    expect(parentRequests.execute).toHaveBeenCalledWith(job);
+    expect(parentRequests.execute).not.toHaveBeenCalled();
   });
 
   it.each<HarnessQueueJobPayload>([
@@ -216,12 +255,31 @@ describe('HarnessProcessor', () => {
     expect(runLifecycle.onFailed).toHaveBeenCalledWith(
       job,
       expect.any(Function),
+      { permanent: false },
     );
-    expect(domainUnits.onFailed).toHaveBeenCalledWith(job);
+    expect(domainUnits.onFailed).toHaveBeenCalledWith(job, false);
     expect(parentRequests.execute).not.toHaveBeenCalled();
   });
 
   describe('onCompleted', () => {
+    it('reconciles cancellation after an internal child completes', async () => {
+      const job = createJob({
+        data: {
+          kind: 'domain-unit',
+          requestId: 'req-1',
+          rootJobId: 'job-1',
+          unitId: 'research-1',
+          attempt: 1,
+        },
+      });
+
+      await processor.testOnCompleted(job);
+
+      expect(queueService.recoverRequestCancellation).toHaveBeenCalledWith(
+        'req-1',
+      );
+    });
+
     it('logs to BullMQ and delegates to LifecycleService', async () => {
       const job = createJob();
 
@@ -229,6 +287,9 @@ describe('HarnessProcessor', () => {
 
       expect(bullMQLogger.log).toHaveBeenCalledWith(job, 'completed');
       expect(dlqLifecycleService.onJobCompleted).toHaveBeenCalledWith(job);
+      expect(queueService.recoverRequestCancellation).toHaveBeenCalledWith(
+        'req-1',
+      );
     });
   });
 
@@ -249,14 +310,29 @@ describe('HarnessProcessor', () => {
       await processor.testOnFailed(job);
 
       expect(bullMQLogger.error).toHaveBeenCalledWith(job, 'failed');
-      expect(domainUnits.onFailed).toHaveBeenCalledWith(job);
+      expect(domainUnits.onFailed).toHaveBeenCalledWith(job, false);
       expect(runLifecycle.onFailed).toHaveBeenCalledWith(
         job,
         expect.any(Function),
+        { permanent: false },
       );
     });
 
-    it('logs canceled status and delegates the failed job', async () => {
+    it('marks actual UnrecoverableError failures as permanent', async () => {
+      const job = createJob({ attemptsMade: 1 });
+      const error = new UnrecoverableError('invalid provider response');
+
+      await processor.testOnFailed(job, error);
+
+      expect(domainUnits.onFailed).toHaveBeenCalledWith(job, true);
+      expect(runLifecycle.onFailed).toHaveBeenCalledWith(
+        job,
+        expect.any(Function),
+        { permanent: true },
+      );
+    });
+
+    it('logs canceled status and reconciles the durable cancellation tree', async () => {
       const job = createJob({
         attemptsMade: 1,
         failedReason: 'canceled by user',
@@ -265,10 +341,14 @@ describe('HarnessProcessor', () => {
       await processor.testOnFailed(job);
 
       expect(bullMQLogger.log).toHaveBeenCalledWith(job, 'canceled');
-      expect(domainUnits.onFailed).toHaveBeenCalledWith(job);
+      expect(domainUnits.onFailed).toHaveBeenCalledWith(job, false);
       expect(runLifecycle.onFailed).toHaveBeenCalledWith(
         job,
         expect.any(Function),
+        { permanent: false },
+      );
+      expect(queueService.recoverRequestCancellation).toHaveBeenCalledWith(
+        'req-1',
       );
     });
   });

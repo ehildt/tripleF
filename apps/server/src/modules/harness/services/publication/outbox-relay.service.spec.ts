@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DomainRoutingRepository } from '../runs/domain-routing.repository.js';
+import type { DomainRoutingRepository } from '../runs/routing/domain-routing.repository.js';
 
 import { createOutputDispatchJobId } from './helpers/create-output-dispatch-job-id.helper.js';
 import { HandoffRepository } from './handoff.repository.js';

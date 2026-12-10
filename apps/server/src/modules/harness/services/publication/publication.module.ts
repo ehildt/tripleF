@@ -2,6 +2,7 @@ import { DynamicModule, Module } from '@nestjs/common';
 
 import { DatabaseModule } from '../../../database/database.module.js';
 import { DomainsModule } from '../../domains/domains.module.js';
+import { HarnessQueueModule } from '../queue/harness-queue.module.js';
 import { RunsModule } from '../runs/runs.module.js';
 
 import { DomainUnitCompletionRepository } from './domain-unit-completion.repository.js';
@@ -28,6 +29,7 @@ export class PublicationModule {
     imports: [
       DatabaseModule.register(),
       DomainsModule.register(),
+      HarnessQueueModule.register(),
       RunsModule.register(),
     ],
     providers: [

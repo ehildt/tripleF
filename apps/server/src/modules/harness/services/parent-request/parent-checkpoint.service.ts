@@ -4,11 +4,11 @@ import type { HarnessDomainRun } from '../../../../generated/prisma/client.js';
 import { DomainRegistryService } from '../../domains/registry/domain-registry.service.js';
 import { createDomainAvailabilityRequest } from '../../helpers/planning/create-domain-availability-request.helper.js';
 import type { HarnessContext } from '../context/harness-context.types.js';
-import { createDomainPlanHash } from '../runs/create-domain-plan-hash.helper.js';
-import { DomainPlanRepository } from '../runs/domain-plan.repository.js';
 import { HARNESS_DOMAIN_PLAN_VERSION } from '../runs/harness-run.constant.js';
-import { HarnessInterpretationCheckpointSchema } from '../runs/harness-run-checkpoint.schema.js';
-import { restoreDomainPlan } from '../runs/helpers/restore-domain-plan.helper.js';
+import { DomainPlanRepository } from '../runs/plan/domain-plan.repository.js';
+import { HarnessInterpretationCheckpointSchema } from '../runs/plan/harness-run-checkpoint.schema.js';
+import { createDomainPlanHash } from '../runs/plan/helpers/create-domain-plan-hash.helper.js';
+import { restoreDomainPlan } from '../runs/plan/helpers/restore-domain-plan.helper.js';
 
 /** Restores a validated parent checkpoint without repeating interpretation. */
 @Injectable()

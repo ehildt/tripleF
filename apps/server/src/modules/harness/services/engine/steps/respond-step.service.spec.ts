@@ -98,7 +98,6 @@ describe('RespondStepService', () => {
     ctx.outputs.intent = {
       template: 'text',
       prompt: 'default',
-      tools: [],
       getDate: true,
       imageCount: 0,
       videoCount: 0,
@@ -126,7 +125,7 @@ describe('RespondStepService', () => {
     expect(ctx.outputs.outputTokens).toBe(13);
   });
 
-  it('executes Assistant without tools and preserves request options', async () => {
+  it('executes Assistant and preserves request options', async () => {
     (action.execute as any).mockResolvedValue({
       content: 'ASSISTANT_OK',
       inputTokens: 20,
@@ -139,7 +138,6 @@ describe('RespondStepService', () => {
     ctx.outputs.intent = {
       template: 'text',
       prompt: 'default',
-      tools: ['memory-partition-recall'],
       getDate: true,
       imageCount: 0,
       videoCount: 0,
@@ -155,7 +153,6 @@ describe('RespondStepService', () => {
 
     await service.executeAssistant(ctx);
 
-    expect(ctx.outputs.intent?.tools).toEqual([]);
     expect(action.execute).toHaveBeenCalledWith(
       expect.objectContaining({
         model: 'model',
@@ -186,7 +183,6 @@ describe('RespondStepService', () => {
     ctx.outputs.intent = {
       template: 'describe',
       prompt: 'default',
-      tools: [],
       getDate: true,
       imageCount: 0,
       videoCount: 0,
@@ -223,7 +219,6 @@ describe('RespondStepService', () => {
     ctx.outputs.intent = {
       template: 'describe',
       prompt: 'default',
-      tools: [],
       getDate: true,
       imageCount: 0,
       videoCount: 0,

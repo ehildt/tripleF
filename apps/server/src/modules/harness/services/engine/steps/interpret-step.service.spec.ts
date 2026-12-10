@@ -1,7 +1,7 @@
 import type { CoreLoggerService } from '@triplef/core-logger';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { DomainPlanRepository } from '../../runs/domain-plan.repository.js';
+import type { DomainPlanRepository } from '../../runs/plan/domain-plan.repository.js';
 
 import type { ClarificationLocalizationService } from './interpretation/clarification-localization.service.js';
 import type { ClarificationResolutionService } from './interpretation/clarification-resolution.service.js';

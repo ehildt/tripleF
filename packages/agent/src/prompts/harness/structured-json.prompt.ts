@@ -6,19 +6,16 @@ import { INTENT_LANGUAGE_FIELD_RULE } from './intent-selection/language-rules.pr
 
 /** Render the intent schema and its structured-output rules for classification. */
 export function buildStructuredJsonPrompt(): string {
-  return buildStructuredPrompt(
-    IntentSchema,
-    {
-      before: 'OUTPUT FORMAT — you must output ONLY valid JSON matching this exact schema:',
-      after: `
+  return buildStructuredPrompt(IntentSchema, {
+    before: 'OUTPUT FORMAT — you must output ONLY valid JSON matching this exact schema:',
+    after: `
 RULES:
 - No markdown code fences.
 - No explanations, preamble, or postscript.
 - Never output undefined or null. Omit optional fields you cannot fill.
 - Prompt must be one of the valid variants for the selected template.
-- Tools array must contain only exact tool names from the enabled list.
 - executionPlan must contain only advertised domain IDs and bounded execution units with unique IDs and valid dependsOn references. Keep it empty when no additional domain work is needed.
-- Do NOT use category names (imageSearch, newsSearch, videoSearch, pageFetch) as tool names.
+- executionPlan is the only representation of additional domain work. Do not output a tools field or internal tool names.
 - contextSummary: MUST be in the language identified by the "language" field.
 - clarificationQuestion: MUST be in the language identified by the "language" field.
 - reasoning: MUST be in the language identified by the "language" field.
@@ -32,7 +29,5 @@ RULES:
 
 FINAL REMINDER:
 - Output ONLY valid JSON matching the exact schema above. No markdown code fences, no explanations, preamble, or postscript.`,
-    },
-    { overrides: { tools: '["toolName"]' } },
-  );
+  });
 }

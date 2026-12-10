@@ -5,8 +5,8 @@ import { Job } from 'bullmq';
 import { HarnessStepEngineService } from '../engine/harness-step-engine.service.js';
 import { PublicationRecoveryService } from '../publication/publication-recovery.service.js';
 import { HarnessCancellationService } from '../queue/harness-cancellation.service.js';
-import { HarnessRunLifecycleService } from '../runs/harness-run-lifecycle.service.js';
-import { resolveHarnessRunStatus } from '../runs/resolve-harness-run-status.helper.js';
+import { HarnessRunLifecycleService } from '../runs/lifecycle/harness-run-lifecycle.service.js';
+import { resolveHarnessRunStatus } from '../runs/lifecycle/helpers/resolve-harness-run-status.helper.js';
 
 import { DurableParentContextService } from './durable-parent-context.service.js';
 import { ParentSuspensionService } from './parent-suspension.service.js';
@@ -25,7 +25,7 @@ export class ParentRequestExecutionService {
   ) {}
 
   /** Execute, suspend, or resume a parent after payload validation. */
-  async execute(job: Job<unknown>): Promise<void> {
+  async execute(job: Job<unknown>, workerSignal?: AbortSignal): Promise<void> {
     this.logger.info(ParentRequestExecutionService.name, {
       msg: 'building context',
       jobId: job.id,
@@ -42,7 +42,9 @@ export class ParentRequestExecutionService {
 
     await this.publicationRecovery.reconcile('commit');
     const controller = this.cancellationService.register(ctx.requestId);
-    ctx.abortSignal = controller.signal;
+    ctx.abortSignal = workerSignal
+      ? AbortSignal.any([controller.signal, workerSignal])
+      : controller.signal;
 
     try {
       this.logger.info(ParentRequestExecutionService.name, {
@@ -51,7 +53,10 @@ export class ParentRequestExecutionService {
         jobId: job.id,
       });
 
-      if (!(await this.suspension.applyChildFailure(job, ctx)))
+      if (run.cancelRequestedAt || ctx.abortSignal.aborted) {
+        ctx.done = true;
+        ctx.doneReason = 'cancelled';
+      } else if (!(await this.suspension.applyChildFailure(job, ctx)))
         await this.suspension.run(job, ctx, this.stepEngine);
     } finally {
       this.cancellationService.deregister(ctx.requestId, { quiet: true });
@@ -60,8 +65,7 @@ export class ParentRequestExecutionService {
     // A user cancel aborts the controller with an Error reason; the quiet
     // deregister above only fires when the run finished on its own.
     const cancelledByUser =
-      controller.signal.aborted &&
-      controller.signal.reason !== 'deregister-quiet';
+      ctx.abortSignal.aborted && ctx.abortSignal.reason !== 'deregister-quiet';
 
     const runStatus = resolveHarnessRunStatus(
       ctx.doneReason,

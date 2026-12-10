@@ -24,14 +24,12 @@ export class RespondStepService implements StepHandler {
 
   /** Execute the tool-free primary Assistant role in the minimal dynamic plan. */
   executeAssistant(ctx: HarnessContext): Promise<void> {
-    if (ctx.outputs.intent) ctx.outputs.intent.tools = [];
     return this.execute(ctx);
   }
 
   async execute(ctx: HarnessContext): Promise<void> {
-    if (!ctx.outputs.intent) {
+    if (!ctx.outputs.intent)
       throw new Error('Missing interpret output — respond cannot run');
-    }
 
     const status = resolveRespondStatus(ctx);
     if (status) await this.events.emitStatus(ctx, status);
@@ -43,12 +41,14 @@ export class RespondStepService implements StepHandler {
       ctx,
       gallery.responseItems,
     );
+
     const data = this.dataGuards.apply(
       ctx,
       generated.data,
       gallery.limitedItems,
       gallery.responseItems,
     );
+
     await this.finalization.finalize(
       ctx,
       { ...generated, data },

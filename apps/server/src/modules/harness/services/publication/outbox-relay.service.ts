@@ -5,7 +5,7 @@ import { Queue } from 'bullmq';
 import type { HarnessDomainOutbox } from '../../../../generated/prisma/client.js';
 import { HARNESS_QUEUE } from '../../../queue/constants/queue.constants.js';
 import { OutputDispatchJobPayloadSchema } from '../../jobs/payloads/output-dispatch-job-payload.schema.js';
-import { DomainRoutingRepository } from '../runs/domain-routing.repository.js';
+import { DomainRoutingRepository } from '../runs/routing/domain-routing.repository.js';
 
 import { createOutputDispatchJobId } from './helpers/create-output-dispatch-job-id.helper.js';
 import { HandoffRepository } from './handoff.repository.js';

@@ -15,6 +15,7 @@ describe('HarnessQueueJobPayloadSchema', () => {
       requestId: 'req-1',
       rootJobId: 'job-1',
       unitId: 'research-1',
+      attempt: 1,
     },
     {
       kind: 'output-dispatch',
@@ -35,7 +36,7 @@ describe('HarnessQueueJobPayloadSchema', () => {
     expect(HarnessQueueJobPayloadSchema.parse(payload)).toEqual(payload);
   });
 
-  it('rejects an unknown kind and missing request identity', () => {
+  it('rejects an unknown kind, missing request identity, and pre-envelope parents', () => {
     expect(() =>
       HarnessQueueJobPayloadSchema.parse({ kind: 'unknown', requestId: 'r' }),
     ).toThrow();
@@ -44,6 +45,21 @@ describe('HarnessQueueJobPayloadSchema', () => {
         kind: 'domain-unit',
         rootJobId: 'job-1',
         unitId: 'research-1',
+        attempt: 1,
+      }),
+    ).toThrow();
+    expect(() =>
+      HarnessQueueJobPayloadSchema.parse({
+        kind: 'domain-unit',
+        requestId: 'req-1',
+        rootJobId: 'job-1',
+        unitId: 'research-1',
+      }),
+    ).toThrow();
+    expect(() =>
+      HarnessQueueJobPayloadSchema.parse({
+        meta: [],
+        filters: { requestId: 'legacy-request' },
       }),
     ).toThrow();
   });
@@ -63,6 +79,7 @@ describe('HarnessQueueJobPayloadSchema', () => {
         requestId: 'req-1',
         rootJobId: 'job-1',
         unitId: 'research-1',
+        attempt: 1,
         context: { steps: new Map() },
       }),
     ).toThrow();

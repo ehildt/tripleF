@@ -16,8 +16,8 @@ import { extractVideoCountFromToolResults } from '../../helpers/media/extract-vi
 import { filterExistingGalleryItems } from '../../helpers/media/filter-existing-gallery-items.helper.js';
 import { HarnessContext } from '../context/harness-context.types.js';
 import { mapStreamMeta } from '../helpers/map-stream-meta.helper.js';
-import { resolveHarnessRunStatus } from '../runs/resolve-harness-run-status.helper.js';
-import type { HarnessTerminalRunStatus } from '../runs/resolve-harness-run-status.helper.types.js';
+import { resolveHarnessRunStatus } from '../runs/lifecycle/helpers/resolve-harness-run-status.helper.js';
+import type { HarnessTerminalRunStatus } from '../runs/lifecycle/helpers/resolve-harness-run-status.helper.types.js';
 
 import { resolveFinalContentError } from './helpers/resolve-final-content-error.helper.js';
 

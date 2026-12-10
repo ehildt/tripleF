@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import { DEFAULT_MEDIA_COUNT } from '../constants/media-counts.constant.js';
 import { DomainExecutionPlanSchema } from '../domain-contracts/domain-execution.schema.js';
-import { ALL_TOOL_NAMES, VARIANT_NAMES } from '../helpers/tools/tool-registry.constant.js';
+import { VARIANT_NAMES } from '../helpers/tools/tool-registry.constant.js';
 
 /** Default prompt variant used when the user selects no explicit style. */
 export const DEFAULT_VARIANT_ID = 'default';
@@ -77,8 +77,6 @@ export const IntentSchema = z.object({
       'Selected prompt variant for the template. Use "default" unless the user explicitly asks for a specific style.',
     ),
 
-  tools: z.array(z.enum(ALL_TOOL_NAMES)).describe('List of tool names the model decided to invoke.'),
-
   getDate: z
     .boolean()
     .default(true)
@@ -89,16 +87,16 @@ export const IntentSchema = z.object({
   imageCount: z
     .preprocess((val) => (val === null ? 0 : val), z.number().int().min(0).max(50).default(0))
     .describe(
-      `Number of images to retrieve when an imageSearch tool is selected. Only set when the user explicitly requests a specific number; otherwise omit or set to 0 and the system will default to ${DEFAULT_MEDIA_COUNT}.`,
+      `Number of images to retrieve when a Media unit discovers images. Only set when the user explicitly requests a specific number; otherwise omit or set to 0 and the system will default to ${DEFAULT_MEDIA_COUNT}.`,
     ),
 
   videoCount: z
     .preprocess((val) => (val === null ? 0 : val), z.number().int().min(0).max(50).default(0))
     .describe(
-      `Number of videos to retrieve when a videoSearch tool is selected. Only set when the user explicitly requests a specific number; otherwise omit or set to 0 and the system will default to ${DEFAULT_MEDIA_COUNT}.`,
+      `Number of videos to retrieve when a Media unit discovers videos. Only set when the user explicitly requests a specific number; otherwise omit or set to 0 and the system will default to ${DEFAULT_MEDIA_COUNT}.`,
     ),
 
-  reasoning: z.string().describe('Short explanation of why this template, prompt, and these tools were chosen.'),
+  reasoning: z.string().describe('Short explanation of why this template, prompt, and domain plan were chosen.'),
 
   contextSummary: z
     .string()
@@ -110,7 +108,9 @@ export const IntentSchema = z.object({
   needsClarification: z
     .boolean()
     .default(false)
-    .describe('When true, the request is too ambiguous to classify — set this instead of picking template/tools.'),
+    .describe(
+      'When true, the request is too ambiguous to classify — set this instead of picking a template or domain plan.',
+    ),
 
   clarificationQuestion: z
     .string()

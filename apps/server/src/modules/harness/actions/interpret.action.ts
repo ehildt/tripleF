@@ -32,28 +32,24 @@ export class InterpretActionService {
   ) {}
 
   /**
-   * Phase 1 — Interpret.
-   *
    * Classifies the user intent and produces an execution plan:
    * - selected template + prompt variant
-   * - external tools to invoke
+   * - additional domain execution units
    * - image processing plan (resize + optional preprocessing variants)
    *
-   * No tools are executed and no response is produced here.
+   * No domain work is executed and no response is produced here.
    */
   async execute(params: InterpretParams): Promise<InterpretResult> {
     // Capture one durable limit per request; live updates affect later requests.
     const { maxAttempts } = this.interpretOverrides.getConfig();
-    const { enabledToolNames, domainCapabilities } =
-      this.classifierCapabilities.getSnapshot({
-        filters: params.filters,
-        visionAvailable: params.visionAvailable,
-        hasAttachments: params.hasAttachments,
-      });
+    const { domainCapabilities } = this.classifierCapabilities.getSnapshot({
+      filters: params.filters,
+      visionAvailable: params.visionAvailable,
+      hasAttachments: params.hasAttachments,
+    });
 
     const classifyMessages: InputMessage[] = buildClassifyMessages({
       messages: params.messages,
-      enabledToolNames,
       language: params.language,
       memoryProbe: params.memoryProbe,
       personaName: params.personaName,
@@ -73,12 +69,12 @@ export class InterpretActionService {
       const stream = await this.aiSdkService.streamChat({
         model: params.model,
         messages: classifyMessages,
+        abortSignal: params.abortSignal,
         providerOptions: buildProviderOptions({
           keepAlive: params.keepAlive,
           numCtx: params.numCtx,
           think: params.think,
         }),
-        abortSignal: params.abortSignal,
       });
 
       const { content, inputTokens, outputTokens } =
@@ -97,12 +93,7 @@ export class InterpretActionService {
       let domainPlan: CompiledDomainPlan;
 
       try {
-        intent = parseIntent(
-          params.requestId,
-          content,
-          enabledToolNames,
-          domainCapabilities,
-        );
+        intent = parseIntent(params.requestId, content, domainCapabilities);
         domainPlan = compileDomainPlan({
           requestId: params.requestId,
           plan: intent.executionPlan,

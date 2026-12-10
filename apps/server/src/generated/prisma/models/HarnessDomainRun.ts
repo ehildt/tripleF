@@ -44,6 +44,8 @@ export type HarnessDomainRunMinAggregateOutputType = {
   status: $Enums.HarnessDomainRunStatus | null
   planVersion: number | null
   planHash: string | null
+  cancelRequestedAt: Date | null
+  cancelReason: string | null
   createdAt: Date | null
   updatedAt: Date | null
   startedAt: Date | null
@@ -57,6 +59,8 @@ export type HarnessDomainRunMaxAggregateOutputType = {
   status: $Enums.HarnessDomainRunStatus | null
   planVersion: number | null
   planHash: string | null
+  cancelRequestedAt: Date | null
+  cancelReason: string | null
   createdAt: Date | null
   updatedAt: Date | null
   startedAt: Date | null
@@ -72,6 +76,8 @@ export type HarnessDomainRunCountAggregateOutputType = {
   planHash: number
   interpretation: number
   parentPayload: number
+  cancelRequestedAt: number
+  cancelReason: number
   createdAt: number
   updatedAt: number
   startedAt: number
@@ -97,6 +103,8 @@ export type HarnessDomainRunMinAggregateInputType = {
   status?: true
   planVersion?: true
   planHash?: true
+  cancelRequestedAt?: true
+  cancelReason?: true
   createdAt?: true
   updatedAt?: true
   startedAt?: true
@@ -110,6 +118,8 @@ export type HarnessDomainRunMaxAggregateInputType = {
   status?: true
   planVersion?: true
   planHash?: true
+  cancelRequestedAt?: true
+  cancelReason?: true
   createdAt?: true
   updatedAt?: true
   startedAt?: true
@@ -125,6 +135,8 @@ export type HarnessDomainRunCountAggregateInputType = {
   planHash?: true
   interpretation?: true
   parentPayload?: true
+  cancelRequestedAt?: true
+  cancelReason?: true
   createdAt?: true
   updatedAt?: true
   startedAt?: true
@@ -227,6 +239,8 @@ export type HarnessDomainRunGroupByOutputType = {
   planHash: string | null
   interpretation: runtime.JsonValue | null
   parentPayload: runtime.JsonValue | null
+  cancelRequestedAt: Date | null
+  cancelReason: string | null
   createdAt: Date
   updatedAt: Date
   startedAt: Date | null
@@ -265,6 +279,8 @@ export type HarnessDomainRunWhereInput = {
   planHash?: Prisma.StringNullableFilter<"HarnessDomainRun"> | string | null
   interpretation?: Prisma.JsonNullableFilter<"HarnessDomainRun">
   parentPayload?: Prisma.JsonNullableFilter<"HarnessDomainRun">
+  cancelRequestedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainRun"> | Date | string | null
+  cancelReason?: Prisma.StringNullableFilter<"HarnessDomainRun"> | string | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainRun"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"HarnessDomainRun"> | Date | string
   startedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainRun"> | Date | string | null
@@ -283,6 +299,8 @@ export type HarnessDomainRunOrderByWithRelationInput = {
   planHash?: Prisma.SortOrderInput | Prisma.SortOrder
   interpretation?: Prisma.SortOrderInput | Prisma.SortOrder
   parentPayload?: Prisma.SortOrderInput | Prisma.SortOrder
+  cancelRequestedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -304,6 +322,8 @@ export type HarnessDomainRunWhereUniqueInput = Prisma.AtLeast<{
   planHash?: Prisma.StringNullableFilter<"HarnessDomainRun"> | string | null
   interpretation?: Prisma.JsonNullableFilter<"HarnessDomainRun">
   parentPayload?: Prisma.JsonNullableFilter<"HarnessDomainRun">
+  cancelRequestedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainRun"> | Date | string | null
+  cancelReason?: Prisma.StringNullableFilter<"HarnessDomainRun"> | string | null
   createdAt?: Prisma.DateTimeFilter<"HarnessDomainRun"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"HarnessDomainRun"> | Date | string
   startedAt?: Prisma.DateTimeNullableFilter<"HarnessDomainRun"> | Date | string | null
@@ -322,6 +342,8 @@ export type HarnessDomainRunOrderByWithAggregationInput = {
   planHash?: Prisma.SortOrderInput | Prisma.SortOrder
   interpretation?: Prisma.SortOrderInput | Prisma.SortOrder
   parentPayload?: Prisma.SortOrderInput | Prisma.SortOrder
+  cancelRequestedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -345,6 +367,8 @@ export type HarnessDomainRunScalarWhereWithAggregatesInput = {
   planHash?: Prisma.StringNullableWithAggregatesFilter<"HarnessDomainRun"> | string | null
   interpretation?: Prisma.JsonNullableWithAggregatesFilter<"HarnessDomainRun">
   parentPayload?: Prisma.JsonNullableWithAggregatesFilter<"HarnessDomainRun">
+  cancelRequestedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"HarnessDomainRun"> | Date | string | null
+  cancelReason?: Prisma.StringNullableWithAggregatesFilter<"HarnessDomainRun"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"HarnessDomainRun"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"HarnessDomainRun"> | Date | string
   startedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"HarnessDomainRun"> | Date | string | null
@@ -360,6 +384,8 @@ export type HarnessDomainRunCreateInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -378,6 +404,8 @@ export type HarnessDomainRunUncheckedCreateInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -396,6 +424,8 @@ export type HarnessDomainRunUpdateInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -414,6 +444,8 @@ export type HarnessDomainRunUncheckedUpdateInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -432,6 +464,8 @@ export type HarnessDomainRunCreateManyInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -447,6 +481,8 @@ export type HarnessDomainRunUpdateManyMutationInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -462,6 +498,8 @@ export type HarnessDomainRunUncheckedUpdateManyInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -477,6 +515,8 @@ export type HarnessDomainRunCountOrderByAggregateInput = {
   planHash?: Prisma.SortOrder
   interpretation?: Prisma.SortOrder
   parentPayload?: Prisma.SortOrder
+  cancelRequestedAt?: Prisma.SortOrder
+  cancelReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrder
@@ -495,6 +535,8 @@ export type HarnessDomainRunMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   planVersion?: Prisma.SortOrder
   planHash?: Prisma.SortOrder
+  cancelRequestedAt?: Prisma.SortOrder
+  cancelReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrder
@@ -508,6 +550,8 @@ export type HarnessDomainRunMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   planVersion?: Prisma.SortOrder
   planHash?: Prisma.SortOrder
+  cancelRequestedAt?: Prisma.SortOrder
+  cancelReason?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   startedAt?: Prisma.SortOrder
@@ -587,6 +631,8 @@ export type HarnessDomainRunCreateWithoutUnitsInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -604,6 +650,8 @@ export type HarnessDomainRunUncheckedCreateWithoutUnitsInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -637,6 +685,8 @@ export type HarnessDomainRunUpdateWithoutUnitsInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -654,6 +704,8 @@ export type HarnessDomainRunUncheckedUpdateWithoutUnitsInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -671,6 +723,8 @@ export type HarnessDomainRunCreateWithoutDependenciesInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -688,6 +742,8 @@ export type HarnessDomainRunUncheckedCreateWithoutDependenciesInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -721,6 +777,8 @@ export type HarnessDomainRunUpdateWithoutDependenciesInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -738,6 +796,8 @@ export type HarnessDomainRunUncheckedUpdateWithoutDependenciesInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -755,6 +815,8 @@ export type HarnessDomainRunCreateWithoutSubscriptionsInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -772,6 +834,8 @@ export type HarnessDomainRunUncheckedCreateWithoutSubscriptionsInput = {
   planHash?: string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Date | string | null
+  cancelReason?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   startedAt?: Date | string | null
@@ -805,6 +869,8 @@ export type HarnessDomainRunUpdateWithoutSubscriptionsInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -822,6 +888,8 @@ export type HarnessDomainRunUncheckedUpdateWithoutSubscriptionsInput = {
   planHash?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   interpretation?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   parentPayload?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  cancelRequestedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   startedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -888,6 +956,8 @@ export type HarnessDomainRunSelect<ExtArgs extends runtime.Types.Extensions.Inte
   planHash?: boolean
   interpretation?: boolean
   parentPayload?: boolean
+  cancelRequestedAt?: boolean
+  cancelReason?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   startedAt?: boolean
@@ -907,6 +977,8 @@ export type HarnessDomainRunSelectCreateManyAndReturn<ExtArgs extends runtime.Ty
   planHash?: boolean
   interpretation?: boolean
   parentPayload?: boolean
+  cancelRequestedAt?: boolean
+  cancelReason?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   startedAt?: boolean
@@ -922,6 +994,8 @@ export type HarnessDomainRunSelectUpdateManyAndReturn<ExtArgs extends runtime.Ty
   planHash?: boolean
   interpretation?: boolean
   parentPayload?: boolean
+  cancelRequestedAt?: boolean
+  cancelReason?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   startedAt?: boolean
@@ -937,13 +1011,15 @@ export type HarnessDomainRunSelectScalar = {
   planHash?: boolean
   interpretation?: boolean
   parentPayload?: boolean
+  cancelRequestedAt?: boolean
+  cancelReason?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   startedAt?: boolean
   finishedAt?: boolean
 }
 
-export type HarnessDomainRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"requestId" | "rootJobId" | "attempt" | "status" | "planVersion" | "planHash" | "interpretation" | "parentPayload" | "createdAt" | "updatedAt" | "startedAt" | "finishedAt", ExtArgs["result"]["harnessDomainRun"]>
+export type HarnessDomainRunOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"requestId" | "rootJobId" | "attempt" | "status" | "planVersion" | "planHash" | "interpretation" | "parentPayload" | "cancelRequestedAt" | "cancelReason" | "createdAt" | "updatedAt" | "startedAt" | "finishedAt", ExtArgs["result"]["harnessDomainRun"]>
 export type HarnessDomainRunInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   units?: boolean | Prisma.HarnessDomainRun$unitsArgs<ExtArgs>
   dependencies?: boolean | Prisma.HarnessDomainRun$dependenciesArgs<ExtArgs>
@@ -969,9 +1045,16 @@ export type $HarnessDomainRunPayload<ExtArgs extends runtime.Types.Extensions.In
     planHash: string | null
     interpretation: runtime.JsonValue | null
     /**
-     * * Original normalized parent command used to rebuild children without queue retention.
+     * *
+     *    * Original normalized parent command used to rebuild children without queue retention.
      */
     parentPayload: runtime.JsonValue | null
+    /**
+     * *
+     *    * Cooperative user cancellation visible to current and future workers.
+     */
+    cancelRequestedAt: Date | null
+    cancelReason: string | null
     createdAt: Date
     updatedAt: Date
     startedAt: Date | null
@@ -1410,6 +1493,8 @@ export interface HarnessDomainRunFieldRefs {
   readonly planHash: Prisma.FieldRef<"HarnessDomainRun", 'String'>
   readonly interpretation: Prisma.FieldRef<"HarnessDomainRun", 'Json'>
   readonly parentPayload: Prisma.FieldRef<"HarnessDomainRun", 'Json'>
+  readonly cancelRequestedAt: Prisma.FieldRef<"HarnessDomainRun", 'DateTime'>
+  readonly cancelReason: Prisma.FieldRef<"HarnessDomainRun", 'String'>
   readonly createdAt: Prisma.FieldRef<"HarnessDomainRun", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"HarnessDomainRun", 'DateTime'>
   readonly startedAt: Prisma.FieldRef<"HarnessDomainRun", 'DateTime'>

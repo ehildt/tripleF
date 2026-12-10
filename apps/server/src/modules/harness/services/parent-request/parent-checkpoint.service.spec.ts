@@ -5,10 +5,10 @@ import type { DomainRegistryService } from '../../domains/registry/domain-regist
 import type { CompiledDomainPlan } from '../../helpers/planning/compile-domain-plan.helper.types.js';
 import { createHarnessContext } from '../engine/steps/test-fixtures/create-harness-context.fixture.js';
 import { createIntentResult } from '../engine/steps/test-fixtures/create-intent-result.fixture.js';
-import { createDomainPlanHash } from '../runs/create-domain-plan-hash.helper.js';
-import { DomainPlanRepository } from '../runs/domain-plan.repository.js';
-import { HarnessInterpretationCheckpointSchema } from '../runs/harness-run-checkpoint.schema.js';
 import { createHarnessParentInputHash } from '../runs/helpers/create-harness-parent-input-hash.helper.js';
+import { DomainPlanRepository } from '../runs/plan/domain-plan.repository.js';
+import { HarnessInterpretationCheckpointSchema } from '../runs/plan/harness-run-checkpoint.schema.js';
+import { createDomainPlanHash } from '../runs/plan/helpers/create-domain-plan-hash.helper.js';
 
 import { ParentCheckpointService } from './parent-checkpoint.service.js';
 
@@ -54,6 +54,8 @@ function createRun(plan = createPlan()): HarnessDomainRun {
     planVersion: 1,
     planHash: createDomainPlanHash(plan),
     parentPayload: null,
+    cancelRequestedAt: null,
+    cancelReason: null,
     interpretation: HarnessInterpretationCheckpointSchema.parse({
       inputHash: INPUT_HASH,
       intent: createIntentResult({ template: 'summary' }),

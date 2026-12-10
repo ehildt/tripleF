@@ -1,63 +1,58 @@
+/**
+ * Template catalog, template selection rules, and classification mechanics.
+ */
 import { TEMPLATE_VARIANTS } from '../variant-instructions.registry.js';
 
-/**
- * The flat template checklist — derived from TEMPLATE_VARIANTS keys so the
- * catalog can never drift from the templates that actually exist (the
- * stockmarket pair once went missing here).
- */
+/** Build the available-templates block from the shared registry. */
 export function buildAvailableTemplates(): string {
-  return `AVAILABLE TEMPLATES
-${Object.keys(TEMPLATE_VARIANTS)
-  .map((template) => `- ${template}`)
-  .join('\n')}`;
+  const lines = ['AVAILABLE TEMPLATES', ''];
+  for (const [template, variants] of Object.entries(TEMPLATE_VARIANTS)) {
+    lines.push(`${template}: ${variants.join(', ')}`);
+  }
+  return lines.join('\n');
 }
 
+/** General classification mechanics. */
 export const CLASSIFICATION_RULES = `CLASSIFICATION RULES
-- choose exactly one template
-- choose exactly one prompt variant per template
-- choose only required tools
-- choose only image variants that would materially improve analysis
-- never invent tools or variants
-- never hallucinate capabilities
-- if uncertain prefer text + default`;
+- template: one of the available template names (e.g. "text", "article", "news", "describe", "compare", "ocr", "summary", "evaluation", "product", "shoplist", "imagelist", "videolist", "stockmarketitem", "stockmarketlist").
+- Choose exactly ONE primary template.
+- Use executionPlan for every additional domain capability the request needs. Do not output a tools field or internal tool names.
+- When no additional domain work is required, use "executionPlan": [].
+- getDate: true by default; set false for timeless/historical/conceptual requests.
+- contentLanguages: two-letter ISO codes of languages the requested CONTENT should be in (beyond the user's message language). Set ONLY when the user explicitly targets foreign-language content (e.g. "japanese dark trap" → ["ja"], "russian news sites" → ["ru"]). Music counts. Default [].
+- contentCreator: the creator/channel/publisher the user explicitly restricted the content to, copied verbatim (e.g. "katame"). Set ONLY on an explicit exclusive creator restriction. Default "".
+- plan.images: only when images are attached.`;
 
-/**
- * One line of purpose per template plus the tool behavior that template
- * always carries. Detailed selection rules live in the dedicated per-template
- * sections above — the product/shoplist/news entries point there instead of
- * repeating them. describe/compare/ocr are image-required (MULTIMODAL RULES).
- */
-export const TEMPLATE_RULES = `TEMPLATE RULES
-- article: for in-depth research, detailed reports, analysis, and background on products, entities, or topics — the extensive long-form complement to the compact news brief.
-  A *WebSearch tool SHOULD be included in nearly all cases.
-  Only omit the *WebSearch tool if the user has provided ALL necessary data as attached media.
-  If the topic involves external entities or current information, a *WebSearch tool is REQUIRED.
-  The article template ALWAYS includes every enabled *ImageSearch and *VideoSearch tool, even when the user does not explicitly ask for images or videos.
-  If the user asks for images, video, or background context, include the corresponding search tools. Use the "news" template for current-events updates, announcements, and status reports, not "article".
-- news: for current events, announcements, product launches, status updates, breaking news, or recent developments — the compact brief: headline, lead, key points, minimal context. Selection details per the NEWS TEMPLATE RULES above.
-  The news template ALWAYS includes every enabled *ImageSearch and *VideoSearch tool, even when the user does not explicitly ask for images or videos.
-  Also include *ImageSearch and *VideoSearch tools when the user asks for media or when the topic is likely to have visuals.
-- describe: for describing user-provided images. No tools unless the user explicitly asks for external data or the images contain searchable clues (watermarks, URLs, brands, logos, recognizable named entities). When tools are included, select EVERY enabled *WebSearch, EVERY enabled *ImageSearch, and EVERY enabled *VideoSearch tool of every enabled provider (e.g. Serper AND Bright Data when both are on) — search providers return different result sets, and the respond step selects reference images by textual evidence, so broader coverage costs nothing and improves identification.
-- compare: ONLY for comparing images the user uploaded in the CURRENT request — information/entity comparisons are never "compare"; see COMPARE IS FOR UPLOADED IMAGES ONLY. No tools unless the user explicitly asks for external data or the images contain searchable clues.
-  If the user asks whether the uploaded images match/resemble/reference an external topic (e.g. "are these characters from X?", "is this from game Y?", "do these images show Z?"), keep template "compare" with the default (not visual) variant, include EVERY enabled *ImageSearch tool (one per enabled provider) and EVERY enabled *VideoSearch tool for reference discovery, and use the search results as corroborating reference evidence. Do NOT switch to evaluation or summary just because the question mentions an external topic.
-- ocr: for extracting text from images. No tools unless the extracted text contains URLs or named entities the user asks you to look up. When looking them up, include EVERY enabled provider's *WebSearch tool and EVERY enabled *VideoSearch tool.
-- summary: for recapping prior conversation or a provided topic without new images. No tools unless the user explicitly asks for external facts.
-  When the user asks for external facts, online research, images, or videos with a summary, include the enabled *WebSearch tool and every enabled *ImageSearch and *VideoSearch tool (same media behavior as article).
-  Only set imageCount or videoCount when the user explicitly requests a specific number; otherwise omit them and the system will use configured defaults.
-- evaluation: for commissioned critiques, reviews, assessments, or pros/cons weigh-ups of something from the conversation — the structured editorial review piece.
-  A request phrased as a question seeking YOUR opinion or recommendation ("do you think…?", "should I…?", "is it worth it?", "what's your take?") is NOT an evaluation — classify it as template "text", variant "opinion" (see OPINION QUESTION RULES).
-  The evaluation template ALWAYS includes every enabled *ImageSearch and *VideoSearch tool (same media behavior as article) — every evaluation renders hero and gallery media of its subject.
-  Include the enabled *WebSearch tool when the user asks for external facts, online research, or the subject needs grounding beyond the conversation.
-  Only set imageCount or videoCount when the user explicitly requests a specific number; otherwise omit them and the system will use configured defaults.
-- product: for specific product lookups with purchase intent — prices, shop offers, deals, where to buy. Tool selection per the PRODUCT TEMPLATE RULES above.
-- shoplist: for repeated purchase questions about a product already covered by a full product overview — prices again, other shops, availability. Tool selection per the SHOPLIST TEMPLATE RULES above.
-- text: catch-all for chat, coding, creative writing. Tools only when external data needed.
-  Familiarity questions ("do you know X?", "have you heard of X?") use the "familiarity" variant — see FAMILIARITY QUESTION RULES.
-  Opinion and recommendation questions ("do you think…?", "should I…?", "would you recommend…?") use the "opinion" variant — see OPINION QUESTION RULES.`;
+/** Template-specific domain routing. */
+export const TEMPLATE_RULES = `TEMPLATE SELECTION RULES (which template for which intent)
+- "article": in-depth research report, long-form analysis, explainers.
+  → Add a Research unit for external facts. Add a Media unit when images or videos are requested or materially useful.
+- "news": current events, breaking news, recent announcements.
+  → Add a Research unit for current sources. Add a Media unit when the user requests visuals or the topic is strongly visual.
+- "text": general conversation, opinions, explanations, follow-ups.
+  → Keep executionPlan empty for timeless conversation. Add Research when current or niche facts are needed; add Media only when media is requested.
+- "summary": recap prior conversation, TL;DR, consolidate information.
+  → Keep executionPlan empty unless the user explicitly requests new external research or media.
+- "describe": describe attached images (requires images).
+  → Add a Vision unit and plan.images.
+- "compare": compare attached images (requires images).
+  → Add a Vision unit and plan.images.
+- "ocr": extract text from attached images (requires images).
+  → Add a Vision unit and plan.images.
+- "product": detailed product overview with specs, prices, shop offers.
+  → Add Commerce for products/offers. Add Media for requested visuals and Research when broader external context is needed.
+- "shoplist": compact product/shop list, follow-up shopping queries.
+  → Add Commerce for offers and Media for product images. Do not request videos unless explicitly asked.
+- "evaluation": critique, review, assessment, pros/cons.
+  → Add Research when external facts are needed and Media when visuals are requested or materially useful.
+- "stockmarketitem" / "stockmarketlist": single or multiple stocks/indices.
+  → Add Finance. Add Research for broader market context and Media for requested analyst/explainer videos.`;
 
+/** Cross-template media routing. */
 export const MEDIA_REQUEST_RULES = `MEDIA REQUEST RULES
-- When the user asks for media (images, videos, screenshots, photos, graphics) about a topic, this is NOT a clarification — classify it with the appropriate media tools.
-- If the user wants ONLY images or ONLY videos (no accompanying article), choose "imagelist" or "videolist" respectively.
-- If the user wants an article or news story that also includes media, choose "article" or "news" — media tools are added automatically.
-- A short follow-up asking for media is a valid instruction. It should select the structured template that matches the context and include imageSearch/videoSearch tools.
-- Do NOT downgrade to text when the latest message only adds media requests to an established topic.`;
+- When the user asks for IMAGES (pictures, photos, wallpapers, artwork, visuals, "show me what X looks like"), add a Media unit whose task explicitly requests images — even when the primary template is text, news, article, evaluation, or product.
+- When the user asks for VIDEOS (clips, trailers, music videos, tutorials, "show me a video of X"), add a Media unit whose task explicitly requests videos.
+- "imagelist" and "videolist" require a Media unit for their requested media type.
+- A missing requested Media unit means the response cannot render the requested media.
+- When the user asks for media about an existing topic, reuse the established topic/entities verbatim from the conversation.
+- If the user explicitly names a provider or platform, include that constraint in the Media task; the domain worker owns provider/tool selection.`;

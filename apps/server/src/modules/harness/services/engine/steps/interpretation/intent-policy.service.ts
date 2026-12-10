@@ -27,7 +27,6 @@ export class IntentPolicyService {
 
     intent.template = 'text';
     intent.prompt = 'default';
-    intent.tools = [];
     intent.plan = {};
     intent.needsClarification = false;
     intent.clarificationQuestion = undefined;

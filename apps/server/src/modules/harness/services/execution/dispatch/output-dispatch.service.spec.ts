@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { HandoffRepository } from '../../publication/handoff.repository.js';
 import type { OutboxRepository } from '../../publication/outbox.repository.js';
-import type { DomainRoutingRepository } from '../../runs/domain-routing.repository.js';
+import type { DomainRoutingRepository } from '../../runs/routing/domain-routing.repository.js';
 
 import type { DomainDependencyJoinService } from './domain-dependency-join.service.js';
 import type { DomainUnitDispatchService } from './domain-unit-dispatch.service.js';

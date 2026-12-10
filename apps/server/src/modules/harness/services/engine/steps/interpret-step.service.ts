@@ -3,7 +3,7 @@ import { CoreLoggerService } from '@triplef/core-logger';
 
 import { HARNESS_ACTIVITY_KEYS } from '../../../helpers/activity/harness-activity.helper.js';
 import type { HarnessContext } from '../../context/harness-context.types.js';
-import { DomainPlanRepository } from '../../runs/domain-plan.repository.js';
+import { DomainPlanRepository } from '../../runs/plan/domain-plan.repository.js';
 import { StepHandler } from '../harness-step.interface.js';
 
 import { ClarificationLocalizationService } from './interpretation/clarification-localization.service.js';
@@ -114,7 +114,6 @@ export class InterpretStepService implements StepHandler {
       language: intent.language,
       template: intent.template,
       prompt: intent.prompt,
-      tools: intent.tools,
       contextSummary: intent.contextSummary,
       needsClarification: intent.needsClarification,
     });

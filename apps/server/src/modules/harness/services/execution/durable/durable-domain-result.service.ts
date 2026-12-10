@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { ObjectStorageService } from '../../../../object-storage/services/object-storage.service.js';
 import { DomainRegistryService } from '../../../domains/registry/domain-registry.service.js';
 import { HandoffRepository } from '../../publication/handoff.repository.js';
-import { DomainPlanRepository } from '../../runs/domain-plan.repository.js';
+import { DomainPlanRepository } from '../../runs/plan/domain-plan.repository.js';
 import type { DomainUnitExecutionRecord } from '../domain-execution-record.model.js';
 
 import { indexDomainUnitChildReceipts } from './helpers/index-domain-unit-child-receipts.helper.js';

@@ -1,4 +1,3 @@
-import { formatToolAvailabilityCatalog } from './helpers/tool-catalog.helper.js';
 import { formatVariantCatalog } from './helpers/variant-catalog.helper.js';
 import {
   buildAvailableTemplates,
@@ -15,7 +14,7 @@ import {
   CLARIFICATION_QUESTION_STYLE,
   CLARIFICATION_RULES,
   FOLLOW_UP_RULES,
-  TOPIC_BASED_TOOL_RULES,
+  TOPIC_BASED_DOMAIN_RULES,
 } from './intent-selection/follow-up.prompt.js';
 import { buildIntentLanguageRules } from './intent-selection/language-rules.prompt.js';
 import {
@@ -28,9 +27,15 @@ import {
   COMPARE_UPLOADED_ONLY_RULES,
   IMAGE_PLAN_RULES,
   IMAGE_REQUIRED_TEMPLATE_GUARDRAIL,
-  IMAGE_SELF_ANALYSIS_TOOL_RULES,
+  IMAGE_SELF_ANALYSIS_DOMAIN_RULES,
   MULTIMODAL_TEMPLATE_RULES,
 } from './intent-selection/multimodal.prompt.js';
+import {
+  CREATOR_RESTRICTION_RULES,
+  MEDIA_COUNT_RULES,
+  OUTPUT_FORMAT_POINTER,
+  RECENCY_RULES,
+} from './intent-selection/shared-rules.prompt.js';
 import {
   IMAGELIST_TEMPLATE_RULES,
   NEWS_TEMPLATE_RULES,
@@ -40,20 +45,6 @@ import {
   VIDEOLIST_TEMPLATE_RULES,
 } from './intent-selection/template-selection.prompt.js';
 import {
-  CREATOR_RESTRICTION_RULES,
-  EXPLICIT_PROVIDER_RULES,
-  FETCH_AFTER_SEARCH_RULES,
-  MEDIA_COUNT_RULES,
-  MEDIA_TYPE_TOOL_RULES,
-  OUTPUT_FORMAT_POINTER,
-  PLACES_TOOL_RULES,
-  RECENCY_RULES,
-  TOOL_DETERMINISM_RULES,
-  TOOL_NAME_RULES,
-  TOOL_SELECTION_MODEL,
-  WHEN_TO_USE_TOOLS_RULES,
-} from './intent-selection/tool-selection.prompt.js';
-import {
   FAMILIARITY_QUESTION_RULES,
   OPINION_QUESTION_RULES,
   VARIANT_SELECTION_RULES,
@@ -61,14 +52,10 @@ import {
 
 /**
  * The intent-classifier system prompt, composed from the section modules in
- * intent-selection/. Each module owns one concern (language, context,
- * templates, tools, multimodal, follow-ups, clarification); the composer
- * fixes their order — the per-template detail sections lead, then the tool
- * catalog and rules, then classification mechanics, examples, and the
- * follow-up/clarification playbook.
+ * intent-selection/. The classifier proposes only response presentation and
+ * public domain execution units. Domain workers own their internal tools.
  */
 export function buildIntentSelectionPrompt(
-  toolNames: string[],
   language?: string,
   domainCapabilities: readonly IntentDomainCapability[] = [],
 ): string {
@@ -90,9 +77,8 @@ You must determine:
 1 response template
 2 prompt variant
 3 primary user intent
-4 required tools to achieve the user's intent
+4 additional domain execution units when an enabled domain pipeline is required
 5 image processing plan (resize + optional variants) when images are attached
-6 additional domain execution units when an enabled domain pipeline is required
 
 ${buildDomainDecompositionPrompt(domainCapabilities)}
 
@@ -125,23 +111,7 @@ ${STOCKMARKET_TEMPLATE_RULES}
 
 ${IMAGE_PLAN_RULES}
 
-${formatToolAvailabilityCatalog(toolNames).join('\n')}
-
-${TOOL_NAME_RULES}
-
-${EXPLICIT_PROVIDER_RULES}
-
 ${CREATOR_RESTRICTION_RULES}
-
-${TOOL_SELECTION_MODEL}
-
-${WHEN_TO_USE_TOOLS_RULES}
-
-${FETCH_AFTER_SEARCH_RULES}
-
-${MEDIA_TYPE_TOOL_RULES}
-
-${PLACES_TOOL_RULES}
 
 ${MEDIA_COUNT_RULES}
 
@@ -155,7 +125,7 @@ ${CLASSIFICATION_RULES}
 
 ${TEMPLATE_RULES}
 
-${IMAGE_SELF_ANALYSIS_TOOL_RULES}
+${IMAGE_SELF_ANALYSIS_DOMAIN_RULES}
 
 ${MEDIA_REQUEST_RULES}
 
@@ -163,7 +133,7 @@ ${TEMPLATE_SELECTION_EXAMPLES}
 
 ${FOLLOW_UP_RULES}
 
-${TOPIC_BASED_TOOL_RULES}
+${TOPIC_BASED_DOMAIN_RULES}
 
 ${CLARIFICATION_RULES}
 
@@ -178,7 +148,5 @@ ${IMAGE_REQUIRED_TEMPLATE_GUARDRAIL}
 ${CLARIFICATION_EXAMPLES}
 
 ${OUTPUT_FORMAT_POINTER}
-
-${TOOL_DETERMINISM_RULES}
 `;
 }

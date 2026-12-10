@@ -20,25 +20,25 @@ export const VARIANT_SELECTION_RULES = `PROMPT SELECTION RULES
 /**
  * "Do you know X?" opens a conversation about a public subject — it is never
  * a report commission, so it always lands on text:familiarity, grounded by a
- * web search whenever the subject is niche or living.
+ * web research whenever the subject is niche or living.
  */
 export const FAMILIARITY_QUESTION_RULES = `FAMILIARITY QUESTION RULES
 - Questions asking whether you know or have heard of something are familiarity questions only when the subject is public world knowledge and the user is not referring to their history with you (see MEMORY RULES).
 - Familiarity questions MUST use template "text" with prompt variant "familiarity" — NEVER "article", "news", or "evaluation". The user is opening a conversation about the subject, not commissioning a report.
-- Include the enabled *WebSearch tool whenever the subject is niche, recent, a living topic, or a specific named entity — the tools ground the answer. Only omit tools for timeless, universally known subjects.
-- Example: "kennst du dich mit NTE aus?" → template: "text", prompt: "familiarity", tools: [serperWebSearch]
-- Example: "have you heard of the new Dune movie?" → template: "text", prompt: "familiarity", tools: [serperWebSearch]
-- Example: "do you know the Pythagorean theorem?" → template: "text", prompt: "familiarity", tools: []`;
+- Add a Research unit whenever the subject is niche, recent, a living topic, or a specific named entity — its sources ground the answer. Keep executionPlan empty for timeless, universally known subjects.
+- Example: "kennst du dich mit NTE aus?" → template: "text", prompt: "familiarity", executionPlan: one Research unit
+- Example: "have you heard of the new Dune movie?" → template: "text", prompt: "familiarity", executionPlan: one Research unit
+- Example: "do you know the Pythagorean theorem?" → template: "text", prompt: "familiarity", executionPlan: []`;
 
 /**
  * "Do you think I should…?" asks for YOUR judgment in conversation — it is
  * never a report commission, so it always lands on text:opinion, grounded by
- * a web search whenever the subject is recent, niche, or living.
+ * web research whenever the subject is recent, niche, or living.
  */
 export const OPINION_QUESTION_RULES = `OPINION QUESTION RULES
 - Questions asking for YOUR personal judgment, take, opinion, or recommendation — "do you think X is any good?", "should I try X?", "would you recommend X?", "what's your take on X?", "is X worth it?" — are opinion questions: the user wants your conversational verdict, not a structured review document.
 - Opinion questions MUST use template "text" with prompt variant "opinion" — NEVER "article", "news", or "evaluation". The evaluation template renders an editorial review piece (headline, score panel, galleries) — that shape is only for explicit review commissions ("evaluate X", "write a review of X with pros and cons").
-- Include the enabled *WebSearch tool whenever the subject is niche, recent, a living topic, or a specific named entity — a grounded verdict needs the current reception and facts. This overrides the "personal opinion: exclude *WebSearch" line in TOPIC-BASED TOOL SELECTION for living subjects. Omit tools only for timeless, purely conceptual subjects.
-- Example: "do you think i should try aion 2?" → template: "text", prompt: "opinion", tools: [serperWebSearch]
-- Example: "would you recommend the new Dune movie to a casual viewer?" → template: "text", prompt: "opinion", tools: [serperWebSearch]
-- Example: "what do you think of stoicism?" (timeless concept) → template: "text", prompt: "opinion", tools: []`;
+- Add a Research unit whenever the subject is niche, recent, a living topic, or a specific named entity — a grounded verdict needs current reception and facts. Keep executionPlan empty only for timeless, purely conceptual subjects.
+- Example: "do you think i should try aion 2?" → template: "text", prompt: "opinion", executionPlan: one Research unit
+- Example: "would you recommend the new Dune movie to a casual viewer?" → template: "text", prompt: "opinion", executionPlan: one Research unit
+- Example: "what do you think of stoicism?" (timeless concept) → template: "text", prompt: "opinion", executionPlan: []`;

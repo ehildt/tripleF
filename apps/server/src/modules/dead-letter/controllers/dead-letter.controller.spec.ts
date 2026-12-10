@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
+import { DeadLetterRepository } from '../services/dead-letter.repository.js';
+import { DeadLetterCleanupService } from '../services/dead-letter-cleanup.service.js';
 import { DlqEventsService } from '../services/dlq-events.service.js';
-import { JobReinstatementService } from '../services/job-reinstatement.service.js';
-import { DeadLetterRepository } from '../services/repository.service.js';
+import { DeadLetterFailureRepository } from '../services/lifecycle/dead-letter-failure.repository.js';
+import { JobReinstatementService } from '../services/reinstatement/job-reinstatement.service.js';
 
 import { DeadLetterController } from './dead-letter.controller.js';
 
@@ -14,34 +15,36 @@ describe('DeadLetterController', () => {
       findById: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
-      upsertByQueueJob: vi.fn(),
       remove: vi.fn(),
-      findEligible: vi.fn(),
-      hardDeleteMany: vi.fn(),
-      moveStatus: vi.fn(),
-      config: {
-        failed: { retainAmount: 1, maxAgeMs: 1 },
-        cleared: { retainAmount: 1, maxAgeMs: 1 },
-        removed: { retainAmount: 1, maxAgeMs: 1 },
-      },
+    };
+    const failureRepository = {
+      upsertByQueueJob: vi.fn(),
     };
 
-    const objectStorage = { deleteBuffers: vi.fn() };
     const reinstatement = { reinstate: vi.fn() };
     const events = {
       broadcastEntryUpserted: vi.fn(),
       broadcastEntriesRemoved: vi.fn(),
       broadcastBulkChanged: vi.fn(),
     };
+    const cleanupService = { cleanup: vi.fn() };
 
     const controller = new DeadLetterController(
       repository as unknown as DeadLetterRepository,
-      objectStorage as unknown as ObjectStorageService,
+      failureRepository as unknown as DeadLetterFailureRepository,
       reinstatement as unknown as JobReinstatementService,
       events as unknown as DlqEventsService,
+      cleanupService as unknown as DeadLetterCleanupService,
     );
 
-    return { controller, repository, objectStorage, reinstatement, events };
+    return {
+      controller,
+      repository,
+      failureRepository,
+      reinstatement,
+      events,
+      cleanupService,
+    };
   }
 
   it('findAll delegates to the repository without broadcasting', async () => {
@@ -104,7 +107,8 @@ describe('DeadLetterController', () => {
   });
 
   it('upsert persists and broadcasts the upserted row', async () => {
-    const { controller, repository, events } = makeController();
+    const { controller, repository, failureRepository, events } =
+      makeController();
     repository.findById.mockResolvedValue({
       id: '1',
       status: 'Failed',
@@ -112,7 +116,7 @@ describe('DeadLetterController', () => {
       jobId: 'j1',
       jobName: 'req-1',
     });
-    repository.upsertByQueueJob.mockResolvedValue({ id: '1' });
+    failureRepository.upsertByQueueJob.mockResolvedValue({ id: '1' });
 
     await controller.upsert(
       { id: '1' } as never,
@@ -121,7 +125,7 @@ describe('DeadLetterController', () => {
       } as never,
     );
 
-    expect(repository.upsertByQueueJob).toHaveBeenCalled();
+    expect(failureRepository.upsertByQueueJob).toHaveBeenCalled();
     expect(events.broadcastEntryUpserted).toHaveBeenCalledWith({ id: '1' });
   });
 
@@ -158,31 +162,12 @@ describe('DeadLetterController', () => {
     expect(events.broadcastEntryUpserted).not.toHaveBeenCalled();
   });
 
-  it('cleanup broadcasts a bulk change but no removals when nothing is erased', async () => {
-    const { controller, repository, events } = makeController();
-    repository.findEligible.mockResolvedValue([]);
-    repository.hardDeleteMany.mockResolvedValue({ count: 0 });
+  it('delegates cleanup to the retention owner', async () => {
+    const { controller, cleanupService } = makeController();
+    const expected = { deleted: 2, stages: {} };
+    cleanupService.cleanup.mockResolvedValue(expected);
 
-    await controller.cleanup();
-
-    expect(repository.hardDeleteMany).toHaveBeenCalled();
-    expect(repository.moveStatus).toHaveBeenCalledTimes(2);
-    expect(events.broadcastEntriesRemoved).not.toHaveBeenCalled();
-    expect(events.broadcastBulkChanged).toHaveBeenCalledTimes(1);
-  });
-
-  it('cleanup reports the hard-deleted ids and the bulk status moves', async () => {
-    const { controller, repository, events } = makeController();
-    repository.findEligible.mockImplementation(async (status: string) =>
-      status === 'Removed'
-        ? [{ id: 'r1', queueName: 'harness', jobName: 'req-1' }]
-        : [],
-    );
-    repository.hardDeleteMany.mockResolvedValue({ count: 1 });
-
-    await controller.cleanup();
-
-    expect(events.broadcastEntriesRemoved).toHaveBeenCalledWith(['r1']);
-    expect(events.broadcastBulkChanged).toHaveBeenCalledTimes(1);
+    await expect(controller.cleanup()).resolves.toBe(expected);
+    expect(cleanupService.cleanup).toHaveBeenCalledOnce();
   });
 });

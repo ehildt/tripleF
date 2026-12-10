@@ -54,15 +54,13 @@ describe('createHarnessParentInputHash', () => {
     );
   });
 
-  it('normalizes the narrow legacy parent payload before hashing', () => {
+  it('rejects a pre-envelope parent payload instead of deriving identity', () => {
     const payload = createPayload();
     const legacy: Record<string, unknown> = structuredClone(payload);
     delete legacy.kind;
     delete legacy.requestId;
 
-    expect(createHarnessParentInputHash(legacy)).toBe(
-      createHarnessParentInputHash(payload),
-    );
+    expect(() => createHarnessParentInputHash(legacy)).toThrow();
   });
 
   it('rejects non-serializable parent input', () => {

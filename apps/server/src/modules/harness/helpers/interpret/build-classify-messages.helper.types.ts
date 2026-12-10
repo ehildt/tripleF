@@ -5,8 +5,6 @@ import type { InputMessage } from '@triplef/ai-sdk';
 export interface BuildClassifyMessagesParams {
   /** Full conversation used for transcript extraction and the latest user turn. */
   messages: InputMessage[];
-  /** Effective legacy tool vocabulary available to the classifier. */
-  enabledToolNames: string[];
   /** ISO-639-1 UI locale, when supplied by the client. */
   language?: string;
   /** Optional second-pass memory evidence section. */

@@ -8,6 +8,7 @@ export function buildDomainDecompositionPrompt(capabilities: readonly IntentDoma
 
   return `DOMAIN DECOMPOSITION / EXECUTION UNITS
 The primary Assistant already owns ordinary conversation, general reasoning, and final response composition. Never create an execution unit for the primary Assistant, response composition, presentation, transport, or a response-template name.
+Do not output a tools field or internal tool names. executionPlan is the only representation of additional domain work.
 
 AVAILABLE DOMAIN PIPELINES
 ${catalog}

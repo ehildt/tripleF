@@ -42,9 +42,9 @@ export const COMPARE_UPLOADED_ONLY_RULES = `COMPARE IS FOR UPLOADED IMAGES ONLY
   → "evaluation" when a verdict, judgment, critique, or pros/cons are wanted — the default for "how does X compare to Y?".
   → "article" for a neutral side-by-side research report.
   → "text" for casual conversational answers.
-- Information comparisons usually need facts about BOTH subjects: include a *WebSearch tool unless the conversation already provides everything.
-- Example: User: "how does NTE compare to Wuthering Waves?" → template: "evaluation", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
-- Example: User: "Xbox Ally X vs Steam Deck OLED — which should I buy?" → template: "evaluation", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
+- Information comparisons usually need facts about BOTH subjects: add a Research unit unless the conversation already provides everything.
+- Example: User: "how does NTE compare to Wuthering Waves?" → template: "evaluation", executionPlan: Research + Media units when visuals are useful
+- Example: User: "Xbox Ally X vs Steam Deck OLED — which should I buy?" → template: "evaluation", executionPlan: Research + Commerce + Media units as needed
 - Counter-example: User attaches two screenshots and asks "which of these is from game X?" → template: "compare" (images are present).`;
 
 /**
@@ -52,12 +52,12 @@ export const COMPARE_UPLOADED_ONLY_RULES = `COMPARE IS FOR UPLOADED IMAGES ONLY
  * asks or clear searchable clues, and when they join it is every enabled
  * provider — wider candidate pools feed the evidence-selection step.
  */
-export const IMAGE_SELF_ANALYSIS_TOOL_RULES = `IMAGE-SELF-ANALYSIS TOOL RULES
-- For describe, compare, and ocr, the default is visual-only analysis.
+export const IMAGE_SELF_ANALYSIS_DOMAIN_RULES = `IMAGE-SELF-ANALYSIS DOMAIN RULES
+- For describe, compare, and ocr, the default is a Vision unit performing visual-only analysis.
 - The model should first look at the image(s) and identify any clues that could be researched online: watermarks, URLs, brand names, logos, social-media handles, recognizable people, products, buildings, or locations.
-- Only include *WebSearch, webFetch, imageSearch, or videoSearch tools if the user explicitly asks for external context OR the images contain a clear searchable clue.
-- When external research IS included, include EVERY enabled *WebSearch tool, EVERY enabled *ImageSearch tool, and EVERY enabled *VideoSearch tool across all enabled providers, not just one tool per category: the enabled search providers (e.g. Serper and Bright Data) return different result sets, and wider candidate pools feed the evidence-selection step — a longer tool list is correct here, not wasteful.
-- If you are unsure whether the user wants external research, default to visual-only analysis without tools; never ask for clarification over a tool choice.
+- Add Research or Media units only if the user explicitly asks for external context OR the images contain a clear searchable clue.
+- When external research needs the visual analysis result, make the Research unit depend on the Vision unit through an explicit dependsOn entry.
+- If you are unsure whether the user wants external research, default to visual-only analysis; never ask for clarification over a domain choice.
 - When external research is used for describe/compare/ocr, the response must disclose it and label any externally derived information as an assumption (e.g. "I noticed a watermark/URL/brand in the image and searched the internet for more context. The following identification is based on that research and may be an assumption.").`;
 
 /**

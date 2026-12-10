@@ -1,26 +1,34 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { BullMQLoggerService } from '@triplef/bullmq-logger';
 import { CoreLoggerService } from '@triplef/core-logger';
-import { Job } from 'bullmq';
+import { Job, UnrecoverableError } from 'bullmq';
 
-import { LifecycleService } from '../../dead-letter/services/lifecycle.service.js';
+import { LifecycleService } from '../../dead-letter/services/lifecycle/lifecycle.service.js';
 import {
   HARNESS_QUEUE,
   HARNESS_WORKER_CONCURRENCY,
 } from '../../queue/constants/queue.constants.js';
-import { HarnessQueueJobPayload } from '../jobs/harness-job-payload.schema.js';
-import { normalizeHarnessJobPayload } from '../jobs/normalize-harness-job-payload.helper.js';
+import {
+  HarnessQueueJobPayload,
+  HarnessQueueJobPayloadSchema,
+} from '../jobs/harness-job-payload.schema.js';
+import { isHarnessCancellation } from '../jobs/helpers/is-harness-cancellation.helper.js';
 import { OutputDispatchService } from '../services/execution/dispatch/output-dispatch.service.js';
 import { DomainUnitJobExecutionService } from '../services/execution/jobs/domain-unit-job-execution.service.js';
 import { ParentRequestExecutionService } from '../services/parent-request/parent-request-execution.service.js';
-import { HarnessRunLifecycleService } from '../services/runs/harness-run-lifecycle.service.js';
+import { HarnessCancellationRelayService } from '../services/queue/harness-cancellation-relay.service.js';
+import { HarnessQueueService } from '../services/queue/harness-queue.service.js';
+import { HarnessRunLifecycleService } from '../services/runs/lifecycle/harness-run-lifecycle.service.js';
 
 @Injectable()
 @Processor(HARNESS_QUEUE, {
   concurrency: HARNESS_WORKER_CONCURRENCY,
 })
-export class HarnessProcessor extends WorkerHost {
+export class HarnessProcessor
+  extends WorkerHost
+  implements OnApplicationBootstrap
+{
   constructor(
     private readonly bullMQLogger: BullMQLoggerService,
     private readonly logger: CoreLoggerService,
@@ -29,22 +37,40 @@ export class HarnessProcessor extends WorkerHost {
     private readonly outputDispatch: OutputDispatchService,
     private readonly runLifecycle: HarnessRunLifecycleService,
     private readonly dlqLifecycleService: LifecycleService,
+    private readonly cancellationRelay: HarnessCancellationRelayService,
+    private readonly queueService: HarnessQueueService,
   ) {
     super();
   }
 
-  async process(job: Job<HarnessQueueJobPayload>): Promise<unknown> {
-    const payload = normalizeHarnessJobPayload(job.data);
+  async onApplicationBootstrap(): Promise<void> {
+    await this.cancellationRelay.subscribe(this.worker);
+  }
 
-    if (payload.kind === 'parent-request')
-      return this.parentRequests.execute(job);
+  async process(
+    job: Job<HarnessQueueJobPayload>,
+    _token?: string,
+    signal?: AbortSignal,
+  ): Promise<unknown> {
+    const payload = HarnessQueueJobPayloadSchema.parse(job.data);
 
-    if (payload.kind === 'output-dispatch')
-      return this.outputDispatch.execute(job);
+    try {
+      if (signal?.aborted) throw new UnrecoverableError('user-cancelled');
 
-    if (payload.kind === 'domain-unit') return this.domainUnits.execute(job);
+      if (payload.kind === 'parent-request')
+        return await this.parentRequests.execute(job, signal);
 
-    throw new Error(`Harness job kind is not active: ${payload.kind}`);
+      if (payload.kind === 'output-dispatch')
+        return await this.outputDispatch.execute(job);
+
+      if (payload.kind === 'domain-unit')
+        return await this.domainUnits.execute(job, signal);
+
+      throw new Error(`Harness job kind is not active: ${payload.kind}`);
+    } catch (error) {
+      if (signal?.aborted) throw new UnrecoverableError('user-cancelled');
+      throw error;
+    }
   }
 
   /* ── Lifecycle Hooks ──────────────────────────────────────────── */
@@ -53,6 +79,8 @@ export class HarnessProcessor extends WorkerHost {
   protected async onCompleted(job: Job<HarnessQueueJobPayload>) {
     await this.logToBullMQ(job, 'completed');
     await this.dlqLifecycleService.onJobCompleted(job);
+    const payload = HarnessQueueJobPayloadSchema.parse(job.data);
+    await this.queueService.recoverRequestCancellation(payload.requestId);
   }
 
   @OnWorkerEvent('active')
@@ -61,9 +89,16 @@ export class HarnessProcessor extends WorkerHost {
   }
 
   @OnWorkerEvent('failed')
-  protected async onFailed(job: Job<HarnessQueueJobPayload>) {
+  protected async onFailed(job: Job<HarnessQueueJobPayload>, error?: Error) {
     await this.logFailureToBullMQ(job);
-    await this.runLifecycle.onFailed(job, () => this.domainUnits.onFailed(job));
+    const permanent = error instanceof UnrecoverableError;
+    await this.runLifecycle.onFailed(
+      job,
+      () => this.domainUnits.onFailed(job, permanent),
+      { permanent },
+    );
+    const payload = HarnessQueueJobPayloadSchema.parse(job.data);
+    await this.queueService.recoverRequestCancellation(payload.requestId);
   }
 
   private async logToBullMQ(
@@ -87,7 +122,7 @@ export class HarnessProcessor extends WorkerHost {
   ): Promise<void> {
     try {
       const failedReason = this.getFailedReason(job) ?? '';
-      if (failedReason.includes('canceled'))
+      if (isHarnessCancellation(failedReason))
         await this.bullMQLogger.log(job, 'canceled');
       else await this.bullMQLogger.error(job, 'failed');
     } catch (err) {
