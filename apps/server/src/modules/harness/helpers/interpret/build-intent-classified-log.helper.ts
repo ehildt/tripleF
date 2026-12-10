@@ -17,7 +17,6 @@ export function buildIntentClassifiedLog(
     language: intent.language,
     template: intent.template,
     prompt: intent.prompt,
-    tools: intent.tools,
     plan: intent.plan,
     executionPlan: intent.executionPlan,
     selectedPlan: domainPlan.units.map(

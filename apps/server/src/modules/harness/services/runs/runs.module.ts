@@ -1,18 +1,20 @@
 import { DynamicModule, Module } from '@nestjs/common';
 
 import { DatabaseModule } from '../../../database/database.module.js';
-import { DeadLetterModule } from '../../../dead-letter/dead-letter.module.js';
 import { ResponseModule } from '../response/response.module.js';
 
-import { DomainPlanRepository } from './domain-plan.repository.js';
-import { DomainRoutingRepository } from './domain-routing.repository.js';
-import { DomainUnitClaimRepository } from './domain-unit-claim.repository.js';
-import { DomainUnitExecutionRepository } from './domain-unit-execution.repository.js';
-import { HarnessRunLifecycleService } from './harness-run-lifecycle.service.js';
-import { RunLifecycleRepository } from './run-lifecycle.repository.js';
-import { RunPrismaService } from './run-prisma.service.js';
+import { RunAcquisitionRepository } from './acquisition/run-acquisition.repository.js';
+import { DomainUnitCancellationRepository } from './cancellation/domain-unit-cancellation.repository.js';
+import { RunCancellationRepository } from './cancellation/run-cancellation.repository.js';
+import { RunLifecycleRepository } from './lifecycle/run-lifecycle.repository.js';
+import { RunPrismaService } from './persistence/run-prisma.service.js';
+import { DomainPlanRepository } from './plan/domain-plan.repository.js';
+import { RunRetentionRepository } from './retention/run-retention.repository.js';
+import { DomainRoutingRepository } from './routing/domain-routing.repository.js';
+import { DomainUnitClaimRepository } from './units/domain-unit-claim.repository.js';
+import { DomainUnitExecutionRepository } from './units/domain-unit-execution.repository.js';
 
-/** Owns durable run lifecycle, plan topology, unit claims, and routing reads. */
+/** Owns durable run persistence, plan topology, claims, and retention. */
 @Module({})
 export class RunsModule {
   private static readonly registration: DynamicModule = {
@@ -22,23 +24,24 @@ export class RunsModule {
       DomainRoutingRepository,
       DomainUnitClaimRepository,
       DomainUnitExecutionRepository,
-      HarnessRunLifecycleService,
+      RunAcquisitionRepository,
+      RunCancellationRepository,
       RunLifecycleRepository,
       RunPrismaService,
+      RunRetentionRepository,
     ],
-    imports: [
-      DatabaseModule.register(),
-      DeadLetterModule.register(),
-      ResponseModule.register(),
-    ],
+    imports: [DatabaseModule.register(), ResponseModule.register()],
     providers: [
       DomainPlanRepository,
       DomainRoutingRepository,
+      DomainUnitCancellationRepository,
       DomainUnitClaimRepository,
       DomainUnitExecutionRepository,
-      HarnessRunLifecycleService,
+      RunAcquisitionRepository,
+      RunCancellationRepository,
       RunLifecycleRepository,
       RunPrismaService,
+      RunRetentionRepository,
     ],
   };
 

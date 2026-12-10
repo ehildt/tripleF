@@ -28,7 +28,7 @@ function createContext(overrides?: Partial<HarnessContext>): HarnessContext {
     stream: false,
     steps: new Map(),
     outputs: {
-      intent: { template: 'news', tools: [] } as any,
+      intent: { template: 'news' } as any,
       toolResults: [{ toolName: 'webSearch', result: { results: [] } }],
       selectedPlan: [],
       domainDependencies: [],
@@ -136,7 +136,7 @@ describe('SanitizeStepService', () => {
   it('reviews memory-only results without announcing link verification', async () => {
     const ctx = createContext({
       outputs: {
-        intent: { template: 'text', tools: ['memory-partition-recall'] } as any,
+        intent: { template: 'text' } as any,
         toolResults: [
           { toolName: 'memory-partition-recall', result: { records: [] } },
         ],

@@ -2,7 +2,15 @@
 
 **Required after implementation and before lint, tests, or Storybook gates.** Review actual ownership, consumer scope, and purity across the entire approved scope. Do not inspect only newly created files or the most obvious parsing logic.
 
-A change can alter the correct owner or turn a formerly local unit into a shared one. Include all touched stores, composables, helpers, remaining private functions, unaffected-looking siblings in scope, and immediate consumers.
+A change can alter the correct owner or turn a formerly local unit into a shared one. Include all touched services, other classes, stores, composables, helpers, orchestrating and remaining private functions, unaffected-looking siblings in scope, and immediate consumers.
+
+## Services, classes, and orchestration
+
+Review mixed-responsibility services, other classes, and functions against [context-specific decomposition](../conventions/context-decomposition.md). Independent contexts, policies, or capabilities need explicit owners; shared input alone does not justify one mixed implementation.
+
+Effectful, injected, stateful, and lifecycle behavior remains with its appropriate service, domain class, or explicit effect owner. Pure computation belongs in pure helpers. Cohesive private methods and atomic operations remain intact rather than becoming method-per-file fragmentation.
+
+Every retained parent must own real validation, sequencing, coordination, policy, or final assembly. Remove a parent that only forwards to its children. Consumers must reference actual owners directly, and decomposition must preserve transaction scopes, shared resource ownership, failure semantics, and cancellation behavior.
 
 ## Stores
 
@@ -33,6 +41,7 @@ Move misplaced units without compatibility forwarders. Update every direct impor
 ## Audit checklist
 
 - Every touched unit has a primary owner grounded in its actual domain and consumers.
+- Decomposed services, other classes, and functions have context-specific owners, and every retained parent genuinely orchestrates rather than forwards.
 - Stores, composables, helpers, and private functions contain only behavior appropriate to their role.
 - Local versus shared placement follows verified importers.
 - No storage, network, clock, DOM, lifecycle, or workflow effect is disguised as pure computation.

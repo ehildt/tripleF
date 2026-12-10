@@ -5,6 +5,7 @@ import { ContextModule } from '../context/context.module.js';
 import { EngineModule } from '../engine/engine.module.js';
 import { PublicationModule } from '../publication/publication.module.js';
 import { HarnessQueueModule } from '../queue/harness-queue.module.js';
+import { RunCoordinationModule } from '../runs/run-coordination.module.js';
 import { RunsModule } from '../runs/runs.module.js';
 
 import { DurableParentContextService } from './durable-parent-context.service.js';
@@ -23,6 +24,7 @@ export class ParentRequestModule {
       EngineModule.register(),
       HarnessQueueModule.register(),
       PublicationModule.register(),
+      RunCoordinationModule.register(),
       RunsModule.register(),
       DomainsModule.register(),
     ],

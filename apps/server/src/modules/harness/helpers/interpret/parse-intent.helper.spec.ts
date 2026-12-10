@@ -6,7 +6,6 @@ function createIntentJson(overrides: Record<string, unknown> = {}): string {
   return JSON.stringify({
     template: 'text',
     prompt: 'default',
-    tools: [],
     reasoning: 'General chat',
     contextSummary: '',
     needsClarification: false,
@@ -15,10 +14,11 @@ function createIntentJson(overrides: Record<string, unknown> = {}): string {
 }
 
 describe('parseIntent domain execution plans', () => {
-  it('retains the backward-compatible empty plan when omitted', () => {
-    expect(
-      parseIntent('request-1', createIntentJson(), []).executionPlan,
-    ).toEqual([]);
+  it('defaults an omitted execution plan without exposing tool selections', () => {
+    const result = parseIntent('request-1', createIntentJson());
+
+    expect(result.executionPlan).toEqual([]);
+    expect(result).not.toHaveProperty('tools');
   });
 
   it('accepts units only from the same enabled capability snapshot', () => {
@@ -34,7 +34,6 @@ describe('parseIntent domain execution plans', () => {
           },
         ],
       }),
-      [],
       [{ domain: 'research', description: 'Investigate external facts.' }],
     );
 
@@ -56,7 +55,6 @@ describe('parseIntent domain execution plans', () => {
           ],
         }),
         [],
-        [],
       ),
     ).toThrow('Intent classification produced invalid JSON');
   });
@@ -77,9 +75,18 @@ describe('parseIntent domain execution plans', () => {
         ],
       }),
       [],
-      [],
     );
 
     expect(result.needsClarification).toBe(true);
+  });
+
+  it('rejects nonempty tool output instead of silently losing domain work', () => {
+    expect(() =>
+      parseIntent(
+        'request-1',
+        createIntentJson({ tools: ['serperWebSearch'] }),
+        [{ domain: 'research', description: 'Investigate external facts.' }],
+      ),
+    ).toThrow('Intent classification produced invalid JSON');
   });
 });

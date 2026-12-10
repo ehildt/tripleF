@@ -35,7 +35,7 @@ export function buildExecutionMessages(
   const executionSystem = buildContentSystemPrompt({
     template: intent.template,
     instructions,
-    tools: intent.tools,
+    tools: [],
     requiredKeys,
     optionalKeys,
     isImageTask,

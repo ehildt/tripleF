@@ -90,7 +90,6 @@ describe('IntentPolicyService', () => {
     const intent = createIntent({
       template: 'describe',
       prompt: 'detailed',
-      tools: ['serperWebSearch'],
       needsClarification: true,
       clarificationQuestion: 'Which image?',
       plan: { images: { resize: true, variants: [] } },
@@ -101,7 +100,6 @@ describe('IntentPolicyService', () => {
     expect(intent).toMatchObject({
       template: 'text',
       prompt: 'default',
-      tools: [],
       plan: {},
       needsClarification: false,
       clarificationQuestion: undefined,
@@ -116,7 +114,7 @@ describe('IntentPolicyService', () => {
     'preserves the $template template',
     ({ template, withImages }) => {
       const { service } = createService();
-      const intent = createIntent({ template, tools: ['serperImageSearch'] });
+      const intent = createIntent({ template });
 
       service.apply(
         createHarnessContext(
@@ -133,7 +131,6 @@ describe('IntentPolicyService', () => {
       );
 
       expect(intent.template).toBe(template);
-      expect(intent.tools).toEqual(['serperImageSearch']);
     },
   );
 

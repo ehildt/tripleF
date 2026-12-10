@@ -12,6 +12,8 @@ export const DomainUnitJobPayloadSchema = z.strictObject({
   requestId: HarnessRequestIdSchema,
   rootJobId: HarnessRootJobIdSchema,
   unitId: DomainExecutionIdSchema,
+  /** Root processing attempt reserved by the dispatching claim. */
+  attempt: z.int().min(1),
 });
 
 /** Serializable domain-unit command; task and policy load from durable state. */

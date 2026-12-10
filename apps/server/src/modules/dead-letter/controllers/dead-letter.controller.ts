@@ -15,8 +15,6 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 
 import { Prisma } from '../../../generated/prisma/client.js';
-import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
-import { HARNESS_QUEUE } from '../../queue/constants/queue.constants.js';
 import {
   ApiCreateDlqEntry,
   ApiDeleteDlqEntry,
@@ -32,18 +30,21 @@ import { QueryDlqEntriesDto } from '../dtos/query-dlq-entries.dto.js';
 import { ReinstateDlqDto } from '../dtos/reinstate-dlq.dto.js';
 import { ReinstateQueryDto } from '../dtos/reinstate-query.dto.js';
 import { UpdateDlqEntryDto } from '../dtos/update-dlq-entry.dto.js';
+import { DeadLetterRepository } from '../services/dead-letter.repository.js';
+import { DeadLetterCleanupService } from '../services/dead-letter-cleanup.service.js';
 import { DlqEventsService } from '../services/dlq-events.service.js';
-import { JobReinstatementService } from '../services/job-reinstatement.service.js';
-import { DeadLetterRepository } from '../services/repository.service.js';
+import { DeadLetterFailureRepository } from '../services/lifecycle/dead-letter-failure.repository.js';
+import { JobReinstatementService } from '../services/reinstatement/job-reinstatement.service.js';
 
 @ApiTags('DLQ')
 @Controller('dlq')
 export class DeadLetterController {
   constructor(
     private readonly dlqRepository: DeadLetterRepository,
-    private readonly objectStorage: ObjectStorageService,
+    private readonly failureRepository: DeadLetterFailureRepository,
     private readonly jobReinstatementService: JobReinstatementService,
     private readonly dlqEventsService: DlqEventsService,
+    private readonly cleanupService: DeadLetterCleanupService,
   ) {}
 
   @Get()
@@ -85,6 +86,7 @@ export class DeadLetterController {
       failureHistory: body.failureHistory as Prisma.InputJsonValue,
       nextRetryAt: body.nextRetryAt ? new Date(body.nextRetryAt) : undefined,
     };
+
     const result = await this.dlqRepository.create(data);
     this.dlqEventsService.broadcastEntryUpserted(result);
     return result;
@@ -115,6 +117,7 @@ export class DeadLetterController {
       failureHistory: body.failureHistory as Prisma.InputJsonValue,
       nextRetryAt: body.nextRetryAt ? new Date(body.nextRetryAt) : undefined,
     };
+
     const result = await this.dlqRepository.update(params.id, data);
     this.dlqEventsService.broadcastEntryUpserted(result);
     return result;
@@ -131,7 +134,7 @@ export class DeadLetterController {
       );
     }
 
-    const result = await this.dlqRepository.upsertByQueueJob(
+    const result = await this.failureRepository.upsertByQueueJob(
       {
         queueName: existing.queueName,
         jobId: existing.jobId,
@@ -152,6 +155,7 @@ export class DeadLetterController {
         nextRetryAt: body.nextRetryAt ? new Date(body.nextRetryAt) : undefined,
       },
     );
+
     this.dlqEventsService.broadcastEntryUpserted(result);
     return result;
   }
@@ -177,6 +181,7 @@ export class DeadLetterController {
       ids: body?.ids,
       batchSize: query.batchSize,
     });
+
     this.dlqEventsService.broadcastBulkChanged();
     return result;
   }
@@ -184,58 +189,6 @@ export class DeadLetterController {
   @Delete()
   @HttpCode(HttpStatus.OK)
   async cleanup() {
-    const { failed, cleared, removed } = this.dlqRepository.config;
-
-    const toDelete = await this.dlqRepository.findEligible(
-      'Removed',
-      removed.retainAmount,
-      removed.maxAgeMs,
-    );
-
-    for (const record of toDelete) {
-      // Only harness turns have buffers; vectorize/queue-agnostic records do not.
-      if (record.queueName !== HARNESS_QUEUE) continue;
-      try {
-        await this.objectStorage.deleteBuffers(record.jobName);
-      } catch {
-        // buffer cleanup is best-effort
-      }
-    }
-    const deletedCount = (
-      await this.dlqRepository.hardDeleteMany(toDelete.map((r) => r.id))
-    ).count;
-
-    const toRemoved = await this.dlqRepository.findEligible(
-      'Cleared',
-      cleared.retainAmount,
-      cleared.maxAgeMs,
-    );
-
-    await this.dlqRepository.moveStatus(
-      toRemoved.map((r) => r.id),
-      'Removed',
-    );
-
-    const toCleared = await this.dlqRepository.findEligible(
-      'Failed',
-      failed.retainAmount,
-      failed.maxAgeMs,
-    );
-
-    await this.dlqRepository.moveStatus(
-      toCleared.map((r) => r.id),
-      'Cleared',
-    );
-
-    // The erase step permanently removed rows; the retention status moves
-    // change many more — clients refetch once instead of per row.
-    if (toDelete.length > 0) {
-      this.dlqEventsService.broadcastEntriesRemoved(toDelete.map((r) => r.id));
-    }
-    this.dlqEventsService.broadcastBulkChanged();
-    return {
-      deleted: deletedCount,
-      stages: { failed, cleared, removed },
-    };
+    return this.cleanupService.cleanup();
   }
 }

@@ -4,7 +4,7 @@ import {
   type HarnessDomainRun,
   Prisma,
 } from '../../../../../generated/prisma/client.js';
-import { RunPrismaService } from '../../runs/run-prisma.service.js';
+import { RunPrismaService } from '../../runs/persistence/run-prisma.service.js';
 
 import type { RecordDomainDependencyParams } from './domain-dependency-join.service.types.js';
 

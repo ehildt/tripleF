@@ -33,14 +33,15 @@ describe('buildIntentCorrectionMessage', () => {
     expect(message.content).toContain('invented dataType');
   });
 
-  it('requires domain units when correcting legacy-only tool selections', () => {
+  it('uses the generic domain-only correction for tool selections', () => {
     const message = buildIntentCorrectionMessage(
-      new Error(
-        'Legacy tool selections require explicit domain execution units',
-      ),
+      new Error('Tool selections are not supported'),
     );
 
-    expect(message.content).toContain('explicit executionPlan units');
-    expect(message.content).toContain('tools to []');
+    expect(message.content).toContain(
+      'executionPlan is the only representation of additional domain work',
+    );
+    expect(message.content).toContain('Do not output a tools field');
+    expect(message.content).not.toContain('tools to []');
   });
 });

@@ -226,7 +226,6 @@ describe('InterpretActionService', () => {
       mockStream(
         JSON.stringify({
           template: 'text',
-          tools: [],
           reasoning: 'chat',
           language: 'en',
           needsClarification: false,
@@ -251,12 +250,11 @@ describe('InterpretActionService', () => {
     ).not.toHaveProperty('tools');
   });
 
-  it('returns clarification without invoking tools', async () => {
+  it('returns clarification without domain execution', async () => {
     (aiSdkService.streamChat as any).mockResolvedValue(
       mockStream(
         JSON.stringify({
           template: 'text',
-          tools: [],
           reasoning: 'ambiguous',
           language: 'en',
           needsClarification: true,
@@ -282,7 +280,6 @@ describe('InterpretActionService', () => {
       mockStream(
         JSON.stringify({
           template: 'describe',
-          tools: [],
           reasoning: 'image description',
           language: 'en',
           needsClarification: false,
@@ -321,7 +318,6 @@ describe('InterpretActionService', () => {
       mockStream(
         JSON.stringify({
           template: 'describe',
-          tools: [],
           reasoning: 'image description',
           language: 'en',
           needsClarification: false,
@@ -354,7 +350,6 @@ describe('InterpretActionService', () => {
       mockStream(
         JSON.stringify({
           template: 'describe',
-          tools: [],
           reasoning: 'image description',
           language: 'en',
           needsClarification: false,
@@ -403,7 +398,6 @@ describe('InterpretActionService', () => {
               mockStream(
                 JSON.stringify({
                   template: 'article',
-                  tools: ['serperWebSearch'],
                   executionPlan: [
                     {
                       id: 'research',
@@ -476,7 +470,7 @@ describe('InterpretActionService', () => {
     });
 
     expect(result.intent.template).toBe('article');
-    expect(result.intent.tools).toEqual([]);
+    expect(result.intent).not.toHaveProperty('tools');
     expect(result.intent.executionPlan.map((unit) => unit.domain)).toEqual([
       'research',
       'media',
@@ -501,7 +495,6 @@ describe('InterpretActionService', () => {
               mockStream(
                 JSON.stringify({
                   template: 'news',
-                  tools: ['serperWebSearch', 'serperNewsSearch'],
                   executionPlan: [
                     {
                       id: 'research',
@@ -574,19 +567,18 @@ describe('InterpretActionService', () => {
     });
 
     expect(result.intent.template).toBe('news');
-    expect(result.intent.tools).toEqual([]);
+    expect(result.intent).not.toHaveProperty('tools');
     expect(result.intent.executionPlan.map((unit) => unit.domain)).toEqual([
       'research',
       'media',
     ]);
   });
 
-  it('does not add media search tools for non-media templates', async () => {
+  it('does not add media domain units for non-media templates', async () => {
     (aiSdkService.streamChat as any).mockResolvedValue(
       mockStream(
         JSON.stringify({
           template: 'text',
-          tools: [],
           reasoning: 'chat',
           language: 'en',
           needsClarification: false,
@@ -602,10 +594,10 @@ describe('InterpretActionService', () => {
     });
 
     expect(result.intent.template).toBe('text');
-    expect(result.intent.tools).toEqual([]);
+    expect(result.intent).not.toHaveProperty('tools');
   });
 
-  it('discards redundant legacy tools when an evaluation has a domain unit', async () => {
+  it('uses only a domain unit for an evaluation', async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
@@ -623,7 +615,6 @@ describe('InterpretActionService', () => {
               mockStream(
                 JSON.stringify({
                   template: 'evaluation',
-                  tools: ['serperWebSearch'],
                   executionPlan: [
                     {
                       id: 'research',
@@ -690,10 +681,10 @@ describe('InterpretActionService', () => {
     });
 
     expect(result.intent.template).toBe('evaluation');
-    expect(result.intent.tools).toEqual([]);
+    expect(result.intent).not.toHaveProperty('tools');
   });
 
-  it('defaults imageCount and videoCount to 6 when media tools are selected', async () => {
+  it('defaults imageCount and videoCount when media units are selected', async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InterpretActionService,
@@ -711,11 +702,6 @@ describe('InterpretActionService', () => {
               mockStream(
                 JSON.stringify({
                   template: 'article',
-                  tools: [
-                    'webSearch',
-                    'serperImageSearch',
-                    'serperVideoSearch',
-                  ],
                   executionPlan: [
                     {
                       id: 'research',
@@ -809,11 +795,6 @@ describe('InterpretActionService', () => {
               mockStream(
                 JSON.stringify({
                   template: 'article',
-                  tools: [
-                    'webSearch',
-                    'serperImageSearch',
-                    'serperVideoSearch',
-                  ],
                   executionPlan: [
                     {
                       id: 'research',
@@ -891,7 +872,7 @@ describe('InterpretActionService', () => {
     expect(result.intent.videoCount).toBe(2);
   });
 
-  it('corrects legacy-only tool selections into explicit domain units', async () => {
+  it('corrects nonempty tool selections into explicit domain units', async () => {
     const streamChat = vi
       .fn()
       .mockResolvedValueOnce(
@@ -899,7 +880,7 @@ describe('InterpretActionService', () => {
           JSON.stringify({
             template: 'text',
             tools: ['serperWebSearch'],
-            reasoning: 'legacy selection',
+            reasoning: 'unsupported tool selection',
             language: 'en',
             needsClarification: false,
             executionPlan: [],
@@ -911,7 +892,6 @@ describe('InterpretActionService', () => {
         mockStream(
           JSON.stringify({
             template: 'text',
-            tools: [],
             reasoning: 'domain unit',
             language: 'en',
             needsClarification: false,
@@ -932,7 +912,6 @@ describe('InterpretActionService', () => {
       { streamChat } as unknown as AiSdkService,
       {
         getSnapshot: vi.fn(() => ({
-          enabledToolNames: ['serperWebSearch'],
           domainCapabilities: [
             {
               domain: 'research',
@@ -950,12 +929,12 @@ describe('InterpretActionService', () => {
 
     const result = await action.execute({
       model: 'model',
-      requestId: 'req-legacy-correction',
+      requestId: 'req-tool-correction',
       messages: [{ role: 'user', content: 'Research this topic' }],
     });
 
     expect(streamChat).toHaveBeenCalledTimes(2);
-    expect(result.intent.tools).toEqual([]);
+    expect(result.intent).not.toHaveProperty('tools');
     expect(result.intent.executionPlan).toHaveLength(1);
     expect(result.intent.executionPlan[0].domain).toBe('research');
   });
@@ -970,7 +949,6 @@ describe('InterpretActionService', () => {
       { streamChat } as unknown as AiSdkService,
       {
         getSnapshot: vi.fn(() => ({
-          enabledToolNames: [],
           domainCapabilities: [],
         })),
       } as unknown as ClassifierCapabilityService,
@@ -1021,7 +999,6 @@ describe('InterpretActionService', () => {
         return mockStream(
           JSON.stringify({
             template: 'article',
-            tools: ['webSearch'],
             reasoning: 'research',
             needsClarification: false,
             plan: {},
@@ -1033,7 +1010,6 @@ describe('InterpretActionService', () => {
       return mockStream(
         JSON.stringify({
           template: 'article',
-          tools: ['webSearch'],
           reasoning: 'research',
           language: 'de',
           needsClarification: false,
@@ -1066,7 +1042,6 @@ describe('InterpretActionService', () => {
         return mockStream(
           JSON.stringify({
             template: 'article',
-            tools: ['webSearch'],
             reasoning: 'research',
             language: 'en',
             needsClarification: false,
@@ -1078,7 +1053,6 @@ describe('InterpretActionService', () => {
       return mockStream(
         JSON.stringify({
           template: 'article',
-          tools: ['webSearch'],
           reasoning: 'research',
           language: 'en',
           needsClarification: false,

@@ -79,7 +79,12 @@ describe('UnitCompletionService', () => {
         executionAttempt: 1,
         outputRef: null,
         run: {
-          is: { status: 'running', rootJobId: 'root-1', attempt: 1 },
+          is: {
+            status: 'running',
+            rootJobId: 'root-1',
+            attempt: 1,
+            cancelRequestedAt: null,
+          },
         },
       },
       data: {

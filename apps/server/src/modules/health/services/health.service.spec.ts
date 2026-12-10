@@ -8,7 +8,7 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 
 import { AppConfigService } from '../../../configs/app-config.service.js';
-import { DeadLetterRepository } from '../../dead-letter/services/repository.service.js';
+import { DeadLetterPrismaService } from '../../dead-letter/services/dead-letter-prisma.service.js';
 import { MemoryHealthIndicator as MemoryAppHealthIndicator } from '../../memory-client/services/memory-health-indicator.service.js';
 import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
 import { ObjectStorageHealthIndicator } from '../../object-storage/services/object-storage-health-indicator.service.js';
@@ -29,7 +29,7 @@ describe('HealthService', () => {
         DatabaseHealthIndicator,
         ObjectStorageHealthIndicator,
         {
-          provide: DeadLetterRepository,
+          provide: DeadLetterPrismaService,
           useValue: {
             ping: vi.fn().mockResolvedValue(undefined),
           },
@@ -153,7 +153,7 @@ describe('HealthService', () => {
           DatabaseHealthIndicator,
           ObjectStorageHealthIndicator,
           {
-            provide: DeadLetterRepository,
+            provide: DeadLetterPrismaService,
             useValue: {
               ping: vi.fn().mockResolvedValue(undefined),
             },

@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import type { Job } from 'bullmq';
+import { type Job, UnrecoverableError } from 'bullmq';
 
+import { isHarnessCancellation } from '../../../jobs/helpers/is-harness-cancellation.helper.js';
 import { DomainUnitJobPayloadSchema } from '../../../jobs/payloads/domain-unit-job-payload.schema.js';
 import { DurableParentContextService } from '../../parent-request/durable-parent-context.service.js';
 import { OutputPublicationService } from '../../publication/output-publication.service.js';
 import { PublicationRecoveryService } from '../../publication/publication-recovery.service.js';
-import { DomainUnitExecutionRepository } from '../../runs/domain-unit-execution.repository.js';
-import { RunLifecycleRepository } from '../../runs/run-lifecycle.repository.js';
+import { RunLifecycleRepository } from '../../runs/lifecycle/run-lifecycle.repository.js';
+import { DomainUnitExecutionRepository } from '../../runs/units/domain-unit-execution.repository.js';
 import { DomainExecutionEventService } from '../domain-execution-event.service.js';
 import { DomainUnitExecutionService } from '../domain-unit-execution.service.js';
 import {
@@ -32,20 +33,31 @@ export class DomainUnitJobExecutionService {
   ) {}
 
   /** Restore, execute, publish, and relay one unit without parent terminal work. */
-  async execute(job: Job<unknown>): Promise<HarnessDomainUnitChildReceipt> {
+  async execute(
+    job: Job<unknown>,
+    workerSignal?: AbortSignal,
+  ): Promise<HarnessDomainUnitChildReceipt> {
     const payload = DomainUnitJobPayloadSchema.parse(job.data);
     if (!job.id) throw new Error('Harness domain child requires a job ID');
-    const executionAttempt = job.attemptsMade + 1;
+    const executionAttempt = job.attemptsStarted;
     const run = await this.runs.findRun(payload.requestId);
 
-    if (!run || run.rootJobId !== payload.rootJobId)
+    if (
+      !run ||
+      run.rootJobId !== payload.rootJobId ||
+      run.attempt !== payload.attempt
+    )
       throw new Error(
         `Harness domain child is stale for producer ${payload.unitId}`,
       );
 
+    if (run.cancelRequestedAt || workerSignal?.aborted)
+      throw new UnrecoverableError('user-cancelled');
+
     const unit = await this.executionState.begin({
       requestId: payload.requestId,
       rootJobId: payload.rootJobId,
+      attempt: payload.attempt,
       unitId: payload.unitId,
       childJobId: job.id,
       executionAttempt,
@@ -57,6 +69,7 @@ export class DomainUnitJobExecutionService {
     }
 
     const ctx = await this.parentContext.restore({ run });
+    if (workerSignal) ctx.abortSignal = workerSignal;
     const selected = ctx.outputs.selectedPlan.find(
       (candidate) => candidate.id === payload.unitId,
     );
@@ -68,14 +81,26 @@ export class DomainUnitJobExecutionService {
 
     const records = await this.durableResults.restore({ ctx });
 
-    const record = await this.unitExecution.execute({
-      parent: ctx,
-      unit: selected,
-      records,
-      onToolEvent: (event) => void this.events.emitTool(ctx, event),
-      onChartData: (toolName, data) =>
-        void this.events.emitChart(ctx, toolName, data),
-    });
+    let record;
+    try {
+      record = await this.unitExecution.execute({
+        parent: ctx,
+        unit: selected,
+        records,
+        onToolEvent: (event) => void this.events.emitTool(ctx, event),
+        onChartData: (toolName, data) =>
+          void this.events.emitChart(ctx, toolName, data),
+      });
+    } catch (error) {
+      if (workerSignal?.aborted) throw new UnrecoverableError('user-cancelled');
+      if (error instanceof UnrecoverableError) throw error;
+      throw new Error(
+        `${selected.domain} unit ${selected.id}: ${error instanceof Error ? error.message : String(error)}`,
+        { cause: error },
+      );
+    }
+
+    if (workerSignal?.aborted) throw new UnrecoverableError('user-cancelled');
 
     await this.publication.publishUnitCompletion({
       record,
@@ -96,17 +121,27 @@ export class DomainUnitJobExecutionService {
   }
 
   /** Retain only an exhausted current child failure; retries remain active. */
-  async onFailed(job: Job<unknown>): Promise<void> {
+  async onFailed(job: Job<unknown>, permanent = false): Promise<void> {
     const parsed = DomainUnitJobPayloadSchema.safeParse(job.data);
     if (!parsed.success || !job.id) return;
-    if (job.attemptsMade < (job.opts.attempts ?? 1)) return;
 
-    await this.executionState.fail({
+    const params = {
       requestId: parsed.data.requestId,
       rootJobId: parsed.data.rootJobId,
+      attempt: parsed.data.attempt,
       unitId: parsed.data.unitId,
       childJobId: job.id,
-      executionAttempt: Math.max(1, job.attemptsMade),
+      executionAttempt: Math.max(1, job.attemptsStarted),
+    };
+    if (isHarnessCancellation(job.failedReason)) {
+      await this.executionState.cancel(params);
+      return;
+    }
+
+    if (!permanent && job.attemptsMade < (job.opts.attempts ?? 1)) return;
+
+    await this.executionState.fail({
+      ...params,
       error: (job.failedReason || 'Harness domain child failed').slice(0, 2000),
     });
   }

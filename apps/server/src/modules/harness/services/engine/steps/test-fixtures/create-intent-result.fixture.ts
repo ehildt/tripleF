@@ -7,7 +7,6 @@ export function createIntentResult(
   return {
     template: 'text',
     prompt: 'default',
-    tools: [],
     getDate: true,
     imageCount: 0,
     videoCount: 0,

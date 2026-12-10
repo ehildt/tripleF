@@ -17,6 +17,7 @@ import { ParentRequestModule } from './services/parent-request/parent-request.mo
 import { PublicationModule } from './services/publication/publication.module.js';
 import { HarnessQueueModule } from './services/queue/harness-queue.module.js';
 import { ResponseModule } from './services/response/response.module.js';
+import { RunCoordinationModule } from './services/runs/run-coordination.module.js';
 import { RunsModule } from './services/runs/runs.module.js';
 import { SanitizationModule } from './services/sanitize/sanitization.module.js';
 
@@ -36,6 +37,7 @@ export class HarnessModule {
       ParentRequestModule,
       ContextModule,
       EngineModule,
+      RunCoordinationModule,
       RunsModule,
       InterpretationModule,
       ExecutionModule,
@@ -54,6 +56,7 @@ export class HarnessModule {
       PublicationModule.register(),
       ContextModule.register(),
       EngineModule.register(),
+      RunCoordinationModule.register(),
       RunsModule.register(),
       InterpretationModule.register(),
       ExecutionModule.register(),

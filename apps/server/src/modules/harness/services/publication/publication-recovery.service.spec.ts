@@ -2,6 +2,9 @@ import { EventEmitter } from 'node:events';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { HarnessQueueService } from '../queue/harness-queue.service.js';
+import { RunRetentionRepository } from '../runs/retention/run-retention.repository.js';
+
 import { OutboxRelayService } from './outbox-relay.service.js';
 import { PublicationRecoveryService } from './publication-recovery.service.js';
 
@@ -9,10 +12,14 @@ describe('PublicationRecoveryService', () => {
   const backend = new EventEmitter();
   const queue = { getBackend: vi.fn().mockReturnValue(backend) };
   const relay = { relayPending: vi.fn() };
+  const retention = { deleteExpiredFinished: vi.fn() };
+  const queueService = { recoverCancellation: vi.fn() };
   const logger = { error: vi.fn() };
   const service = new PublicationRecoveryService(
     queue as never,
     relay as unknown as OutboxRelayService,
+    retention as unknown as RunRetentionRepository,
+    queueService as unknown as HarnessQueueService,
     logger as never,
   );
 
@@ -20,6 +27,8 @@ describe('PublicationRecoveryService', () => {
     vi.clearAllMocks();
     backend.removeAllListeners();
     relay.relayPending.mockResolvedValue(undefined);
+    retention.deleteExpiredFinished.mockResolvedValue(0);
+    queueService.recoverCancellation.mockResolvedValue(undefined);
   });
 
   it('reconciles at bootstrap and on the backend ready event', async () => {
@@ -34,6 +43,58 @@ describe('PublicationRecoveryService', () => {
     await service.onModuleDestroy();
   });
 
+  it('recovers cancellation on reconnect but not on every commit', async () => {
+    await service.reconcile('commit');
+    expect(queueService.recoverCancellation).not.toHaveBeenCalled();
+
+    await service.reconcile('reconnect');
+
+    expect(queueService.recoverCancellation).toHaveBeenCalledOnce();
+    expect(retention.deleteExpiredFinished).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not let cancellation or retention failures block outbox relay', async () => {
+    queueService.recoverCancellation.mockRejectedValue(
+      new Error('cancel recovery unavailable'),
+    );
+    retention.deleteExpiredFinished.mockRejectedValue(
+      new Error('retention unavailable'),
+    );
+
+    await service.reconcile('reconnect');
+
+    expect(relay.relayPending).toHaveBeenCalledOnce();
+    expect(logger.error).toHaveBeenCalledWith(
+      PublicationRecoveryService.name,
+      expect.objectContaining({ msg: 'Harness cancellation recovery failed' }),
+    );
+    expect(logger.error).toHaveBeenCalledWith(
+      PublicationRecoveryService.name,
+      expect.objectContaining({ msg: 'Harness run retention failed' }),
+    );
+  });
+
+  it('preserves reconnect cancellation recovery when a commit takes priority', async () => {
+    let finish!: () => void;
+    relay.relayPending
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(undefined);
+
+    const first = service.reconcile('startup');
+    await vi.waitFor(() => expect(relay.relayPending).toHaveBeenCalledOnce());
+    void service.reconcile('reconnect');
+    void service.reconcile('commit');
+    finish();
+    await first;
+
+    expect(queueService.recoverCancellation).toHaveBeenCalledTimes(2);
+    expect(relay.relayPending).toHaveBeenCalledTimes(2);
+  });
+
   it('shares one active reconciliation across concurrent signals', async () => {
     let finish!: () => void;
     relay.relayPending.mockReturnValue(
@@ -46,7 +107,9 @@ describe('PublicationRecoveryService', () => {
     const second = service.reconcile('reconnect');
 
     expect(second).toBe(first);
-    expect(relay.relayPending).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(relay.relayPending).toHaveBeenCalledTimes(1);
+    });
     finish();
     await first;
     expect(relay.relayPending).toHaveBeenCalledTimes(2);

@@ -8,7 +8,7 @@ import { SharpService } from '../../../sharp/services/sharp.service.js';
 import { parseSessionMetadata } from '../../helpers/json/parse-session-metadata.helper.js';
 import { isImageContentType } from '../../helpers/media-classification/is-image-content-type.helper.js';
 import { buildChatRequest } from '../../helpers/request/build-chat-request.helper.js';
-import { normalizeHarnessJobPayload } from '../../jobs/normalize-harness-job-payload.helper.js';
+import { HarnessQueueJobPayloadSchema } from '../../jobs/harness-job-payload.schema.js';
 import { HarnessContext } from '../context/harness-context.types.js';
 import type { AssistantId } from '../engine/harness-step.types.js';
 import { HarnessStepRegistryService } from '../engine/harness-step-registry.service.js';
@@ -47,7 +47,7 @@ export class HarnessContextService {
   }
 
   private async buildPayloadContext(input: unknown): Promise<HarnessContext> {
-    const payload = normalizeHarnessJobPayload(input);
+    const payload = HarnessQueueJobPayloadSchema.parse(input);
     if (payload.kind !== 'parent-request')
       throw new Error('Harness context requires a parent-request job');
 

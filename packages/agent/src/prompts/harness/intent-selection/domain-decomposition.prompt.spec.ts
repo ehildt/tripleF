@@ -32,6 +32,7 @@ describe('buildDomainDecompositionPrompt', () => {
     expect(prompt).toContain('optional exact-version task-data envelope');
     expect(prompt).toContain('Never invent a descriptor');
     expect(prompt).toContain('leave executionPlan empty');
+    expect(prompt).toContain('Do not output a tools field');
     expect(prompt).not.toContain('ResearchStepRegistrationService');
   });
 });

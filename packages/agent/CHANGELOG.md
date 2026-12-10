@@ -31,6 +31,7 @@
 
 ### Major Changes
 
+- Remove the legacy classifier tool-selection contract. `IntentSchema` no longer exposes `tools`; `executionPlan` is the sole representation of additional domain work. `buildIntentSelectionPrompt` now accepts only language and server-advertised domain capabilities. Remove the enabled-tool catalog, legacy mandatory-tool execution prompts, and tool-selection instructions while retaining domain-worker-owned tool prompts. Continues #173.
 - e9c2d8e: Move the low-level Obsidian Local REST API client, transport, errors, and REST contracts to `@triplef/obsidian-api`. Import those APIs from the dedicated package; the agent retains its Obsidian AI SDK tools, schemas, prompts, and result adaptation.
 
 ### Minor Changes
