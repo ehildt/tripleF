@@ -7,11 +7,16 @@ import type {
   ResolveDomainUnitInputsParams,
 } from './resolve-domain-unit-inputs.helper.types.js';
 
-/** Resolve and schema-validate only task data and explicitly declared producer outputs. */
+/** Resolve and schema-validate only task data and subscribed producer outputs. */
 export function resolveDomainUnitInputs(
   params: ResolveDomainUnitInputsParams,
 ): ResolvedDomainUnitInputs {
   const descriptors = params.definition.consumes ?? [];
+  const routedProducerIds = new Set(
+    params.subscriptions
+      .filter((subscription) => subscription.consumerUnitId === params.unit.id)
+      .map((subscription) => subscription.producerUnitId),
+  );
   let input: DomainUnitTaskInput | undefined;
 
   if (params.unit.input) {
@@ -36,6 +41,8 @@ export function resolveDomainUnitInputs(
 
   const inputs: DomainResolvedInput[] = [];
   for (const producerUnitId of params.unit.dependsOn) {
+    if (!routedProducerIds.has(producerUnitId)) continue;
+
     const record = params.records.get(producerUnitId);
 
     if (!record)

@@ -3,7 +3,9 @@ import { useConversationConfiguration } from '@/components/chat/composables/use-
 import { useConversationExchangeCompletion } from '@/components/chat/composables/use-conversation-exchange-completion';
 import { useConversationExchanges } from '@/components/chat/composables/use-conversation-exchanges';
 import { useConversationImages } from '@/components/chat/composables/use-conversation-images';
+import { useConversationTitle } from '@/components/chat/composables/use-conversation-title';
 import { useHarnessResponseStreams } from '@/components/chat/composables/use-harness-response-streams';
+import { useTopicDrift } from '@/components/chat/composables/use-topic-drift';
 import type { AssistantResponseState } from '@/components/chat/shared/helpers/assistant-response/response-state/create-assistant-response-state.helper.types';
 import { parseSocketEvent } from '@/composables/helpers/parse-socket-event.helper';
 import { useToast } from '@/composables/use-toast/use-toast';
@@ -59,6 +61,13 @@ function isTerminalAssistantExchange(exchange: Exchange | undefined): boolean {
   return exchange?.status === 'done' || exchange?.status === 'error';
 }
 
+function isDiscardedRequest(
+  conversation: Conversation,
+  requestId: string,
+): boolean {
+  return conversation.discardedRequestIds?.includes(requestId) ?? false;
+}
+
 /** Own harness envelope reduction and its conversation/stream side effects. */
 export function useHarnessEvents(): HarnessEvents {
   const conversationStore = useConversationStore();
@@ -68,6 +77,8 @@ export function useHarnessEvents(): HarnessEvents {
   const configuration = useConversationConfiguration();
   const exchanges = useConversationExchanges();
   const completion = useConversationExchangeCompletion();
+  const title = useConversationTitle();
+  const topicDrift = useTopicDrift();
   const images = useConversationImages();
   const responseStreams = useHarnessResponseStreams();
 
@@ -101,6 +112,7 @@ export function useHarnessEvents(): HarnessEvents {
     conversation: Conversation,
     requestId: string,
   ): Exchange | undefined {
+    if (isDiscardedRequest(conversation, requestId)) return undefined;
     const existing = findAssistantExchange(conversation, requestId);
     if (existing) return existing;
     void exchanges.addExchange(conversation.id, {
@@ -163,7 +175,7 @@ export function useHarnessEvents(): HarnessEvents {
     eventName: string,
     prompt: string | undefined,
   ): void {
-    if (!prompt) return;
+    if (!prompt || isDiscardedRequest(conversation, requestId)) return;
     const exists = conversation.exchanges.some(
       (exchange) =>
         exchange.role === 'user' && exchange.requestId === requestId,
@@ -317,21 +329,21 @@ export function useHarnessEvents(): HarnessEvents {
     notifyChatResponse();
   }
 
-  function handleCompleted(
+  async function handleCompleted(
     eventName: string,
     requestId: string,
     envelope: SocketEvent,
-  ): void {
+  ): Promise<void> {
     const data = envelope.data as AssistantCompletedData;
     if (!data) return;
 
     const targeted = targetConversations(eventName);
-    const conversations = targeted.filter(
-      (conversation) =>
-        !isTerminalAssistantExchange(
-          findAssistantExchange(conversation, requestId),
-        ),
-    );
+    const conversations = targeted.filter((conversation) => {
+      if (isDiscardedRequest(conversation, requestId)) return false;
+      return !isTerminalAssistantExchange(
+        findAssistantExchange(conversation, requestId),
+      );
+    });
 
     // A repeated completion must not rebuild state after terminal cleanup and
     // erase text that arrived through earlier deltas. New/unknown targets are
@@ -368,10 +380,27 @@ export function useHarnessEvents(): HarnessEvents {
         draft,
         true,
       );
-      void completion.markExchangeDone(conversation.id, requestId, {
-        promptEvalCount: data.usage?.promptEvalCount,
-        evalCount: data.usage?.evalCount,
-      });
+      const completionWrite = completion.markExchangeDone(
+        conversation.id,
+        requestId,
+        {
+          promptEvalCount: data.usage?.promptEvalCount,
+          evalCount: data.usage?.evalCount,
+        },
+      );
+      if (data.conversation) {
+        await completionWrite;
+        await title.applyConversationTitle(
+          conversation.id,
+          requestId,
+          data.conversation,
+        );
+        await topicDrift.applyTopicDrift(
+          conversation.id,
+          requestId,
+          data.conversation,
+        );
+      }
 
       ensureConversationNumCtx(conversation);
 
@@ -501,7 +530,7 @@ export function useHarnessEvents(): HarnessEvents {
         handleChart(eventName, requestId, envelope);
         break;
       case 'harness:completed':
-        handleCompleted(eventName, requestId, envelope);
+        void handleCompleted(eventName, requestId, envelope);
         break;
       case 'harness:failed':
         handleFailed(eventName, requestId, envelope);

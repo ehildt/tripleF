@@ -11,6 +11,7 @@ import { HarnessCancellationService } from '../queue/harness-cancellation.servic
 import { HarnessRunLifecycleService } from '../runs/lifecycle/harness-run-lifecycle.service.js';
 
 import { DurableParentContextService } from './durable-parent-context.service.js';
+import { ParentAssistantResponsePublicationService } from './parent-assistant-response-publication.service.js';
 import { ParentRequestExecutionService } from './parent-request-execution.service.js';
 import { ParentSuspensionService } from './parent-suspension.service.js';
 
@@ -33,7 +34,14 @@ describe('ParentRequestExecutionService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ParentRequestExecutionService,
-        { provide: CoreLoggerService, useValue: { info: vi.fn() } },
+        {
+          provide: CoreLoggerService,
+          useValue: { info: vi.fn(), warn: vi.fn() },
+        },
+        {
+          provide: ParentAssistantResponsePublicationService,
+          useValue: { publish: vi.fn().mockResolvedValue(false) },
+        },
         {
           provide: DurableParentContextService,
           useValue: { restore: vi.fn(async () => context) },
@@ -57,6 +65,7 @@ describe('ParentRequestExecutionService', () => {
               rootJobId: job.id,
               attempt: job.attemptsMade + 1,
               interpretation: null,
+              createdAt: new Date('2026-12-10T00:00:00.000Z'),
             })),
             finishAndStream: vi.fn().mockResolvedValue(undefined),
           },

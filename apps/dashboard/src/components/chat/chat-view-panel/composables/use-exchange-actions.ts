@@ -28,7 +28,7 @@ export function useExchangeActions(): ExchangeActions {
     const prev = conversation.exchanges[idx - 1];
     if (prev.role !== 'user') return;
     const deleted = await exchanges.deleteExchangeAndPrune(id, prev.id);
-    if (deleted) await retryHandler(prev.content);
+    if (deleted) await retryHandler(prev.content, { isRetry: true });
   }
 
   return {

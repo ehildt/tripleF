@@ -67,7 +67,7 @@ describe('useExchangeActions', () => {
         conversation.id,
         conversation.exchanges[0].id,
       );
-      expect(submit).toHaveBeenCalledWith('Hi there');
+      expect(submit).toHaveBeenCalledWith('Hi there', { isRetry: true });
     });
 
     it('does not retry when the old pair could not be deleted', async () => {

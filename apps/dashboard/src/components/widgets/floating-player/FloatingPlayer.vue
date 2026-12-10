@@ -219,13 +219,26 @@ const { isInPlaylist, togglePlaylistVideo } = usePlaylistToggle(launchedVideo);
   padding: 0.95rem;
   border-radius: 0;
   background-color: color-mix(in srgb, black 60%, transparent);
-  backdrop-filter: blur(1rem) saturate(1.5);
-  -webkit-backdrop-filter: blur(1rem) saturate(1.5);
   color: white;
-  box-shadow: 0 0 1rem
-    color-mix(in srgb, var(--color-bg-primary) 35%, transparent);
   pointer-events: none;
   transform: translate(-50%, -50%);
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    opacity 0.15s ease,
+    backdrop-filter 0.15s ease;
+}
+
+.floating-player__media-region:hover .floating-player__unlock-icon {
+  transform: translate(-50%, -50%) scale(1.1);
+  opacity: 0.9;
+  background-color: color-mix(
+    in srgb,
+    var(--color-accent-primary) 28%,
+    transparent
+  );
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
 /* Fill the media box in both the docked overlay and the popup slot. */

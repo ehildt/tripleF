@@ -84,19 +84,6 @@ export class HarnessQueueService {
         step: 'queue',
         err: err instanceof Error ? err : new Error(String(err)),
       });
-      try {
-        await this.objectStorage.deleteBuffers(requestId);
-      } catch (cleanupErr) {
-        this.logger.error(HarnessQueueService.name, {
-          msg: 'Failed to clean up object-storage buffers',
-          requestId,
-          step: 'queue',
-          err:
-            cleanupErr instanceof Error
-              ? cleanupErr
-              : new Error(String(cleanupErr)),
-        });
-      }
       return undefined;
     }
 
@@ -172,20 +159,11 @@ export class HarnessQueueService {
         run?.status === 'failed' &&
         (removedParent || !correlated.some((job) => job.name === requestId));
 
-      let terminalFinalized = false;
-
       if (terminalCancellation)
-        terminalFinalized = await this.runCancellation.finalizeTerminal(
+        await this.runCancellation.finalizeTerminal(
           requestId,
           settleReplacement,
         );
-
-      if (
-        terminalFinalized ||
-        run?.status === 'cancelled' ||
-        (!run && removedParent)
-      )
-        await this.objectStorage.deleteBuffers(requestId);
 
       return requested || aborted || technicalIds.size > 0;
     } catch (err) {
@@ -204,10 +182,8 @@ export class HarnessQueueService {
     requestId: string,
     cancelRequestedAt: Date | null,
   ): Promise<false> {
-    if (cancelRequestedAt) {
+    if (cancelRequestedAt)
       await this.runCancellation.finalizeTerminal(requestId);
-      await this.objectStorage.deleteBuffers(requestId);
-    }
     return false;
   }
 
@@ -236,13 +212,10 @@ export class HarnessQueueService {
     } while (cursor);
   }
 
-  /** Reconcile a marker or release buffers after terminal parent cancellation. */
+  /** Reconcile a marker after terminal parent cancellation. */
   async recoverRequestCancellation(requestId: string): Promise<void> {
     const run = await this.runs.findRun(requestId);
-    if (run?.status === 'cancelled') {
-      await this.objectStorage.deleteBuffers(requestId);
-      return;
-    }
+    if (run?.status === 'cancelled') return;
     if (run?.cancelRequestedAt) await this.cancel(requestId);
   }
 

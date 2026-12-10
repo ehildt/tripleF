@@ -1,6 +1,6 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
-import { Queue } from 'bullmq';
+import { ErrorCode, Queue } from 'bullmq';
 
 import type { HarnessDomainOutbox } from '../../../../generated/prisma/client.js';
 import { HARNESS_QUEUE } from '../../../queue/constants/queue.constants.js';
@@ -137,18 +137,33 @@ export class OutboxRelayService {
       (dependency) => dependency.required,
     );
 
-    const job = await this.queue.add(OUTPUT_DISPATCH_JOB_NAME, payload, {
-      jobId: dispatchJobId,
-      ...(hasRequiredConsumers
-        ? {
-            parent: {
-              id: record.rootJobId,
-              queue: this.queue.qualifiedName,
-            },
-            continueParentOnFailure: true,
-          }
-        : {}),
-    });
+    const job = await this.queue
+      .add(OUTPUT_DISPATCH_JOB_NAME, payload, {
+        jobId: dispatchJobId,
+        ...(hasRequiredConsumers
+          ? {
+              parent: {
+                id: record.rootJobId,
+                queue: this.queue.qualifiedName,
+              },
+              continueParentOnFailure: true,
+            }
+          : {}),
+      })
+      .catch((error: unknown) => {
+        if (
+          !hasRequiredConsumers ||
+          (error as { code?: unknown } | null)?.code !==
+            ErrorCode.ParentJobNotExist
+        )
+          throw error;
+
+        // A completed parent can be evicted before recovery drains its output.
+        // Parent recovery owns a missing running root; delivery remains fenced.
+        return this.queue.add(OUTPUT_DISPATCH_JOB_NAME, payload, {
+          jobId: dispatchJobId,
+        });
+      });
 
     if (!job || job.id !== dispatchJobId)
       throw new Error(

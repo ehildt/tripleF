@@ -10,13 +10,16 @@ import {
   ListObjectsV2Command,
   PutBucketLifecycleConfigurationCommand,
   PutObjectCommand,
+  S3Client,
 } from '@aws-sdk/client-s3';
 import { Test } from '@nestjs/testing';
 import { CoreLoggerService } from '@triplef/core-logger';
 
 import { OBJECT_STORAGE_CONFIG } from '../constants/object-storage.constants.js';
 
+import { ConversationObjectStorageService } from './conversation-object-storage.service.js';
 import { ObjectStorageService } from './object-storage.service.js';
+import { ObjectStorageClientService } from './object-storage-client.service.js';
 
 const config = {
   endpoint: 'http://localhost:9000',
@@ -36,6 +39,8 @@ const imageMeta = (hash: string) => ({
 
 describe('ObjectStorageService', () => {
   let service: ObjectStorageService;
+  let clientService: ObjectStorageClientService;
+  let conversationStorage: ConversationObjectStorageService;
   let client: {
     send: ReturnType<typeof vi.fn>;
     destroy: ReturnType<typeof vi.fn>;
@@ -53,17 +58,21 @@ describe('ObjectStorageService', () => {
             error: () => undefined,
           },
         },
+        ObjectStorageClientService,
         ObjectStorageService,
+        ConversationObjectStorageService,
         { provide: OBJECT_STORAGE_CONFIG, useValue: config },
       ],
     }).compile();
     service = module.get(ObjectStorageService);
-    (service as unknown as { _client: unknown })._client = client;
+    clientService = module.get(ObjectStorageClientService);
+    conversationStorage = module.get(ConversationObjectStorageService);
+    (clientService as unknown as { _client: unknown })._client = client;
   });
 
   describe('onModuleInit', () => {
     it('checks the bucket and applies best-effort image lifecycle', async () => {
-      await service.onModuleInit();
+      await clientService.onModuleInit();
 
       expect(client.send).toHaveBeenCalledTimes(2);
       expect(client.send.mock.calls[0][0]).toBeInstanceOf(HeadBucketCommand);
@@ -92,7 +101,7 @@ describe('ObjectStorageService', () => {
         return {};
       });
 
-      await service.onModuleInit();
+      await clientService.onModuleInit();
 
       expect(client.send.mock.calls[1][0]).toBeInstanceOf(CreateBucketCommand);
       expect(client.send.mock.calls[1][0].input.Bucket).toBe('test-bucket');
@@ -101,7 +110,7 @@ describe('ObjectStorageService', () => {
     it('propagates unexpected bucket-bootstrap failures', async () => {
       const error = new Error('access denied');
       client.send.mockRejectedValue(error);
-      await expect(service.onModuleInit()).rejects.toBe(error);
+      await expect(clientService.onModuleInit()).rejects.toBe(error);
     });
 
     it('does not fail startup when lifecycle configuration is unsupported', async () => {
@@ -112,26 +121,26 @@ describe('ObjectStorageService', () => {
         return {};
       });
       const logger = (
-        service as unknown as {
+        clientService as unknown as {
           logger: { warn: (...args: unknown[]) => void };
         }
       ).logger;
       const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
 
-      await expect(service.onModuleInit()).resolves.toBeUndefined();
+      await expect(clientService.onModuleInit()).resolves.toBeUndefined();
       expect(warn).toHaveBeenCalled();
     });
 
     it('destroys the AWS SDK client on shutdown', async () => {
-      await service.onModuleInit();
-      service.onModuleDestroy();
+      await clientService.onModuleInit();
+      clientService.onModuleDestroy();
       expect(client.destroy).toHaveBeenCalledOnce();
     });
   });
 
   describe('object operations', () => {
     beforeEach(async () => {
-      await service.onModuleInit();
+      await clientService.onModuleInit();
       client.send.mockClear();
     });
 
@@ -230,12 +239,17 @@ describe('ObjectStorageService', () => {
       );
     });
 
-    it('returns an object URL only when the object exists', async () => {
+    it('returns null only for a missing object URL and propagates other failures', async () => {
       await expect(service.getObjectUrl('s', 'c', 'abc')).resolves.toBe(
         '/api/v1/object-storage/s/c/abc',
       );
-      client.send.mockRejectedValue(new Error('missing'));
+      client.send.mockRejectedValue(
+        Object.assign(new Error('missing'), { name: 'NotFound' }),
+      );
       await expect(service.getObjectUrl('s', 'c', 'abc')).resolves.toBeNull();
+      const error = new Error('storage unavailable');
+      client.send.mockRejectedValue(error);
+      await expect(service.getObjectUrl('s', 'c', 'abc')).rejects.toBe(error);
     });
 
     it('returns the SDK body stream and head metadata', async () => {
@@ -253,10 +267,15 @@ describe('ObjectStorageService', () => {
       expect(result.meta.ContentType).toBe('image/png');
     });
 
-    it('checks object existence', async () => {
+    it('returns false only for a missing object and propagates other failures', async () => {
       await expect(service.objectExists('s', 'c', 'abc')).resolves.toBe(true);
-      client.send.mockRejectedValue(new Error('missing'));
+      client.send.mockRejectedValue(
+        Object.assign(new Error('missing'), { name: 'NotFound' }),
+      );
       await expect(service.objectExists('s', 'c', 'abc')).resolves.toBe(false);
+      const error = new Error('storage unavailable');
+      client.send.mockRejectedValue(error);
+      await expect(service.objectExists('s', 'c', 'abc')).rejects.toBe(error);
     });
 
     it('deletes one object', async () => {
@@ -267,6 +286,11 @@ describe('ObjectStorageService', () => {
     });
 
     it('paginates object listing', async () => {
+      const paginatedClient = new S3Client({ region: config.region });
+      Object.defineProperty(paginatedClient, 'send', { value: client.send });
+      (clientService as unknown as { _client: unknown })._client =
+        paginatedClient;
+
       client.send.mockImplementation(async (command) => {
         if (command instanceof ListObjectsV2Command) {
           if (!command.input.ContinuationToken) {
@@ -284,10 +308,9 @@ describe('ObjectStorageService', () => {
         return {};
       });
 
-      await expect(service.listObjectKeys('images/s/c/')).resolves.toEqual([
-        'images/s/c/a.bin',
-        'images/s/c/b.bin',
-      ]);
+      await expect(
+        conversationStorage.listConversationObjectKeys('s', 'c'),
+      ).resolves.toEqual(['images/s/c/a.bin', 'images/s/c/b.bin']);
       expect(client.send).toHaveBeenCalledTimes(2);
       expect(client.send.mock.calls[1][0].input.ContinuationToken).toBe('next');
     });
@@ -306,39 +329,17 @@ describe('ObjectStorageService', () => {
       client.send.mockClear();
       await service.deleteObjectKeys([]);
       expect(client.send).not.toHaveBeenCalled();
-    });
 
-    it('deletes buffers whose lowercase AWS requestid metadata matches', async () => {
-      client.send.mockImplementation(async (command) => {
-        if (command instanceof ListObjectsV2Command) {
-          return {
-            Contents: [
-              { Key: 'images/s/c/a.bin' },
-              { Key: 'images/s/c/b.bin' },
-            ],
-          };
-        }
-        if (command instanceof HeadObjectCommand) {
-          return {
-            Metadata: {
-              requestid: command.input.Key?.includes('/a.') ? 'req' : 'other',
-            },
-          };
-        }
-        return {};
+      client.send.mockResolvedValue({
+        Errors: [{ Key: 'images/0.bin', Code: 'AccessDenied' }],
       });
-
-      await service.deleteBuffers('req');
-
-      const command = client.send.mock.calls.at(-1)?.[0];
-      expect(command).toBeInstanceOf(DeleteObjectsCommand);
-      expect(command.input.Delete?.Objects).toEqual([
-        { Key: 'images/s/c/a.bin' },
-      ]);
+      await expect(service.deleteObjectKeys(['images/0.bin'])).rejects.toThrow(
+        'AccessDenied',
+      );
     });
 
     it('checks bucket readiness with HeadBucket', async () => {
-      await service.ping();
+      await clientService.ping();
       expect(client.send.mock.calls[0][0]).toBeInstanceOf(HeadBucketCommand);
     });
   });

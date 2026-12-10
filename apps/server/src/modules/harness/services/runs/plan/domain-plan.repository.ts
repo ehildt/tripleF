@@ -161,6 +161,13 @@ export class DomainPlanRepository {
           position,
           required: unit.required,
           activation: unit.activation,
+          ...(unit.activation === 'parent'
+            ? {
+                state: 'queued' as const,
+                queuedAt: new Date(),
+                executionAttempt: 1,
+              }
+            : {}),
           ...(unit.input === undefined
             ? {}
             : { input: unit.input as Prisma.InputJsonValue }),
@@ -247,6 +254,18 @@ export class DomainPlanRepository {
           queuedAt: null,
           dispatchedAt: null,
           executionAttempt: null,
+        },
+      });
+      await transaction.harnessDomainUnit.updateMany({
+        where: {
+          requestId: params.requestId,
+          unitId: { in: unfinishedIds },
+          activation: 'parent',
+        },
+        data: {
+          state: 'queued',
+          queuedAt: new Date(),
+          executionAttempt: 1,
         },
       });
     }

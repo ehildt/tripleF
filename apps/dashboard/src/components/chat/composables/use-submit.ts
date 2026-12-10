@@ -45,14 +45,21 @@ import { mapDocumentToPrompt } from './helpers/map-document-to-prompt.helper';
 import { useAssistantRequest } from './use-assistant-request';
 import { usePromptDraft } from './use-prompt-draft';
 
+interface SubmitOptions {
+  /** Whether the submission replays a failed exchange pair. */
+  isRetry?: boolean;
+}
+
 interface SubmitController {
   isSubmitting: Ref<boolean>;
-  submit: (text?: string) => Promise<void>;
+  submit: (text?: string, options?: SubmitOptions) => Promise<void>;
 }
 
 interface SubmitContext {
   sid: string;
   conversationId: string;
+  conversationTitle: string;
+  conversationFirstTurn: boolean;
   model: string;
   event: string;
   room: string;
@@ -240,6 +247,9 @@ export function useSubmit(): SubmitController {
     const userContent = promptDraft.value.trim();
     const sid = conversationSession.activeConversationId.value;
     const conversationId = sid ? conversationStore.getConversationId(sid) : '';
+    const conversation = sid ? conversationStore.getConversation(sid) : null;
+    const conversationTitle = conversation?.title ?? '';
+    const conversationFirstTurn = (conversation?.exchanges.length ?? 0) === 0;
 
     const selectedForMerge = sid ? mergeSelection.selectedExchanges(sid) : [];
     const isMergeSubmit = selectedForMerge.length > 0;
@@ -249,6 +259,8 @@ export function useSubmit(): SubmitController {
     return {
       sid: sid ?? '',
       conversationId,
+      conversationTitle,
+      conversationFirstTurn,
       model,
       event,
       room,
@@ -260,7 +272,10 @@ export function useSubmit(): SubmitController {
     };
   }
 
-  async function submitCurrentPrompt(submitRequestId: string) {
+  async function submitCurrentPrompt(
+    submitRequestId: string,
+    isRetry: boolean,
+  ) {
     const ctx = await buildSubmitContext(submitRequestId);
     if (!ctx) return;
 
@@ -275,6 +290,8 @@ export function useSubmit(): SubmitController {
       isMergeSubmit,
       mergeFromRequestIds,
       selectedForMerge,
+      conversationTitle,
+      conversationFirstTurn,
     } = ctx;
 
     ensureSocketSubscription(event, room);
@@ -401,6 +418,9 @@ export function useSubmit(): SubmitController {
       memoryPartition: memorySpacesStore.memoryPartition,
       memoryCognition: memorySpacesStore.memoryCognition,
       conversationId,
+      conversationTitle,
+      conversationFirstTurn,
+      conversationRetry: isRetry,
       roomId: room,
       stream: activeConversation.value?.stream,
       event,
@@ -432,7 +452,7 @@ export function useSubmit(): SubmitController {
     });
   }
 
-  async function submit(text?: string) {
+  async function submit(text?: string, options?: SubmitOptions) {
     if (text !== undefined) {
       promptDraft.value = text;
     }
@@ -450,7 +470,7 @@ export function useSubmit(): SubmitController {
     isSubmitting.value = true;
 
     try {
-      await submitCurrentPrompt(requestId);
+      await submitCurrentPrompt(requestId, options?.isRetry === true);
     } finally {
       isSubmitting.value = false;
     }

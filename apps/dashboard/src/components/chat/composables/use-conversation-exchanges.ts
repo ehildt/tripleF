@@ -1,3 +1,5 @@
+import { toRaw } from 'vue';
+
 import { useConversationCatalog } from '@/components/chat/composables/use-conversation-catalog';
 import { useConversationPersistence } from '@/components/chat/composables/use-conversation-persistence';
 import { useToast } from '@/composables/use-toast/use-toast';
@@ -7,6 +9,7 @@ import type {
   Exchange,
 } from '@/stores/chat/conversation/conversation.model';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
+import { appendDiscardedRequestId } from '@/stores/chat/conversation/helpers/append-discarded-request-id.helper';
 import { prunePairedExchange } from '@/stores/chat/conversation/helpers/prune-paired-exchange.helper';
 import { togglePairedExchangeIncluded } from '@/stores/chat/conversation/helpers/toggle-paired-exchange-included.helper';
 import { useMergeSelectionStore } from '@/stores/chat/conversation/merge-selection/merge-selection.store';
@@ -88,11 +91,23 @@ export function useConversationExchanges(): ConversationExchanges {
     const removedIds = previous
       .filter((exchange) => !remainingIds.has(exchange.id))
       .map((exchange) => exchange.id);
+    const previousDiscardedRequestIds = conversation.discardedRequestIds;
+    const discardedRequestIds = appendDiscardedRequestId(
+      previousDiscardedRequestIds,
+      target.requestId,
+    );
     const preview: Conversation = {
       ...conversation,
       exchanges: next,
+      discardedRequestIds,
       updatedAt: Date.now(),
     };
+    if (discardedRequestIds !== previousDiscardedRequestIds) {
+      conversationStore.setDiscardedRequestIds(
+        conversationStoreId,
+        discardedRequestIds,
+      );
+    }
 
     try {
       if (conversation.type === 'persistent') {
@@ -105,6 +120,12 @@ export function useConversationExchanges(): ConversationExchanges {
         await persistence.persistConversation(preview, true);
       }
     } catch {
+      if (toRaw(conversation.discardedRequestIds) === discardedRequestIds) {
+        conversationStore.setDiscardedRequestIds(
+          conversationStoreId,
+          previousDiscardedRequestIds,
+        );
+      }
       toast.error(i18n.global.t('toast.conversationPairDeleteFailed'));
       return false;
     }

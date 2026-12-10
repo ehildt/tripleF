@@ -62,6 +62,12 @@ export interface FormQueryOptions {
   memoryCognition?: string;
   /** Server conversation identifier, once persistence has assigned one. */
   conversationId?: string;
+  /** Display title captured before the current request adds its turn. */
+  conversationTitle?: string;
+  /** Whether the conversation had no exchanges before this request. */
+  conversationFirstTurn?: boolean;
+  /** Whether this request replays a failed turn and must omit metadata. */
+  conversationRetry?: boolean;
   /** Socket.IO room used for asynchronous response events. */
   roomId: string;
   /** Whether partial responses should stream over Socket.IO. */

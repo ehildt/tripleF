@@ -45,6 +45,7 @@ function createServices() {
       findMany: vi.fn().mockResolvedValue([]),
     },
     harnessDomainDependency: { findMany: vi.fn().mockResolvedValue([]) },
+    harnessDomainSubscription: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const persistence = {
     transaction: vi.fn(
@@ -130,7 +131,7 @@ describe('DomainUnitDispatchService', () => {
     expect(queue.add).not.toHaveBeenCalled();
   });
 
-  it('defers a pending consumer until every declared output reference is joined', async () => {
+  it('defers a pending typed consumer until its output reference is joined', async () => {
     const { service, transaction, claims, queue } = createServices();
     transaction.harnessDomainDependency.findMany.mockResolvedValue([
       { producerUnitId: 'vision-1', outputRef: null },
@@ -138,12 +139,52 @@ describe('DomainUnitDispatchService', () => {
     transaction.harnessDomainUnit.findMany.mockResolvedValue([
       { unitId: 'vision-1', state: 'done', outputRef: 'vision-ref' },
     ]);
+    transaction.harnessDomainSubscription.findMany.mockResolvedValue([
+      { producerUnitId: 'vision-1' },
+    ]);
 
     await expect(service.ensureEligible(PARAMS)).resolves.toEqual({
       status: 'deferred',
     });
     expect(claims.claimPendingUnitIn).not.toHaveBeenCalled();
     expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it('dispatches a control-only consumer after its producer completes', async () => {
+    const { service, transaction, claims, queue } = createServices();
+    transaction.harnessDomainDependency.findMany.mockResolvedValue([
+      { producerUnitId: 'upstream-1', outputRef: null },
+    ]);
+    transaction.harnessDomainUnit.findMany.mockResolvedValue([
+      { unitId: 'upstream-1', state: 'done', outputRef: 'upstream-ref' },
+    ]);
+
+    await expect(service.ensureEligible(PARAMS)).resolves.toEqual({
+      status: 'dispatched',
+      childJobId: 'child-1',
+    });
+    expect(claims.claimPendingUnitIn).toHaveBeenCalled();
+    expect(queue.add).toHaveBeenCalled();
+  });
+
+  it('dispatches a typed consumer with its exact joined output reference', async () => {
+    const { service, transaction, claims, queue } = createServices();
+    transaction.harnessDomainDependency.findMany.mockResolvedValue([
+      { producerUnitId: 'vision-1', outputRef: 'vision-ref' },
+    ]);
+    transaction.harnessDomainUnit.findMany.mockResolvedValue([
+      { unitId: 'vision-1', state: 'done', outputRef: 'vision-ref' },
+    ]);
+    transaction.harnessDomainSubscription.findMany.mockResolvedValue([
+      { producerUnitId: 'vision-1' },
+    ]);
+
+    await expect(service.ensureEligible(PARAMS)).resolves.toEqual({
+      status: 'dispatched',
+      childJobId: 'child-1',
+    });
+    expect(claims.claimPendingUnitIn).toHaveBeenCalled();
+    expect(queue.add).toHaveBeenCalled();
   });
 
   it('reuses the claimed identity after uncertain queue insertion', async () => {

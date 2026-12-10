@@ -11,6 +11,12 @@ export interface BuildSubmitQueryParamsOptions {
   memoryCognition: string;
   /** Conversation id forwarded to the harness. */
   conversationId: string;
+  /** Display title captured before the current request adds its turn. */
+  conversationTitle?: string;
+  /** Whether this is the conversation's genuine first turn. */
+  conversationFirstTurn?: boolean;
+  /** Whether this request replays a failed turn and must omit metadata. */
+  conversationRetry?: boolean;
   /** Socket room the request belongs to. */
   roomId: string;
   /** Conversation stream setting; defaults to true. */

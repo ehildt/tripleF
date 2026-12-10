@@ -8,14 +8,21 @@ import {
   TimerReset,
   Trash2,
 } from '@lucide/vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 
 import ToolbarListItem from '@/components/chat/shared/ui/toolbar-list-item/ToolbarListItem.vue';
 import Tooltip from '@/components/shared/ui/tooltip/Tooltip.vue';
+import { stripHtml } from '@/utils/strip-html/strip-html.helper';
 
 import type { ConversationItemProps } from './ConversationItem.types';
+import { renderConversationTitle } from './render-conversation-title.helper';
 
-defineProps<ConversationItemProps>();
+const props = defineProps<ConversationItemProps>();
+
+const titleHtml = computed(() =>
+  renderConversationTitle(props.title || '(untitled)'),
+);
+const titleText = computed(() => stripHtml(titleHtml.value));
 
 const emit = defineEmits<{
   selectConversation: [];
@@ -46,9 +53,16 @@ function press(action: 'storage' | 'extend' | 'delete'): void {
     is-interactive
     @select="$emit('selectConversation')"
   >
-    <div class="conversation-item__title">
-      {{ title || '(untitled)' }}
-    </div>
+    <Tooltip
+      :text="titleText"
+      :positions="['top']"
+      max-width="20rem"
+      only-when-overflow
+    >
+      <!-- eslint-disable vue/no-v-html -- Restrictive local DOMPurify allowlist; stored titles remain unchanged. -->
+      <div class="conversation-item__title" v-html="titleHtml"></div>
+      <!-- eslint-enable vue/no-v-html -->
+    </Tooltip>
     <div class="conversation-item__top">
       <span
         v-if="contextUsagePercent != null"

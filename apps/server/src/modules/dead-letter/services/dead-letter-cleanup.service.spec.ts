@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { DatabaseConfig } from '../../database/configs/database-config.adapter.js';
 import type { RunRetentionRepository } from '../../harness/services/runs/retention/run-retention.repository.js';
-import type { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
 
 import { DeadLetterCleanupService } from './dead-letter-cleanup.service.js';
 import type { DeadLetterRetentionRepository } from './dead-letter-retention.repository.js';
@@ -19,7 +18,6 @@ function createService() {
     cleared: { retainAmount: 1, maxAgeMs: 1 },
     removed: { retainAmount: 1, maxAgeMs: 1 },
   };
-  const objectStorage = { deleteBuffers: vi.fn().mockResolvedValue(undefined) };
   const events = {
     broadcastEntriesRemoved: vi.fn(),
     broadcastBulkChanged: vi.fn(),
@@ -33,12 +31,11 @@ function createService() {
   };
   const service = new DeadLetterCleanupService(
     repository as unknown as DeadLetterRetentionRepository,
-    objectStorage as unknown as ObjectStorageService,
     events as unknown as DlqEventsService,
     runRetention as unknown as RunRetentionRepository,
     config as DatabaseConfig,
   );
-  return { service, repository, objectStorage, events, runRetention };
+  return { service, repository, events, runRetention };
 }
 
 describe('DeadLetterCleanupService', () => {
@@ -62,9 +59,8 @@ describe('DeadLetterCleanupService', () => {
     expect(events.broadcastBulkChanged).toHaveBeenCalledOnce();
   });
 
-  it('coordinates generic erasure and protected harness scope without deleting buffers', async () => {
-    const { service, repository, objectStorage, events, runRetention } =
-      createService();
+  it('coordinates generic erasure and protected harness scope', async () => {
+    const { service, repository, events, runRetention } = createService();
     repository.findEligible.mockImplementation(async (status: string) =>
       status === 'Removed'
         ? [
@@ -100,43 +96,10 @@ describe('DeadLetterCleanupService', () => {
     expect(runRetention.deleteRemoved).toHaveBeenCalledWith([
       { id: 'child-1', requestId: 'req-1' },
     ]);
-    expect(objectStorage.deleteBuffers).not.toHaveBeenCalled();
     expect(events.broadcastEntriesRemoved).toHaveBeenCalledWith([
       'generic-1',
       'child-1',
     ]);
-  });
-
-  it('releases buffers only for request scopes released by retention', async () => {
-    const { service, repository, objectStorage, runRetention } =
-      createService();
-    repository.findEligible.mockImplementation(async (status: string) =>
-      status === 'Removed'
-        ? [
-            {
-              id: 'parent-1',
-              queueName: 'harness',
-              jobId: 'root-1',
-              jobName: 'req-1',
-              payload: {
-                kind: 'parent-request',
-                requestId: 'req-1',
-                meta: [],
-                filters: {},
-              },
-            },
-          ]
-        : [],
-    );
-    runRetention.deleteRemoved.mockResolvedValue({
-      deleted: 1,
-      deletedIds: ['parent-1'],
-      releasedRequestIds: ['req-1'],
-    });
-
-    await service.cleanup();
-
-    expect(objectStorage.deleteBuffers).toHaveBeenCalledWith('req-1');
   });
 
   it('does not broadcast selected rows whose deletion lost its status fence', async () => {

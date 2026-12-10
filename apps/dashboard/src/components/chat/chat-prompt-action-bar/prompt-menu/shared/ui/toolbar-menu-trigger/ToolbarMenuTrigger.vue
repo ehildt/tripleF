@@ -10,11 +10,13 @@ import type { ToolbarMenuTriggerProps } from './ToolbarMenuTrigger.types';
 const props = withDefaults(defineProps<ToolbarMenuTriggerProps>(), {
   isDisabled: false,
   blinking: false,
+  primaryActionOnClick: false,
   dropdownWidth: '14rem',
 });
 
 const emit = defineEmits<{
   toggleMenu: [];
+  primaryAction: [];
   close: [];
 }>();
 
@@ -31,6 +33,28 @@ const dropdownStyle = computed(() => ({
   ...positionStyle.value,
   width: props.dropdownWidth,
 }));
+
+function onTriggerClick(): void {
+  if (props.primaryActionOnClick) {
+    emit('primaryAction');
+    return;
+  }
+  emit('toggleMenu');
+}
+
+function onTriggerContextMenu(event: MouseEvent): void {
+  if (!props.primaryActionOnClick || props.isDisabled) return;
+  event.preventDefault();
+  emit('toggleMenu');
+}
+
+function onTriggerKeydown(event: KeyboardEvent): void {
+  if (!props.primaryActionOnClick || props.isDisabled) return;
+  if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10'))
+    return;
+  event.preventDefault();
+  emit('toggleMenu');
+}
 </script>
 
 <template>
@@ -39,6 +63,9 @@ const dropdownStyle = computed(() => ({
          trigger (no model selected) suppresses it, matching the strip's
          other menus. -->
     <Tooltip :text="title" :disabled="isDisabled">
+      <template #content>
+        <slot name="tooltip">{{ title }}</slot>
+      </template>
       <button
         type="button"
         class="toolbar-menu-trigger__button"
@@ -46,7 +73,9 @@ const dropdownStyle = computed(() => ({
         :aria-label="title"
         :aria-expanded="isOpen"
         :disabled="isDisabled"
-        @click.stop="emit('toggleMenu')"
+        @click.stop="onTriggerClick"
+        @contextmenu="onTriggerContextMenu"
+        @keydown="onTriggerKeydown"
       >
         <MotionIcon>
           <component

@@ -8,6 +8,7 @@ export function buildQueryParams(options: FormQueryOptions): URLSearchParams {
     memoryPartition: options.memoryPartition,
     memoryCognition: options.memoryCognition,
     conversationId: options.conversationId,
+    conversationTitle: options.conversationTitle,
     roomId: options.roomId,
     numCtx: options.numCtx,
     think: options.think,
@@ -26,6 +27,12 @@ export function buildQueryParams(options: FormQueryOptions): URLSearchParams {
   );
   if (options.hasNewImages !== undefined)
     params.append('hasNewImages', options.hasNewImages ? 'true' : 'false');
+  if (options.conversationFirstTurn !== undefined)
+    params.append(
+      'conversationFirstTurn',
+      options.conversationFirstTurn ? 'true' : 'false',
+    );
+  if (options.conversationRetry) params.append('conversationRetry', 'true');
   if (options.conversationMetadata)
     params.append(
       'sessionMetadata',

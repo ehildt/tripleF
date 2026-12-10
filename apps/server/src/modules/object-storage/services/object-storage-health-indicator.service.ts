@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { HealthIndicatorService } from '@nestjs/terminus';
 
-import { ObjectStorageService } from './object-storage.service.js';
+import { ObjectStorageClientService } from './object-storage-client.service.js';
 
 @Injectable()
 export class ObjectStorageHealthIndicator {
   constructor(
     private readonly healthIndicatorService: HealthIndicatorService,
-    private readonly objectStorage: ObjectStorageService,
+    private readonly objectStorage: ObjectStorageClientService,
   ) {}
 
   async check(key: string) {

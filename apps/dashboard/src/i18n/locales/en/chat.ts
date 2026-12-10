@@ -6,4 +6,9 @@ export default {
   selectModelPlaceholder: 'Please select a model',
   createOrPickChat: 'Start a new chat or pick one',
   startTalking: 'Say hi!',
+  topicDriftTitle: 'This looks like a new topic',
+  topicDriftProposal: 'Suggested title: {title}',
+  topicDriftRename: 'Rename',
+  topicDriftFork: 'Fork',
+  topicDriftIgnore: 'Ignore',
 } satisfies ChatMessages;

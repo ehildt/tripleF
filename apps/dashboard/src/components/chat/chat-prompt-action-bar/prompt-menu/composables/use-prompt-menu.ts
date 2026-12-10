@@ -55,6 +55,7 @@ export function usePromptMenu() {
 
   function createConversationAndCloseMenu(type: 'temporary' | 'persistent') {
     createConversation(type);
+    selectLeftToolbarView('conversations');
     closeAllMenus();
   }
 

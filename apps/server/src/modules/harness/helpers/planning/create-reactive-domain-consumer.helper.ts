@@ -54,6 +54,9 @@ export function createReactiveDomainConsumer(
       domain: consumer.domain,
       task: consumer.reactiveTask,
       dependsOn: [producer.id],
+      ...(consumer.reactiveInput
+        ? { input: structuredClone(consumer.reactiveInput) }
+        : {}),
       required: false,
       activation: 'subscription',
     },

@@ -5,6 +5,7 @@ import { useConversationCatalog } from '@/components/chat/composables/use-conver
 import { useConversationPersistence } from '@/components/chat/composables/use-conversation-persistence';
 import type { Conversation } from '@/stores/chat/conversation/conversation.model';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
+import { appendDiscardedRequestId } from '@/stores/chat/conversation/helpers/append-discarded-request-id.helper';
 import { useMergeSelectionStore } from '@/stores/chat/conversation/merge-selection/merge-selection.store';
 
 interface ConversationExchangeCompletion {
@@ -140,6 +141,10 @@ export function useConversationExchangeCompletion(): ConversationExchangeComplet
           toolCalls: undefined,
         },
         true,
+      );
+      conversationStore.setDiscardedRequestIds(
+        conversationStoreId,
+        appendDiscardedRequestId(conversation.discardedRequestIds, requestId),
       );
       // Cancellation settles the pending request but leaves every selected
       // source available for a later merge retry.
