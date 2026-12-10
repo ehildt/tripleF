@@ -8,7 +8,7 @@ import type { HarnessContext } from '../context/harness-context.types.js';
 import { HarnessStepEngineService } from '../engine/harness-step-engine.service.js';
 import { PublicationRecoveryService } from '../publication/publication-recovery.service.js';
 import { HarnessCancellationService } from '../queue/harness-cancellation.service.js';
-import { HarnessRunLifecycleService } from '../runs/harness-run-lifecycle.service.js';
+import { HarnessRunLifecycleService } from '../runs/lifecycle/harness-run-lifecycle.service.js';
 
 import { DurableParentContextService } from './durable-parent-context.service.js';
 import { ParentRequestExecutionService } from './parent-request-execution.service.js';
@@ -204,6 +204,40 @@ describe('ParentRequestExecutionService', () => {
       quiet: true,
     });
     expect(runLifecycle.finishAndStream).not.toHaveBeenCalled();
+  });
+
+  it('skips classification and execution when durable cancellation was already requested', async () => {
+    vi.mocked(runLifecycle.start).mockResolvedValueOnce({
+      requestId: 'req-1',
+      rootJobId: 'job-1',
+      attempt: 2,
+      cancelRequestedAt: new Date(),
+      cancelReason: 'user-cancelled',
+    } as never);
+
+    await service.execute(createJob());
+
+    expect(suspension.applyChildFailure).not.toHaveBeenCalled();
+    expect(suspension.run).not.toHaveBeenCalled();
+    expect(stepEngine.run).not.toHaveBeenCalled();
+    expect(runLifecycle.finishAndStream).toHaveBeenCalledWith(
+      context,
+      expect.objectContaining({ status: 'cancelled' }),
+    );
+  });
+
+  it('combines the worker cancellation signal with the local request controller', async () => {
+    const worker = new AbortController();
+    worker.abort(new Error('user-cancelled'));
+
+    await service.execute(createJob(), worker.signal);
+
+    expect(context.abortSignal.aborted).toBe(true);
+    expect(suspension.run).not.toHaveBeenCalled();
+    expect(runLifecycle.finishAndStream).toHaveBeenCalledWith(
+      context,
+      expect.objectContaining({ status: 'cancelled' }),
+    );
   });
 
   it('lets the parent own a required child failure response', async () => {

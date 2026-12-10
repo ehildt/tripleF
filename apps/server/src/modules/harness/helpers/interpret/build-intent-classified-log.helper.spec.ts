@@ -8,7 +8,6 @@ import { buildIntentClassifiedLog } from './build-intent-classified-log.helper.j
 const intent: IntentResult = {
   template: 'article',
   prompt: 'default',
-  tools: ['serperWebSearch'],
   getDate: true,
   imageCount: 2,
   videoCount: 1,
@@ -76,7 +75,6 @@ describe('buildIntentClassifiedLog', () => {
       language: 'en',
       template: 'article',
       prompt: 'default',
-      tools: ['serperWebSearch'],
       plan: {},
       executionPlan: [],
       selectedPlan: [

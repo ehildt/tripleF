@@ -9,11 +9,10 @@ import { ExecuteWorkflowService } from '../../execution/execute-workflow.service
 
 import { ExecuteStepService } from './execute-step.service.js';
 
-function createIntent(tools: IntentResult['tools'] = []): IntentResult {
+function createIntent(): IntentResult {
   return {
     template: 'text',
     prompt: 'default',
-    tools,
     getDate: true,
     imageCount: 0,
     videoCount: 0,

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import type { Prisma } from '../../../../../generated/prisma/client.js';
-import type { RunPrismaService } from '../../runs/run-prisma.service.js';
+import type { RunPrismaService } from '../../runs/persistence/run-prisma.service.js';
 
 import { DomainDependencyJoinService } from './domain-dependency-join.service.js';
 

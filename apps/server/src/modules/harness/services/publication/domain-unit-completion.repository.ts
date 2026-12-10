@@ -71,6 +71,7 @@ export class DomainUnitCompletionRepository {
               : { in: ['running', 'completed'] },
             rootJobId: params.rootJobId,
             attempt: params.attempt,
+            cancelRequestedAt: null,
           },
         },
       },

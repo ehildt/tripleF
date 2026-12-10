@@ -3,19 +3,18 @@ import { describe, expect, it } from 'vitest';
 import { IntentSchema } from './intent.schema.js';
 
 describe('IntentSchema execution plan compatibility', () => {
-  it('defaults legacy classifier output to an empty execution plan', () => {
+  it('defaults omitted classifier output to an empty execution plan without tool selections', () => {
     const intent = IntentSchema.parse({
       template: 'text',
-      tools: [],
       reasoning: 'Ordinary conversation requires no domain units.',
     });
     expect(intent.executionPlan).toEqual([]);
+    expect(intent).not.toHaveProperty('tools');
   });
 
   it('retains validated classifier execution units without repurposing plan', () => {
     const intent = IntentSchema.parse({
       template: 'describe',
-      tools: [],
       reasoning: 'The attached image requires visual analysis.',
       executionPlan: [
         {

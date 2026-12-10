@@ -159,7 +159,7 @@ describe('HarnessContextService', () => {
     });
   });
 
-  it('normalizes a legacy queued parent through filters.requestId', async () => {
+  it('rejects a pre-envelope queued parent without top-level identity', async () => {
     const job = {
       name: 'unrelated-job-name',
       data: {
@@ -172,9 +172,7 @@ describe('HarnessContextService', () => {
       },
     } as unknown as Job<HarnessJobPayload>;
 
-    await expect(service.buildContext(job)).resolves.toMatchObject({
-      requestId: 'legacy-request',
-    });
+    await expect(service.buildContext(job)).rejects.toThrow();
   });
 
   it('assembles supported image results from the image context owner', async () => {

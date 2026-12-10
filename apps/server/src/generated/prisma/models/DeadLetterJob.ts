@@ -41,12 +41,20 @@ export type DeadLetterJobMinAggregateOutputType = {
   queueName: string | null
   jobId: string | null
   jobName: string | null
+  requestId: string | null
+  rootJobId: string | null
   status: $Enums.DlqStatus | null
   failedReason: string | null
   failedAt: Date | null
   attemptsMade: number | null
   totalAttempts: number | null
   nextRetryAt: Date | null
+  reinstateClaimedAt: Date | null
+  reinstateClaimToken: string | null
+  reinstateQueuedAt: Date | null
+  reinstatePreviousStatus: $Enums.DlqStatus | null
+  reinstatePreviousJobId: string | null
+  reinstatePreviousRootJobId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -56,12 +64,20 @@ export type DeadLetterJobMaxAggregateOutputType = {
   queueName: string | null
   jobId: string | null
   jobName: string | null
+  requestId: string | null
+  rootJobId: string | null
   status: $Enums.DlqStatus | null
   failedReason: string | null
   failedAt: Date | null
   attemptsMade: number | null
   totalAttempts: number | null
   nextRetryAt: Date | null
+  reinstateClaimedAt: Date | null
+  reinstateClaimToken: string | null
+  reinstateQueuedAt: Date | null
+  reinstatePreviousStatus: $Enums.DlqStatus | null
+  reinstatePreviousJobId: string | null
+  reinstatePreviousRootJobId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -71,6 +87,8 @@ export type DeadLetterJobCountAggregateOutputType = {
   queueName: number
   jobId: number
   jobName: number
+  requestId: number
+  rootJobId: number
   status: number
   payload: number
   retryConfig: number
@@ -80,6 +98,12 @@ export type DeadLetterJobCountAggregateOutputType = {
   totalAttempts: number
   failureHistory: number
   nextRetryAt: number
+  reinstateClaimedAt: number
+  reinstateClaimToken: number
+  reinstateQueuedAt: number
+  reinstatePreviousStatus: number
+  reinstatePreviousJobId: number
+  reinstatePreviousRootJobId: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -101,12 +125,20 @@ export type DeadLetterJobMinAggregateInputType = {
   queueName?: true
   jobId?: true
   jobName?: true
+  requestId?: true
+  rootJobId?: true
   status?: true
   failedReason?: true
   failedAt?: true
   attemptsMade?: true
   totalAttempts?: true
   nextRetryAt?: true
+  reinstateClaimedAt?: true
+  reinstateClaimToken?: true
+  reinstateQueuedAt?: true
+  reinstatePreviousStatus?: true
+  reinstatePreviousJobId?: true
+  reinstatePreviousRootJobId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -116,12 +148,20 @@ export type DeadLetterJobMaxAggregateInputType = {
   queueName?: true
   jobId?: true
   jobName?: true
+  requestId?: true
+  rootJobId?: true
   status?: true
   failedReason?: true
   failedAt?: true
   attemptsMade?: true
   totalAttempts?: true
   nextRetryAt?: true
+  reinstateClaimedAt?: true
+  reinstateClaimToken?: true
+  reinstateQueuedAt?: true
+  reinstatePreviousStatus?: true
+  reinstatePreviousJobId?: true
+  reinstatePreviousRootJobId?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -131,6 +171,8 @@ export type DeadLetterJobCountAggregateInputType = {
   queueName?: true
   jobId?: true
   jobName?: true
+  requestId?: true
+  rootJobId?: true
   status?: true
   payload?: true
   retryConfig?: true
@@ -140,6 +182,12 @@ export type DeadLetterJobCountAggregateInputType = {
   totalAttempts?: true
   failureHistory?: true
   nextRetryAt?: true
+  reinstateClaimedAt?: true
+  reinstateClaimToken?: true
+  reinstateQueuedAt?: true
+  reinstatePreviousStatus?: true
+  reinstatePreviousJobId?: true
+  reinstatePreviousRootJobId?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -236,6 +284,8 @@ export type DeadLetterJobGroupByOutputType = {
   queueName: string
   jobId: string
   jobName: string
+  requestId: string | null
+  rootJobId: string | null
   status: $Enums.DlqStatus
   payload: runtime.JsonValue
   retryConfig: runtime.JsonValue | null
@@ -245,6 +295,12 @@ export type DeadLetterJobGroupByOutputType = {
   totalAttempts: number
   failureHistory: runtime.JsonValue | null
   nextRetryAt: Date | null
+  reinstateClaimedAt: Date | null
+  reinstateClaimToken: string | null
+  reinstateQueuedAt: Date | null
+  reinstatePreviousStatus: $Enums.DlqStatus | null
+  reinstatePreviousJobId: string | null
+  reinstatePreviousRootJobId: string | null
   createdAt: Date
   updatedAt: Date
   _count: DeadLetterJobCountAggregateOutputType | null
@@ -277,6 +333,8 @@ export type DeadLetterJobWhereInput = {
   queueName?: Prisma.StringFilter<"DeadLetterJob"> | string
   jobId?: Prisma.StringFilter<"DeadLetterJob"> | string
   jobName?: Prisma.StringFilter<"DeadLetterJob"> | string
+  requestId?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
+  rootJobId?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
   status?: Prisma.EnumDlqStatusFilter<"DeadLetterJob"> | $Enums.DlqStatus
   payload?: Prisma.JsonFilter<"DeadLetterJob">
   retryConfig?: Prisma.JsonNullableFilter<"DeadLetterJob">
@@ -286,6 +344,12 @@ export type DeadLetterJobWhereInput = {
   totalAttempts?: Prisma.IntFilter<"DeadLetterJob"> | number
   failureHistory?: Prisma.JsonNullableFilter<"DeadLetterJob">
   nextRetryAt?: Prisma.DateTimeNullableFilter<"DeadLetterJob"> | Date | string | null
+  reinstateClaimedAt?: Prisma.DateTimeNullableFilter<"DeadLetterJob"> | Date | string | null
+  reinstateClaimToken?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
+  reinstateQueuedAt?: Prisma.DateTimeNullableFilter<"DeadLetterJob"> | Date | string | null
+  reinstatePreviousStatus?: Prisma.EnumDlqStatusNullableFilter<"DeadLetterJob"> | $Enums.DlqStatus | null
+  reinstatePreviousJobId?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
+  reinstatePreviousRootJobId?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DeadLetterJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DeadLetterJob"> | Date | string
 }
@@ -295,6 +359,8 @@ export type DeadLetterJobOrderByWithRelationInput = {
   queueName?: Prisma.SortOrder
   jobId?: Prisma.SortOrder
   jobName?: Prisma.SortOrder
+  requestId?: Prisma.SortOrderInput | Prisma.SortOrder
+  rootJobId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   payload?: Prisma.SortOrder
   retryConfig?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -304,6 +370,12 @@ export type DeadLetterJobOrderByWithRelationInput = {
   totalAttempts?: Prisma.SortOrder
   failureHistory?: Prisma.SortOrderInput | Prisma.SortOrder
   nextRetryAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstateClaimedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstateClaimToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstateQueuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstatePreviousStatus?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstatePreviousJobId?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstatePreviousRootJobId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -317,6 +389,8 @@ export type DeadLetterJobWhereUniqueInput = Prisma.AtLeast<{
   queueName?: Prisma.StringFilter<"DeadLetterJob"> | string
   jobId?: Prisma.StringFilter<"DeadLetterJob"> | string
   jobName?: Prisma.StringFilter<"DeadLetterJob"> | string
+  requestId?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
+  rootJobId?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
   status?: Prisma.EnumDlqStatusFilter<"DeadLetterJob"> | $Enums.DlqStatus
   payload?: Prisma.JsonFilter<"DeadLetterJob">
   retryConfig?: Prisma.JsonNullableFilter<"DeadLetterJob">
@@ -326,6 +400,12 @@ export type DeadLetterJobWhereUniqueInput = Prisma.AtLeast<{
   totalAttempts?: Prisma.IntFilter<"DeadLetterJob"> | number
   failureHistory?: Prisma.JsonNullableFilter<"DeadLetterJob">
   nextRetryAt?: Prisma.DateTimeNullableFilter<"DeadLetterJob"> | Date | string | null
+  reinstateClaimedAt?: Prisma.DateTimeNullableFilter<"DeadLetterJob"> | Date | string | null
+  reinstateClaimToken?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
+  reinstateQueuedAt?: Prisma.DateTimeNullableFilter<"DeadLetterJob"> | Date | string | null
+  reinstatePreviousStatus?: Prisma.EnumDlqStatusNullableFilter<"DeadLetterJob"> | $Enums.DlqStatus | null
+  reinstatePreviousJobId?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
+  reinstatePreviousRootJobId?: Prisma.StringNullableFilter<"DeadLetterJob"> | string | null
   createdAt?: Prisma.DateTimeFilter<"DeadLetterJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DeadLetterJob"> | Date | string
 }, "id" | "queueName_jobId">
@@ -335,6 +415,8 @@ export type DeadLetterJobOrderByWithAggregationInput = {
   queueName?: Prisma.SortOrder
   jobId?: Prisma.SortOrder
   jobName?: Prisma.SortOrder
+  requestId?: Prisma.SortOrderInput | Prisma.SortOrder
+  rootJobId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   payload?: Prisma.SortOrder
   retryConfig?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -344,6 +426,12 @@ export type DeadLetterJobOrderByWithAggregationInput = {
   totalAttempts?: Prisma.SortOrder
   failureHistory?: Prisma.SortOrderInput | Prisma.SortOrder
   nextRetryAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstateClaimedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstateClaimToken?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstateQueuedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstatePreviousStatus?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstatePreviousJobId?: Prisma.SortOrderInput | Prisma.SortOrder
+  reinstatePreviousRootJobId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.DeadLetterJobCountOrderByAggregateInput
@@ -361,6 +449,8 @@ export type DeadLetterJobScalarWhereWithAggregatesInput = {
   queueName?: Prisma.StringWithAggregatesFilter<"DeadLetterJob"> | string
   jobId?: Prisma.StringWithAggregatesFilter<"DeadLetterJob"> | string
   jobName?: Prisma.StringWithAggregatesFilter<"DeadLetterJob"> | string
+  requestId?: Prisma.StringNullableWithAggregatesFilter<"DeadLetterJob"> | string | null
+  rootJobId?: Prisma.StringNullableWithAggregatesFilter<"DeadLetterJob"> | string | null
   status?: Prisma.EnumDlqStatusWithAggregatesFilter<"DeadLetterJob"> | $Enums.DlqStatus
   payload?: Prisma.JsonWithAggregatesFilter<"DeadLetterJob">
   retryConfig?: Prisma.JsonNullableWithAggregatesFilter<"DeadLetterJob">
@@ -370,6 +460,12 @@ export type DeadLetterJobScalarWhereWithAggregatesInput = {
   totalAttempts?: Prisma.IntWithAggregatesFilter<"DeadLetterJob"> | number
   failureHistory?: Prisma.JsonNullableWithAggregatesFilter<"DeadLetterJob">
   nextRetryAt?: Prisma.DateTimeNullableWithAggregatesFilter<"DeadLetterJob"> | Date | string | null
+  reinstateClaimedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"DeadLetterJob"> | Date | string | null
+  reinstateClaimToken?: Prisma.StringNullableWithAggregatesFilter<"DeadLetterJob"> | string | null
+  reinstateQueuedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"DeadLetterJob"> | Date | string | null
+  reinstatePreviousStatus?: Prisma.EnumDlqStatusNullableWithAggregatesFilter<"DeadLetterJob"> | $Enums.DlqStatus | null
+  reinstatePreviousJobId?: Prisma.StringNullableWithAggregatesFilter<"DeadLetterJob"> | string | null
+  reinstatePreviousRootJobId?: Prisma.StringNullableWithAggregatesFilter<"DeadLetterJob"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"DeadLetterJob"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"DeadLetterJob"> | Date | string
 }
@@ -379,6 +475,8 @@ export type DeadLetterJobCreateInput = {
   queueName: string
   jobId: string
   jobName: string
+  requestId?: string | null
+  rootJobId?: string | null
   status?: $Enums.DlqStatus
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -388,6 +486,12 @@ export type DeadLetterJobCreateInput = {
   totalAttempts?: number
   failureHistory?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   nextRetryAt?: Date | string | null
+  reinstateClaimedAt?: Date | string | null
+  reinstateClaimToken?: string | null
+  reinstateQueuedAt?: Date | string | null
+  reinstatePreviousStatus?: $Enums.DlqStatus | null
+  reinstatePreviousJobId?: string | null
+  reinstatePreviousRootJobId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -397,6 +501,8 @@ export type DeadLetterJobUncheckedCreateInput = {
   queueName: string
   jobId: string
   jobName: string
+  requestId?: string | null
+  rootJobId?: string | null
   status?: $Enums.DlqStatus
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -406,6 +512,12 @@ export type DeadLetterJobUncheckedCreateInput = {
   totalAttempts?: number
   failureHistory?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   nextRetryAt?: Date | string | null
+  reinstateClaimedAt?: Date | string | null
+  reinstateClaimToken?: string | null
+  reinstateQueuedAt?: Date | string | null
+  reinstatePreviousStatus?: $Enums.DlqStatus | null
+  reinstatePreviousJobId?: string | null
+  reinstatePreviousRootJobId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -415,6 +527,8 @@ export type DeadLetterJobUpdateInput = {
   queueName?: Prisma.StringFieldUpdateOperationsInput | string
   jobId?: Prisma.StringFieldUpdateOperationsInput | string
   jobName?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rootJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumDlqStatusFieldUpdateOperationsInput | $Enums.DlqStatus
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -424,6 +538,12 @@ export type DeadLetterJobUpdateInput = {
   totalAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   failureHistory?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstateClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstateClaimToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reinstateQueuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstatePreviousStatus?: Prisma.NullableEnumDlqStatusFieldUpdateOperationsInput | $Enums.DlqStatus | null
+  reinstatePreviousJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reinstatePreviousRootJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -433,6 +553,8 @@ export type DeadLetterJobUncheckedUpdateInput = {
   queueName?: Prisma.StringFieldUpdateOperationsInput | string
   jobId?: Prisma.StringFieldUpdateOperationsInput | string
   jobName?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rootJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumDlqStatusFieldUpdateOperationsInput | $Enums.DlqStatus
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -442,6 +564,12 @@ export type DeadLetterJobUncheckedUpdateInput = {
   totalAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   failureHistory?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstateClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstateClaimToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reinstateQueuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstatePreviousStatus?: Prisma.NullableEnumDlqStatusFieldUpdateOperationsInput | $Enums.DlqStatus | null
+  reinstatePreviousJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reinstatePreviousRootJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -451,6 +579,8 @@ export type DeadLetterJobCreateManyInput = {
   queueName: string
   jobId: string
   jobName: string
+  requestId?: string | null
+  rootJobId?: string | null
   status?: $Enums.DlqStatus
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -460,6 +590,12 @@ export type DeadLetterJobCreateManyInput = {
   totalAttempts?: number
   failureHistory?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   nextRetryAt?: Date | string | null
+  reinstateClaimedAt?: Date | string | null
+  reinstateClaimToken?: string | null
+  reinstateQueuedAt?: Date | string | null
+  reinstatePreviousStatus?: $Enums.DlqStatus | null
+  reinstatePreviousJobId?: string | null
+  reinstatePreviousRootJobId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -469,6 +605,8 @@ export type DeadLetterJobUpdateManyMutationInput = {
   queueName?: Prisma.StringFieldUpdateOperationsInput | string
   jobId?: Prisma.StringFieldUpdateOperationsInput | string
   jobName?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rootJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumDlqStatusFieldUpdateOperationsInput | $Enums.DlqStatus
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -478,6 +616,12 @@ export type DeadLetterJobUpdateManyMutationInput = {
   totalAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   failureHistory?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstateClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstateClaimToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reinstateQueuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstatePreviousStatus?: Prisma.NullableEnumDlqStatusFieldUpdateOperationsInput | $Enums.DlqStatus | null
+  reinstatePreviousJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reinstatePreviousRootJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -487,6 +631,8 @@ export type DeadLetterJobUncheckedUpdateManyInput = {
   queueName?: Prisma.StringFieldUpdateOperationsInput | string
   jobId?: Prisma.StringFieldUpdateOperationsInput | string
   jobName?: Prisma.StringFieldUpdateOperationsInput | string
+  requestId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rootJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumDlqStatusFieldUpdateOperationsInput | $Enums.DlqStatus
   payload?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   retryConfig?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
@@ -496,6 +642,12 @@ export type DeadLetterJobUncheckedUpdateManyInput = {
   totalAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   failureHistory?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   nextRetryAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstateClaimedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstateClaimToken?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reinstateQueuedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  reinstatePreviousStatus?: Prisma.NullableEnumDlqStatusFieldUpdateOperationsInput | $Enums.DlqStatus | null
+  reinstatePreviousJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reinstatePreviousRootJobId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -510,6 +662,8 @@ export type DeadLetterJobCountOrderByAggregateInput = {
   queueName?: Prisma.SortOrder
   jobId?: Prisma.SortOrder
   jobName?: Prisma.SortOrder
+  requestId?: Prisma.SortOrder
+  rootJobId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   payload?: Prisma.SortOrder
   retryConfig?: Prisma.SortOrder
@@ -519,6 +673,12 @@ export type DeadLetterJobCountOrderByAggregateInput = {
   totalAttempts?: Prisma.SortOrder
   failureHistory?: Prisma.SortOrder
   nextRetryAt?: Prisma.SortOrder
+  reinstateClaimedAt?: Prisma.SortOrder
+  reinstateClaimToken?: Prisma.SortOrder
+  reinstateQueuedAt?: Prisma.SortOrder
+  reinstatePreviousStatus?: Prisma.SortOrder
+  reinstatePreviousJobId?: Prisma.SortOrder
+  reinstatePreviousRootJobId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -533,12 +693,20 @@ export type DeadLetterJobMaxOrderByAggregateInput = {
   queueName?: Prisma.SortOrder
   jobId?: Prisma.SortOrder
   jobName?: Prisma.SortOrder
+  requestId?: Prisma.SortOrder
+  rootJobId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   failedReason?: Prisma.SortOrder
   failedAt?: Prisma.SortOrder
   attemptsMade?: Prisma.SortOrder
   totalAttempts?: Prisma.SortOrder
   nextRetryAt?: Prisma.SortOrder
+  reinstateClaimedAt?: Prisma.SortOrder
+  reinstateClaimToken?: Prisma.SortOrder
+  reinstateQueuedAt?: Prisma.SortOrder
+  reinstatePreviousStatus?: Prisma.SortOrder
+  reinstatePreviousJobId?: Prisma.SortOrder
+  reinstatePreviousRootJobId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -548,12 +716,20 @@ export type DeadLetterJobMinOrderByAggregateInput = {
   queueName?: Prisma.SortOrder
   jobId?: Prisma.SortOrder
   jobName?: Prisma.SortOrder
+  requestId?: Prisma.SortOrder
+  rootJobId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   failedReason?: Prisma.SortOrder
   failedAt?: Prisma.SortOrder
   attemptsMade?: Prisma.SortOrder
   totalAttempts?: Prisma.SortOrder
   nextRetryAt?: Prisma.SortOrder
+  reinstateClaimedAt?: Prisma.SortOrder
+  reinstateClaimToken?: Prisma.SortOrder
+  reinstateQueuedAt?: Prisma.SortOrder
+  reinstatePreviousStatus?: Prisma.SortOrder
+  reinstatePreviousJobId?: Prisma.SortOrder
+  reinstatePreviousRootJobId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -567,12 +743,12 @@ export type StringFieldUpdateOperationsInput = {
   set?: string
 }
 
-export type EnumDlqStatusFieldUpdateOperationsInput = {
-  set?: $Enums.DlqStatus
-}
-
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type EnumDlqStatusFieldUpdateOperationsInput = {
+  set?: $Enums.DlqStatus
 }
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -587,6 +763,10 @@ export type IntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type NullableEnumDlqStatusFieldUpdateOperationsInput = {
+  set?: $Enums.DlqStatus | null
+}
+
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
 }
@@ -598,6 +778,8 @@ export type DeadLetterJobSelect<ExtArgs extends runtime.Types.Extensions.Interna
   queueName?: boolean
   jobId?: boolean
   jobName?: boolean
+  requestId?: boolean
+  rootJobId?: boolean
   status?: boolean
   payload?: boolean
   retryConfig?: boolean
@@ -607,6 +789,12 @@ export type DeadLetterJobSelect<ExtArgs extends runtime.Types.Extensions.Interna
   totalAttempts?: boolean
   failureHistory?: boolean
   nextRetryAt?: boolean
+  reinstateClaimedAt?: boolean
+  reinstateClaimToken?: boolean
+  reinstateQueuedAt?: boolean
+  reinstatePreviousStatus?: boolean
+  reinstatePreviousJobId?: boolean
+  reinstatePreviousRootJobId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["deadLetterJob"]>
@@ -616,6 +804,8 @@ export type DeadLetterJobSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   queueName?: boolean
   jobId?: boolean
   jobName?: boolean
+  requestId?: boolean
+  rootJobId?: boolean
   status?: boolean
   payload?: boolean
   retryConfig?: boolean
@@ -625,6 +815,12 @@ export type DeadLetterJobSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   totalAttempts?: boolean
   failureHistory?: boolean
   nextRetryAt?: boolean
+  reinstateClaimedAt?: boolean
+  reinstateClaimToken?: boolean
+  reinstateQueuedAt?: boolean
+  reinstatePreviousStatus?: boolean
+  reinstatePreviousJobId?: boolean
+  reinstatePreviousRootJobId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["deadLetterJob"]>
@@ -634,6 +830,8 @@ export type DeadLetterJobSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   queueName?: boolean
   jobId?: boolean
   jobName?: boolean
+  requestId?: boolean
+  rootJobId?: boolean
   status?: boolean
   payload?: boolean
   retryConfig?: boolean
@@ -643,6 +841,12 @@ export type DeadLetterJobSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   totalAttempts?: boolean
   failureHistory?: boolean
   nextRetryAt?: boolean
+  reinstateClaimedAt?: boolean
+  reinstateClaimToken?: boolean
+  reinstateQueuedAt?: boolean
+  reinstatePreviousStatus?: boolean
+  reinstatePreviousJobId?: boolean
+  reinstatePreviousRootJobId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["deadLetterJob"]>
@@ -652,6 +856,8 @@ export type DeadLetterJobSelectScalar = {
   queueName?: boolean
   jobId?: boolean
   jobName?: boolean
+  requestId?: boolean
+  rootJobId?: boolean
   status?: boolean
   payload?: boolean
   retryConfig?: boolean
@@ -661,11 +867,17 @@ export type DeadLetterJobSelectScalar = {
   totalAttempts?: boolean
   failureHistory?: boolean
   nextRetryAt?: boolean
+  reinstateClaimedAt?: boolean
+  reinstateClaimToken?: boolean
+  reinstateQueuedAt?: boolean
+  reinstatePreviousStatus?: boolean
+  reinstatePreviousJobId?: boolean
+  reinstatePreviousRootJobId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DeadLetterJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "queueName" | "jobId" | "jobName" | "status" | "payload" | "retryConfig" | "failedReason" | "failedAt" | "attemptsMade" | "totalAttempts" | "failureHistory" | "nextRetryAt" | "createdAt" | "updatedAt", ExtArgs["result"]["deadLetterJob"]>
+export type DeadLetterJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "queueName" | "jobId" | "jobName" | "requestId" | "rootJobId" | "status" | "payload" | "retryConfig" | "failedReason" | "failedAt" | "attemptsMade" | "totalAttempts" | "failureHistory" | "nextRetryAt" | "reinstateClaimedAt" | "reinstateClaimToken" | "reinstateQueuedAt" | "reinstatePreviousStatus" | "reinstatePreviousJobId" | "reinstatePreviousRootJobId" | "createdAt" | "updatedAt", ExtArgs["result"]["deadLetterJob"]>
 
 export type $DeadLetterJobPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "DeadLetterJob"
@@ -679,6 +891,16 @@ export type $DeadLetterJobPayload<ExtArgs extends runtime.Types.Extensions.Inter
      *    * BullMQ job name — the logical identity (harness jobs: the request id).
      */
     jobName: string
+    /**
+     * *
+     *    * Harness logical request identity, independent of technical child IDs.
+     */
+    requestId: string | null
+    /**
+     * *
+     *    * Harness root generation shared by parent and internal commands.
+     */
+    rootJobId: string | null
     status: $Enums.DlqStatus
     payload: runtime.JsonValue
     retryConfig: runtime.JsonValue | null
@@ -688,6 +910,16 @@ export type $DeadLetterJobPayload<ExtArgs extends runtime.Types.Extensions.Inter
     totalAttempts: number
     failureHistory: runtime.JsonValue | null
     nextRetryAt: Date | null
+    /**
+     * *
+     *    * Recoverable lease and rollback identity for deterministic reinstatement.
+     */
+    reinstateClaimedAt: Date | null
+    reinstateClaimToken: string | null
+    reinstateQueuedAt: Date | null
+    reinstatePreviousStatus: $Enums.DlqStatus | null
+    reinstatePreviousJobId: string | null
+    reinstatePreviousRootJobId: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["deadLetterJob"]>
@@ -1117,6 +1349,8 @@ export interface DeadLetterJobFieldRefs {
   readonly queueName: Prisma.FieldRef<"DeadLetterJob", 'String'>
   readonly jobId: Prisma.FieldRef<"DeadLetterJob", 'String'>
   readonly jobName: Prisma.FieldRef<"DeadLetterJob", 'String'>
+  readonly requestId: Prisma.FieldRef<"DeadLetterJob", 'String'>
+  readonly rootJobId: Prisma.FieldRef<"DeadLetterJob", 'String'>
   readonly status: Prisma.FieldRef<"DeadLetterJob", 'DlqStatus'>
   readonly payload: Prisma.FieldRef<"DeadLetterJob", 'Json'>
   readonly retryConfig: Prisma.FieldRef<"DeadLetterJob", 'Json'>
@@ -1126,6 +1360,12 @@ export interface DeadLetterJobFieldRefs {
   readonly totalAttempts: Prisma.FieldRef<"DeadLetterJob", 'Int'>
   readonly failureHistory: Prisma.FieldRef<"DeadLetterJob", 'Json'>
   readonly nextRetryAt: Prisma.FieldRef<"DeadLetterJob", 'DateTime'>
+  readonly reinstateClaimedAt: Prisma.FieldRef<"DeadLetterJob", 'DateTime'>
+  readonly reinstateClaimToken: Prisma.FieldRef<"DeadLetterJob", 'String'>
+  readonly reinstateQueuedAt: Prisma.FieldRef<"DeadLetterJob", 'DateTime'>
+  readonly reinstatePreviousStatus: Prisma.FieldRef<"DeadLetterJob", 'DlqStatus'>
+  readonly reinstatePreviousJobId: Prisma.FieldRef<"DeadLetterJob", 'String'>
+  readonly reinstatePreviousRootJobId: Prisma.FieldRef<"DeadLetterJob", 'String'>
   readonly createdAt: Prisma.FieldRef<"DeadLetterJob", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"DeadLetterJob", 'DateTime'>
 }

@@ -18,7 +18,7 @@ export interface HistorySelection {
 export type BuildExecutionMessagesParams = {
   /** Root request identity used by downstream prompt diagnostics. */
   requestId: string;
-  /** Validated response intent and legacy tool selection. */
+  /** Validated response intent. */
   intent: IntentResult;
   /** Available conversation and system messages. */
   messages: InputMessage[];

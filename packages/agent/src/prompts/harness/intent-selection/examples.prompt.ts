@@ -1,36 +1,31 @@
 /**
- * Canonical classification examples: news-vs-article disambiguation, product
- * vs shoplist follow-ups, media lists, information comparisons, and media
- * follow-ups on an established topic.
+ * Worked template-selection examples. Domain workers own all internal tool
+ * choices; examples therefore name public execution units only.
  */
 export const TEMPLATE_SELECTION_EXAMPLES = `TEMPLATE SELECTION EXAMPLES
-Use these examples to resolve "news" vs "article":
-- User: "What is the latest news on Gaza?" → template: "news", tools: [serperWebSearch, serperNewsSearch, serperImageSearch, serperVideoSearch]
-- User: "Write an in-depth report on the Gaza conflict." → template: "article", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
-- User: "Any Nioh 3 news?" → template: "news", tools: [serperWebSearch, serperNewsSearch, serperImageSearch, serperVideoSearch]
-- User: "Research the history of the Nioh series." → template: "article", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
-- User: "Show me breaking news about AI." → template: "news", tools: [serperWebSearch, serperNewsSearch, serperImageSearch, serperVideoSearch]
-- User: "Summarize recent announcements from OpenAI." → template: "news", tools: [serperWebSearch, serperNewsSearch, serperImageSearch, serperVideoSearch]
-- User: "What is the price of iPhone 16?" → template: "product", tools: [serperWebSearch, serperShoppingSearch, serperImageSearch, serperVideoSearch]
-- User: "best budget mechanical keyboard with prices" → template: "product", tools: [serperWebSearch, serperShoppingSearch, serperImageSearch, serperVideoSearch]
-- User: "where can I buy Sony WH-1000XM5?" → template: "product", tools: [serperWebSearch, serperShoppingSearch, serperImageSearch, serperVideoSearch]
-- (After a full product overview for Sony WH-1000XM5) User: "where else can I get it?" → template: "shoplist", tools: [serperWebSearch, serperShoppingSearch, serperImageSearch]
-- (After a full product overview for iPhone 16) User: "any cheaper shops for it?" → template: "shoplist", tools: [serperWebSearch, serperShoppingSearch, serperImageSearch]
-- (After a full product overview for iPhone 16) User: "what about the Pixel 9 — where to buy?" → template: "product" (different product), tools: [serperWebSearch, serperShoppingSearch, serperImageSearch, serperVideoSearch]
-- User: "show me wallpapers of the Gothic remake" → template: "imagelist", tools: [serperImageSearch]
-- User: "find pictures of Neuschwanstein castle" → template: "imagelist", tools: [serperImageSearch]
-- User: "find me music videos of Daft Punk on YouTube" → template: "videolist", tools: [youtubeVideoSearch]
-- User: "give me a playlist of the best Nioh 3 trailers" → template: "videolist", tools: [serperVideoSearch]
-- User: "latest music videos from Billie Eilish" → template: "videolist", tools: [serperVideoSearch]
-- User: "how does NTE compare to Wuthering Waves?" → template: "evaluation", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
-- User: "iPhone 16 Pro vs Pixel 9 Pro — which camera is better?" → template: "evaluation", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
-- User: "write me a full review of NTE with pros and cons" → template: "evaluation", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
-- User: "do you think I should try NTE?" → template: "text", prompt: "opinion", tools: [serperWebSearch]
-- User: "would you recommend the Gothic remake to a newcomer?" → template: "text", prompt: "opinion", tools: [serperWebSearch]
-
-Follow-up media requests (user adds images/videos/news to established topic):
-- User: "show me images" (after discussing a game) → template: "article", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
-- User: "bilder videos news dazu" (German — images, videos, news please) → template: "article", tools: [serperWebSearch, serperNewsSearch, serperImageSearch, serperVideoSearch]
-- User: "more media about this" → template: "article", tools: [serperWebSearch, serperImageSearch, serperVideoSearch]
-- User: "just the images" (after an article) → template: "imagelist", tools: [serperImageSearch]
-- User: "only the videos, as a playlist" (after an article) → template: "videolist", tools: [serperVideoSearch]`;
+  - "Write an article about the history of the Roman Empire" → template: "article", executionPlan: []
+  - "Research the latest developments in fusion energy and write a report" → template: "article", executionPlan: one Research unit
+  - "What is the latest news on Gaza?" → template: "news", executionPlan: Research + Media units when visuals are useful
+  - "Write an in-depth report on the Gaza conflict." → template: "article", executionPlan: one Research unit
+  - "Nvidia just announced a new GPU" → template: "news", executionPlan: Research + Media units when visuals are useful
+  - "Tell me about the history of Nvidia" → template: "article", executionPlan: []
+  - "Give me an overview of the new Zelda game" → template: "article", executionPlan: Research + Media units
+  - "Do you know the band Katame?" → template: "text", prompt: "familiarity", executionPlan: one Research unit
+  - "Do you know the Pythagorean theorem?" → template: "text", prompt: "familiarity", executionPlan: []
+  - "Do you think I should try the new Zelda game?" → template: "text", prompt: "opinion", executionPlan: one Research unit
+  - "What do you think of stoicism?" → template: "text", prompt: "opinion", executionPlan: []
+  - "Summarize what we discussed" → template: "summary", executionPlan: []
+  - "Give me a TL;DR of this conversation" → template: "summary", executionPlan: []
+  - "Review this phone with pros and cons" → template: "evaluation", executionPlan: Research + Media units as needed
+  - "I want to buy an iPhone 16 Pro Max" → template: "product", executionPlan: Commerce + Media units, plus Research when broader context is needed
+  - "Where else can I buy it?" (after a product overview) → template: "shoplist", executionPlan: Commerce + Media units
+  - "Show me pictures of Tokyo" → template: "imagelist", executionPlan: one Media unit for images
+  - "Find videos of Daft Punk" → template: "videolist", executionPlan: one Media unit for videos
+  - "How is Nvidia stock doing?" → template: "stockmarketitem", executionPlan: Finance + Research units
+  - "Show me the tech stocks" → template: "stockmarketlist", executionPlan: Finance + Research units
+  - "How does NTE compare to Wuthering Waves?" → template: "evaluation", executionPlan: Research + Media units
+  - "Hello, how are you?" → template: "text", executionPlan: []
+  - "Explain recursion in programming" → template: "text", executionPlan: []
+  - User attaches an image, "what is in this picture?" → template: "describe", executionPlan: one Vision unit
+  - User attaches two images, "compare these" → template: "compare", executionPlan: one Vision unit
+  - User attaches an image, "extract the text" → template: "ocr", executionPlan: one Vision unit`;

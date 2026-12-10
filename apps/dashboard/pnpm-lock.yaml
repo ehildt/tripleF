@@ -62,11 +62,11 @@ importers:
         specifier: ^3.5.1
         version: 3.5.1
       filesize:
-        specifier: ^11.0.35
-        version: 11.0.35
+        specifier: ^11.0.36
+        version: 11.0.36
       flag-icons:
-        specifier: ^7.6.0
-        version: 7.6.0
+        specifier: ^7.8.0
+        version: 7.8.0
       js-sha256:
         specifier: ^1.1.0
         version: 1.1.0
@@ -3862,10 +3862,10 @@ packages:
         integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==,
       }
 
-  filesize@11.0.35:
+  filesize@11.0.36:
     resolution:
       {
-        integrity: sha512-nYIrQN/m4a0VYYoUeENvFf8mCDaB9PNbKETinw4DRdBcX5yB2nY3YtFz9iMfg/YDQWyYPOn/THVtsqLN/IH0Ag==,
+        integrity: sha512-Vz9v7EIcWoGpx2DSSeioLAuoh55BcjJ1LuP/LcfcskVyTUpMew3jRxtqWk55zdCoqvReh3hKWHH6FLjtlzoO0g==,
       }
     engines: { node: '>= 10.8.0' }
 
@@ -3890,10 +3890,10 @@ packages:
       }
     engines: { node: '>= 10.13.0' }
 
-  flag-icons@7.6.0:
+  flag-icons@7.8.0:
     resolution:
       {
-        integrity: sha512-hir/PsXwr0EESyizKrXJzmkzpLIMf+1vlNKLqAfvdh+bsU94a7LYWTiubkHKqptGoCPzOUGcm6c4PfC9/BaGSQ==,
+        integrity: sha512-L0rpufvED300v7VkecumqIHAy9/tSKOzOIkg1QLkuhx+lZ2hCvmZwxAzdPO6pug4bXpYp0Eo0sWU/ztEk/CYhw==,
       }
 
   flat-cache@6.1.23:
@@ -8964,7 +8964,7 @@ snapshots:
     dependencies:
       flat-cache: 6.1.23
 
-  filesize@11.0.35: {}
+  filesize@11.0.36: {}
 
   fill-range@7.1.1:
     dependencies:
@@ -8982,7 +8982,7 @@ snapshots:
       micromatch: 4.0.8
       resolve-dir: 1.0.1
 
-  flag-icons@7.6.0: {}
+  flag-icons@7.8.0: {}
 
   flat-cache@6.1.23:
     dependencies:

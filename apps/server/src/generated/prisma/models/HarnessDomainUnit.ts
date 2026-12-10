@@ -1168,11 +1168,13 @@ export type $HarnessDomainUnitPayload<ExtArgs extends runtime.Types.Extensions.I
     error: string | null
     queuedAt: Date | null
     /**
-     * * BullMQ accepted the claimed child ID; durable state prevents later reinsertion.
+     * *
+     *    * BullMQ accepted the claimed child ID; durable state prevents later reinsertion.
      */
     dispatchedAt: Date | null
     /**
-     * * Monotonic BullMQ delivery attempt; same-attempt duplicate workers cannot both start.
+     * *
+     *    * Monotonic BullMQ delivery attempt; same-attempt duplicate workers cannot both start.
      */
     executionAttempt: number | null
     createdAt: Date

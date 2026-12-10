@@ -8,10 +8,13 @@ import {
   Prisma,
 } from '../../../../../generated/prisma/client.js';
 import { HARNESS_QUEUE } from '../../../../queue/constants/queue.constants.js';
-import { DomainUnitJobPayloadSchema } from '../../../jobs/payloads/domain-unit-job-payload.schema.js';
-import { DomainUnitClaimRepository } from '../../runs/domain-unit-claim.repository.js';
-import type { HarnessDomainUnitClaim } from '../../runs/domain-unit-claim.repository.types.js';
-import { RunPrismaService } from '../../runs/run-prisma.service.js';
+import {
+  type DomainUnitJobPayload,
+  DomainUnitJobPayloadSchema,
+} from '../../../jobs/payloads/domain-unit-job-payload.schema.js';
+import { RunPrismaService } from '../../runs/persistence/run-prisma.service.js';
+import { DomainUnitClaimRepository } from '../../runs/units/domain-unit-claim.repository.js';
+import type { HarnessDomainUnitClaim } from '../../runs/units/domain-unit-claim.repository.types.js';
 
 import type {
   DomainUnitDispatchResult,
@@ -40,18 +43,22 @@ export class DomainUnitDispatchService {
   async ensureEligible(
     params: EnsureDomainUnitDispatchParams,
   ): Promise<DomainUnitDispatchResult> {
+    const identity = DomainUnitJobPayloadSchema.omit({ attempt: true }).parse({
+      kind: 'domain-unit',
+      requestId: params.requestId,
+      rootJobId: params.rootJobId,
+      unitId: params.unitId,
+    });
     const decision = await this.persistence.transaction((transaction) =>
       this.decide(transaction, params),
     );
 
     if (decision.status !== 'enqueue') return decision;
 
-    const payload = DomainUnitJobPayloadSchema.parse({
-      kind: 'domain-unit',
-      requestId: params.requestId,
-      rootJobId: params.rootJobId,
-      unitId: params.unitId,
-    });
+    const payload = {
+      ...identity,
+      attempt: decision.attempt,
+    } satisfies DomainUnitJobPayload;
 
     const job = await this.queue.add('domain-unit', payload, {
       jobId: decision.claim.childJobId,
@@ -71,13 +78,16 @@ export class DomainUnitDispatchService {
         `Harness domain child could not be queued for producer ${params.unitId}`,
       );
 
-    await this.claims.markDispatched({
+    const confirmation = await this.claims.markDispatched({
       requestId: params.requestId,
       rootJobId: params.rootJobId,
       attempt: decision.attempt,
       unitId: params.unitId,
       childJobId: decision.claim.childJobId,
     });
+
+    if (confirmation === 'rejected')
+      return { status: 'skipped', childJobId: decision.claim.childJobId };
 
     return {
       status: 'dispatched',
@@ -90,9 +100,12 @@ export class DomainUnitDispatchService {
     params: EnsureDomainUnitDispatchParams,
   ): Promise<DispatchDecision> {
     const run = await this.lockRun(transaction, params);
+    const attempt = DomainUnitJobPayloadSchema.shape.attempt.parse(run.attempt);
 
     if (run.status !== 'running' && run.status !== 'completed')
       return { status: 'skipped' };
+
+    if (run.cancelRequestedAt) return { status: 'skipped' };
 
     const unit = await transaction.harnessDomainUnit.findUnique({
       where: {
@@ -111,11 +124,6 @@ export class DomainUnitDispatchService {
         `Harness domain unit activation mismatch for ${params.unitId}`,
       );
 
-    if (unit.required && run.status !== 'running')
-      throw new Error(
-        `Required domain unit cannot dispatch after parent completion: ${params.unitId}`,
-      );
-
     if (unit.state === 'done')
       return { status: 'done', childJobId: unit.childJobId ?? undefined };
 
@@ -127,8 +135,13 @@ export class DomainUnitDispatchService {
     if (unit.state === 'cancelled' || unit.state === 'skipped')
       return { status: 'skipped', childJobId: unit.childJobId ?? undefined };
 
+    if (unit.required && run.status !== 'running')
+      throw new Error(
+        `Required domain unit cannot dispatch after parent completion: ${params.unitId}`,
+      );
+
     if (unit.state === 'pending')
-      return this.claimPending(transaction, params, run, unit);
+      return this.claimPending(transaction, params, attempt, unit);
 
     if (!unit.childJobId)
       throw new Error(
@@ -146,7 +159,7 @@ export class DomainUnitDispatchService {
         status: 'enqueue',
         claim,
         required: unit.required,
-        attempt: run.attempt,
+        attempt,
       };
 
     return { status: 'running', childJobId: unit.childJobId };
@@ -155,7 +168,7 @@ export class DomainUnitDispatchService {
   private async claimPending(
     transaction: Prisma.TransactionClient,
     params: EnsureDomainUnitDispatchParams,
-    run: HarnessDomainRun,
+    attempt: number,
     unit: HarnessDomainUnit,
   ): Promise<DispatchDecision> {
     if (!(await this.dependenciesReady(transaction, params)))
@@ -164,7 +177,7 @@ export class DomainUnitDispatchService {
     const claim = await this.claims.claimPendingUnitIn(transaction, {
       requestId: params.requestId,
       rootJobId: params.rootJobId,
-      attempt: run.attempt,
+      attempt,
       unitId: params.unitId,
       activation: params.activation,
       required: unit.required,
@@ -179,7 +192,7 @@ export class DomainUnitDispatchService {
       status: 'enqueue',
       claim,
       required: unit.required,
-      attempt: run.attempt,
+      attempt,
     };
   }
 

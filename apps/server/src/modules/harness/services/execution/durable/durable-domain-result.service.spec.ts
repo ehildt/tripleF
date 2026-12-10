@@ -5,7 +5,7 @@ import type { ObjectStorageService } from '../../../../object-storage/services/o
 import type { DomainRegistryService } from '../../../domains/registry/domain-registry.service.js';
 import { createHarnessContext } from '../../engine/steps/test-fixtures/create-harness-context.fixture.js';
 import type { HandoffRepository } from '../../publication/handoff.repository.js';
-import type { DomainPlanRepository } from '../../runs/domain-plan.repository.js';
+import type { DomainPlanRepository } from '../../runs/plan/domain-plan.repository.js';
 
 import { createDomainUnitChildReceipt } from './helpers/create-domain-unit-child-receipt.helper.js';
 import { createDomainUnitExecutionSnapshot } from './helpers/create-domain-unit-execution-snapshot.helper.js';

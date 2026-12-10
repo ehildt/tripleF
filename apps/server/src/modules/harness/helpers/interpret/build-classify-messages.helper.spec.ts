@@ -6,7 +6,6 @@ describe('buildClassifyMessages', () => {
   it('threads public capabilities and the supplied timestamp into the prompt', () => {
     const messages = buildClassifyMessages({
       messages: [{ role: 'user', content: 'Research current events.' }],
-      enabledToolNames: [],
       domainCapabilities: [
         {
           domain: 'research',
@@ -27,5 +26,6 @@ describe('buildClassifyMessages', () => {
     );
     expect(messages[0].content).not.toContain('enablingTools');
     expect(messages[0].content).not.toContain('reactiveTask');
+    expect(messages[0].content).not.toContain('TOOL NAME RULES');
   });
 });
