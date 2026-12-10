@@ -10,7 +10,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AppConfigService } from '../../../configs/app-config.service.js';
 import { DeadLetterPrismaService } from '../../dead-letter/services/dead-letter-prisma.service.js';
 import { MemoryHealthIndicator as MemoryAppHealthIndicator } from '../../memory-client/services/memory-health-indicator.service.js';
-import { ObjectStorageService } from '../../object-storage/services/object-storage.service.js';
+import { ObjectStorageClientService } from '../../object-storage/services/object-storage-client.service.js';
 import { ObjectStorageHealthIndicator } from '../../object-storage/services/object-storage-health-indicator.service.js';
 import { OllamaOverridesService } from '../../ollama/services/ollama-overrides.service.js';
 
@@ -35,7 +35,7 @@ describe('HealthService', () => {
           },
         },
         {
-          provide: ObjectStorageService,
+          provide: ObjectStorageClientService,
           useValue: {
             ping: vi.fn().mockResolvedValue(undefined),
           },
@@ -159,7 +159,7 @@ describe('HealthService', () => {
             },
           },
           {
-            provide: ObjectStorageService,
+            provide: ObjectStorageClientService,
             useValue: {
               ping: vi.fn().mockResolvedValue(undefined),
             },

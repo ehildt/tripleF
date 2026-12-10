@@ -10,7 +10,12 @@ export function createDomainUnitContext(
   params: CreateDomainUnitContextParams,
 ): DomainUnitContext {
   const { parent, unit } = params;
-  const { input, inputs } = resolveDomainUnitInputs(params);
+  const { input, inputs } = resolveDomainUnitInputs({
+    unit,
+    definition: params.definition,
+    records: params.records,
+    subscriptions: parent.outputs.domainSubscriptions,
+  });
 
   return {
     requestId: parent.requestId,

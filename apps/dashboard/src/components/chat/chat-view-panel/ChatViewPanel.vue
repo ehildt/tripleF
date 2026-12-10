@@ -6,10 +6,12 @@ import { useChatNavigationSettingsStore } from '@/stores/chat/chat-navigation-se
 import { useActiveConversation } from './composables/use-active-conversation';
 import { useExchangeActions } from './composables/use-exchange-actions';
 import { useExchangeVisualState } from './composables/use-exchange-visual-state';
+import { useTopicDriftNotification } from './composables/use-topic-drift-notification';
 import ExchangeSkeleton from './exchange-skeleton/ExchangeSkeleton.vue';
 import { buildExchangeSections } from './helpers/build-exchange-sections.helper';
 import NoConversationPanel from './no-conversation-panel/NoConversationPanel.vue';
 import ScrollableExchangeList from './scrollable-exchange-list/ScrollableExchangeList.vue';
+import TopicDriftNotification from './topic-drift-notification/TopicDriftNotification.vue';
 import type { ChatViewPanelProps } from './ChatViewPanel.types';
 
 const props = defineProps<ChatViewPanelProps>();
@@ -29,6 +31,8 @@ const chatNavigationSettingsStore = useChatNavigationSettingsStore();
 
 const isSessionActive = computed(() => activeConversation.value !== null);
 const activeConversationId = computed(() => activeConversation.value?.id ?? '');
+const { pendingTopicDrift, isTopicDriftBusy, resolveTopicDrift } =
+  useTopicDriftNotification();
 
 const scrollMode = computed(() =>
   chatNavigationSettingsStore.getConversationScrollMode(
@@ -50,16 +54,24 @@ const scrollMode = computed(() =>
          to a cached conversation patches props in place and the carousel
          keeps the old chat's scroll offset — leaving the visible slide at a
          stale blend opacity or landing on an arbitrary section. -->
-    <ScrollableExchangeList
-      v-else-if="isSessionActive"
-      :key="activeConversationId"
-      :sections="sections"
-      :mode="scrollMode"
-      :highlighted-ids="highlightedIds"
-      :collapsed-ids="collapsedIds"
-      :is-compact="isCompact"
-      @retry="retryExchange"
-    />
+    <template v-else-if="isSessionActive">
+      <TopicDriftNotification
+        v-if="pendingTopicDrift"
+        :title="pendingTopicDrift.title"
+        :topic="pendingTopicDrift.topic"
+        :is-busy="isTopicDriftBusy"
+        @resolve="resolveTopicDrift"
+      />
+      <ScrollableExchangeList
+        :key="activeConversationId"
+        :sections="sections"
+        :mode="scrollMode"
+        :highlighted-ids="highlightedIds"
+        :collapsed-ids="collapsedIds"
+        :is-compact="isCompact"
+        @retry="retryExchange"
+      />
+    </template>
 
     <NoConversationPanel v-else />
   </div>

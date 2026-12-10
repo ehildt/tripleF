@@ -12,6 +12,9 @@ export interface ToolbarMenuTriggerProps {
   title: string;
   /** Trigger icon (a lucide component). */
   triggerIcon: LucideIcon;
+  /** Emit primaryAction on ordinary activation and reserve context-menu
+   *  activation for toggleMenu. Default: false. */
+  primaryActionOnClick?: boolean;
   /** CSS width for the dropdown panel. */
   dropdownWidth?: string;
 }

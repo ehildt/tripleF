@@ -33,6 +33,11 @@ export const OBSIDIAN_DOMAIN_DEFINITION = {
   ],
   reactiveTask:
     'Curate the received compatible output under the configured vault and side-effect policy.',
+  reactiveInput: {
+    dataType: ObsidianTaskDataDescriptor.dataType,
+    schemaVersion: ObsidianTaskDataDescriptor.schemaVersion,
+    data: { operations: ['create', 'update'] },
+  },
   execution: {
     maxSteps: 5,
     parallelEligible: false,

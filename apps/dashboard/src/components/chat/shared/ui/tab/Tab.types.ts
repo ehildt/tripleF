@@ -3,4 +3,6 @@ export interface TabProps {
   isActive: boolean;
   /** Accessible/text label for the tab (already translated by the caller). */
   label: string;
+  /** Disable selection and suppress pointer/hover interaction. */
+  disabled?: boolean;
 }

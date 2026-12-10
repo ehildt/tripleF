@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { ref } from 'vue';
+import { ref, toRaw } from 'vue';
 
 import { calcTotalContextPercentage } from '@/components/chat/shared/helpers/calc-total-context-percentage.helper';
 import { createId } from '@/utils/create-id/create-id.helper';
@@ -10,6 +10,7 @@ import { partitionConversationContext } from './helpers/partition-conversation-c
 import type {
   Conversation,
   ConversationSubscription,
+  ConversationTopicDriftState,
   ConversationType,
   Exchange,
 } from './conversation.model';
@@ -208,6 +209,42 @@ export const useConversationStore = defineStore('conversation', () => {
     if (conversation) conversation.updatedAt = Date.now();
   }
 
+  function setTopicDrift(
+    id: string,
+    topicDrift: ConversationTopicDriftState | undefined,
+  ): boolean {
+    const conversation = getLoadedConversation(id);
+    if (!conversation) return false;
+    conversation.topicDrift = topicDrift;
+    conversation.updatedAt = Date.now();
+    return true;
+  }
+
+  function replaceTopicDriftIfCurrent(
+    id: string,
+    expected: ConversationTopicDriftState | undefined,
+    replacement: ConversationTopicDriftState | undefined,
+  ): boolean {
+    const conversation = getLoadedConversation(id);
+    if (!conversation || toRaw(conversation.topicDrift) !== toRaw(expected)) {
+      return false;
+    }
+    conversation.topicDrift = replacement;
+    conversation.updatedAt = Date.now();
+    return true;
+  }
+
+  function setDiscardedRequestIds(
+    id: string,
+    requestIds: string[] | undefined,
+  ): boolean {
+    const conversation = getLoadedConversation(id);
+    if (!conversation) return false;
+    conversation.discardedRequestIds = requestIds;
+    conversation.updatedAt = Date.now();
+    return true;
+  }
+
   function replaceExchanges(
     id: string,
     exchanges: Exchange[],
@@ -288,6 +325,9 @@ export const useConversationStore = defineStore('conversation', () => {
     addExchange,
     patchAssistantExchange,
     touchConversation,
+    setTopicDrift,
+    replaceTopicDriftIfCurrent,
+    setDiscardedRequestIds,
     replaceExchanges,
     consumeMergedSources,
     deleteConversationContext,

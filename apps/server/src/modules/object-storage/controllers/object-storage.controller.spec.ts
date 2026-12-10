@@ -3,61 +3,85 @@ import { Readable } from 'node:stream';
 import { NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 
+import { ConversationObjectStorageService } from '../services/conversation-object-storage.service.js';
 import { ObjectStorageService } from '../services/object-storage.service.js';
+import { ObjectStorageClientService } from '../services/object-storage-client.service.js';
 
 import { ObjectStorageController } from './object-storage.controller.js';
 
 describe('ObjectStorageController', () => {
   let controller: ObjectStorageController;
-  let objectStorage: {
+  let clientService: {
     config: {
       bucket: string;
       endpoint: string;
       region: string;
     };
-    listObjectKeys: ReturnType<typeof vi.fn>;
+  };
+  let objectStorage: {
     getObjectStreamAndMeta: ReturnType<typeof vi.fn>;
     objectExists: ReturnType<typeof vi.fn>;
     deleteObject: ReturnType<typeof vi.fn>;
-    deleteObjectKeys: ReturnType<typeof vi.fn>;
+  };
+  let conversationStorage: {
+    listConversationObjectKeys: ReturnType<typeof vi.fn>;
+    copyConversationObjects: ReturnType<typeof vi.fn>;
+    deleteConversationObjects: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
-    objectStorage = {
+    clientService = {
       config: {
         bucket: 'test-bucket',
         endpoint: 'http://localhost:9000',
         region: 'us-east-1',
       },
-      listObjectKeys: vi.fn(),
+    };
+    objectStorage = {
       getObjectStreamAndMeta: vi.fn(),
       objectExists: vi.fn(),
       deleteObject: vi.fn(),
-      deleteObjectKeys: vi.fn(),
+    };
+    conversationStorage = {
+      listConversationObjectKeys: vi.fn(),
+      copyConversationObjects: vi.fn(),
+      deleteConversationObjects: vi.fn(),
     };
 
     const module = await Test.createTestingModule({
       controllers: [ObjectStorageController],
-      providers: [{ provide: ObjectStorageService, useValue: objectStorage }],
+      providers: [
+        { provide: ObjectStorageClientService, useValue: clientService },
+        { provide: ObjectStorageService, useValue: objectStorage },
+        {
+          provide: ConversationObjectStorageService,
+          useValue: conversationStorage,
+        },
+      ],
     }).compile();
 
     controller = module.get(ObjectStorageController);
   });
 
   it('returns object-storage bucket information', () => {
-    expect(controller.info()).toEqual(objectStorage.config);
+    expect(controller.info()).toEqual(clientService.config);
   });
 
   it('lists objects under the session/conversation prefix', async () => {
-    objectStorage.listObjectKeys.mockResolvedValue(['images/s/c/a.bin']);
+    conversationStorage.listConversationObjectKeys.mockResolvedValue([
+      'images/s/c/a.bin',
+    ]);
     await expect(
       controller.list({ sessionId: 's', conversationId: 'c' }),
     ).resolves.toEqual(['images/s/c/a.bin']);
-    expect(objectStorage.listObjectKeys).toHaveBeenCalledWith('images/s/c/');
+    expect(conversationStorage.listConversationObjectKeys).toHaveBeenCalledWith(
+      's',
+      'c',
+    );
   });
 
   it('throws NotFoundException when no objects are listed', async () => {
-    objectStorage.listObjectKeys.mockResolvedValue([]);
+    conversationStorage.listConversationObjectKeys.mockResolvedValue([]);
     await expect(
       controller.list({ sessionId: 's', conversationId: 'c' }),
     ).rejects.toThrow(NotFoundException);
@@ -89,9 +113,9 @@ describe('ObjectStorageController', () => {
     expect(result).toBe(stream);
   });
 
-  it('maps object download failures to NotFoundException', async () => {
+  it('maps only missing downloads to NotFoundException', async () => {
     objectStorage.getObjectStreamAndMeta.mockRejectedValue(
-      new Error('missing'),
+      Object.assign(new Error('missing'), { name: 'NoSuchKey' }),
     );
     await expect(
       controller.getObject(
@@ -99,6 +123,15 @@ describe('ObjectStorageController', () => {
         {} as never,
       ),
     ).rejects.toThrow(NotFoundException);
+
+    const error = new Error('storage unavailable');
+    objectStorage.getObjectStreamAndMeta.mockRejectedValue(error);
+    await expect(
+      controller.getObject(
+        { sessionId: 's', conversationId: 'c', hash: 'abc' },
+        {} as never,
+      ),
+    ).rejects.toBe(error);
   });
 
   it('reports object existence', async () => {
@@ -118,10 +151,10 @@ describe('ObjectStorageController', () => {
   });
 
   it('deletes all objects under a prefix through the service', async () => {
-    objectStorage.listObjectKeys.mockResolvedValue(['images/s/c/a.bin']);
     await controller.remove({ sessionId: 's', conversationId: 'c' });
-    expect(objectStorage.deleteObjectKeys).toHaveBeenCalledWith([
-      'images/s/c/a.bin',
-    ]);
+    expect(conversationStorage.deleteConversationObjects).toHaveBeenCalledWith(
+      's',
+      'c',
+    );
   });
 });

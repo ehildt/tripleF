@@ -1,5 +1,8 @@
 import type { IntentDomainCapability } from '@triplef/agent/prompts';
-import type { DomainDataDescriptor } from '@triplef/agent/schemas';
+import type {
+  DomainDataDescriptor,
+  DomainDataInput,
+} from '@triplef/agent/schemas';
 
 /** Server-owned activation modes supported by the request-plan compiler. */
 type DomainActivation = 'parent' | 'classifier' | 'subscription' | 'both';
@@ -20,4 +23,6 @@ export interface DomainCapability extends IntentDomainCapability {
   readonly enablingTools?: readonly string[];
   /** Server-defined task used when a compatible output activates an optional consumer. */
   readonly reactiveTask?: string;
+  /** Exact-version task input granted to the derived consumer without exposing it to the classifier. */
+  readonly reactiveInput?: DomainDataInput;
 }

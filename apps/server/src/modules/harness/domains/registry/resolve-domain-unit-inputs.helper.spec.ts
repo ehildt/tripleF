@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { CompiledDomainUnit } from '../../helpers/planning/compile-domain-plan.helper.types.js';
 import type { DomainUnitExecutionRecord } from '../../services/execution/domain-execution-record.model.js';
+import { MEDIA_DOMAIN_DEFINITION } from '../media/media.definition.js';
 import { OBSIDIAN_DOMAIN_DEFINITION } from '../obsidian/obsidian.definition.js';
 import { RESEARCH_DOMAIN_DEFINITION } from '../research/research.definition.js';
 
@@ -19,6 +20,17 @@ const consumer: CompiledDomainUnit = {
   required: true,
   activation: 'classifier',
 };
+
+const subscription = {
+  id: 'subscription-1',
+  producerUnitId: 'vision-1',
+  consumerUnitId: consumer.id,
+  outputType: VisionResultDataDescriptor.dataType,
+  schemaVersion: VisionResultDataDescriptor.schemaVersion,
+  activation: 'classifier',
+  active: true,
+} as const;
+const subscriptions = [subscription];
 
 function createVisionRecord(): DomainUnitExecutionRecord {
   return {
@@ -61,6 +73,7 @@ describe('resolveDomainUnitInputs', () => {
       unit: consumer,
       definition: RESEARCH_DOMAIN_DEFINITION,
       records: new Map([['vision-1', createVisionRecord()]]),
+      subscriptions,
     });
 
     expect(resolved.inputs).toHaveLength(1);
@@ -84,6 +97,7 @@ describe('resolveDomainUnitInputs', () => {
         unit: consumer,
         definition: RESEARCH_DOMAIN_DEFINITION,
         records: new Map(),
+        subscriptions,
       }),
     ).toThrow('requires unavailable producer vision-1');
 
@@ -94,8 +108,26 @@ describe('resolveDomainUnitInputs', () => {
         unit: consumer,
         definition: RESEARCH_DOMAIN_DEFINITION,
         records: new Map([['vision-1', incompatible]]),
+        subscriptions,
       }),
     ).toThrow('cannot consume vision.result v2');
+  });
+
+  it('does not expose control-only producer outputs as worker inputs', () => {
+    const controlOnlyConsumer: CompiledDomainUnit = {
+      ...consumer,
+      id: 'media-1',
+      domain: 'media',
+    };
+
+    expect(
+      resolveDomainUnitInputs({
+        unit: controlOnlyConsumer,
+        definition: MEDIA_DOMAIN_DEFINITION,
+        records: new Map([['vision-1', createVisionRecord()]]),
+        subscriptions: [],
+      }),
+    ).toEqual({ inputs: [] });
   });
 
   it('rejects invalid producer data through the consumer descriptor', () => {
@@ -107,6 +139,7 @@ describe('resolveDomainUnitInputs', () => {
         unit: consumer,
         definition: RESEARCH_DOMAIN_DEFINITION,
         records: new Map([['vision-1', invalid]]),
+        subscriptions,
       }),
     ).toThrow();
   });
@@ -130,6 +163,7 @@ describe('resolveDomainUnitInputs', () => {
         unit,
         definition: OBSIDIAN_DOMAIN_DEFINITION,
         records: new Map(),
+        subscriptions,
       }).input,
     ).toEqual({
       dataType: 'obsidian.task',
@@ -145,6 +179,7 @@ describe('resolveDomainUnitInputs', () => {
         },
         definition: OBSIDIAN_DOMAIN_DEFINITION,
         records: new Map(),
+        subscriptions,
       }),
     ).toThrow('unsupported input obsidian.task v2');
   });

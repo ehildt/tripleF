@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { MessageSquare } from '@lucide/vue';
-import { computed } from 'vue';
+import { MessageSquarePlus } from '@lucide/vue';
 
 import ToolbarMenuTrigger from '@/components/chat/chat-prompt-action-bar/prompt-menu/shared/ui/toolbar-menu-trigger/ToolbarMenuTrigger.vue';
 
@@ -9,10 +8,9 @@ import ConversationContextSelect from './conversation-context-select/Conversatio
 import ConversationEventSelect from './conversation-event-select/ConversationEventSelect.vue';
 import ConversationNameInput from './conversation-name-input/ConversationNameInput.vue';
 import ConversationRoomSelect from './conversation-room-select/ConversationRoomSelect.vue';
-import { hasConversationName } from './helpers/has-conversation-name.helper';
 import type { ConversationMenuProps } from './ConversationMenu.types';
 
-const props = defineProps<ConversationMenuProps>();
+defineProps<ConversationMenuProps>();
 
 const emit = defineEmits<{
   toggleMenu: [];
@@ -24,12 +22,15 @@ const emit = defineEmits<{
   create: [type: 'temporary' | 'persistent'];
 }>();
 
-const canCreate = computed(() => hasConversationName(props.name));
-
-/** Pressing Enter in the name field creates a temporary conversation — the
- *  same as clicking the "temporary" button. */
+/** Pressing Enter in the optional name field creates a temporary
+ *  conversation — the same as clicking the "temporary" button. */
 function onSubmitTemporary() {
-  if (!canCreate.value) return;
+  emit('create', 'temporary');
+}
+
+/** Quick creation never consumes a draft name left in the options menu. */
+function onQuickCreate() {
+  emit('update:name', '');
   emit('create', 'temporary');
 }
 
@@ -44,10 +45,17 @@ function onCreate(type: 'temporary' | 'persistent') {
     :is-disabled="isDisabled"
     :blinking="hasNoActiveConversation"
     :title="$t('common.newChatTooltip')"
-    :trigger-icon="MessageSquare"
+    :trigger-icon="MessageSquarePlus"
+    primary-action-on-click
+    @primary-action="onQuickCreate"
     @toggle-menu="emit('toggleMenu')"
     @close="emit('close')"
   >
+    <template #tooltip>
+      <span class="conversation-menu__trigger-tooltip">
+        {{ $t('common.newChatTooltip') }}
+      </span>
+    </template>
     <div class="conversation-menu__content">
       <ConversationNameInput
         :model-value="name"
@@ -70,12 +78,17 @@ function onCreate(type: 'temporary' | 'persistent') {
         :options="availableRooms"
         @update:model-value="emit('update:roomId', $event)"
       />
-      <ConversationActionButtons :can-create="canCreate" @create="onCreate" />
+      <ConversationActionButtons @create="onCreate" />
     </div>
   </ToolbarMenuTrigger>
 </template>
 
 <style scoped>
+.conversation-menu__trigger-tooltip {
+  display: block;
+  white-space: pre-line;
+}
+
 .conversation-menu__content {
   padding: var(--spacing-1);
   display: flex;

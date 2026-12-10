@@ -1,4 +1,7 @@
-import type { CompiledDomainUnit } from '../../helpers/planning/compile-domain-plan.helper.types.js';
+import type {
+  CompiledDomainUnit,
+  DomainSubscription,
+} from '../../helpers/planning/compile-domain-plan.helper.types.js';
 import type { DomainUnitExecutionRecord } from '../../services/execution/domain-execution-record.model.js';
 
 import type { DomainDefinition } from './domain-definition.model.js';
@@ -15,6 +18,8 @@ export interface ResolveDomainUnitInputsParams {
   readonly definition: DomainDefinition;
   /** Successful producer records already collected in compiled plan order. */
   readonly records: ReadonlyMap<string, DomainUnitExecutionRecord>;
+  /** Exact-version data routes; dependsOn alone remains ordering-only. */
+  readonly subscriptions: readonly DomainSubscription[];
 }
 
 /** Validated direct task input and dependency outputs for one consumer. */

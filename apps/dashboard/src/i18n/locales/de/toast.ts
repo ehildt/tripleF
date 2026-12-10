@@ -44,6 +44,15 @@ export default {
   conversationPairDeleteFailed:
     'Die Eingabe und Antwort konnten nicht gelöscht werden',
   conversationDeleteFailed: 'Der Chat konnte nicht gelöscht werden',
+  conversationTitleUpdateFailed:
+    'Der Titel des Chats konnte nicht aktualisiert werden',
+  topicDriftSaveFailed:
+    'Der Status des Themenvorschlags konnte nicht gespeichert werden',
+  conversationForkEmpty:
+    'Es gibt keinen früheren Verlauf, der abgezweigt werden könnte',
+  conversationForkFailed: 'Der Chat konnte nicht abgezweigt werden',
+  conversationRenamed: 'Chat umbenannt',
+  conversationForked: 'Chat abgezweigt',
   failedRemoveFile: 'Die hochgeladene Datei konnte nicht entfernt werden',
   unsupportedFileType:
     '{name} konnte nicht verwendet werden — dieser Dateityp wird nicht unterstützt',

@@ -44,6 +44,7 @@ export type HarnessDomainUnitState = (typeof HarnessDomainUnitState)[keyof typeo
 
 
 export const HarnessDomainActivation = {
+  parent: 'parent',
   classifier: 'classifier',
   subscription: 'subscription'
 } as const

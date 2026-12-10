@@ -7,6 +7,7 @@ import { AiSdkService } from '@triplef/ai-sdk';
 import { CoreLoggerService } from '@triplef/core-logger';
 
 import { buildProviderOptions } from '../../ollama/helpers/provider-options.helper.js';
+import { applyConversationMetadataPolicy } from '../helpers/interpret/apply-conversation-metadata-policy.helper.js';
 import { buildClassifyMessages } from '../helpers/interpret/build-classify-messages.helper.js';
 import { buildIntentClassifiedLog } from '../helpers/interpret/build-intent-classified-log.helper.js';
 import { buildIntentCorrectionMessage } from '../helpers/interpret/build-intent-correction-message.helper.js';
@@ -55,6 +56,9 @@ export class InterpretActionService {
       personaName: params.personaName,
       domainCapabilities,
       currentTimestamp: formatCurrentTimestamp(),
+      conversationTitle: params.filters?.conversationTitle,
+      conversationFirstTurn: params.filters?.conversationFirstTurn,
+      conversationRetry: params.filters?.conversationRetry,
     });
 
     let totalInputTokens = 0;
@@ -94,6 +98,7 @@ export class InterpretActionService {
 
       try {
         intent = parseIntent(params.requestId, content, domainCapabilities);
+        applyConversationMetadataPolicy({ intent, filters: params.filters });
         domainPlan = compileDomainPlan({
           requestId: params.requestId,
           plan: intent.executionPlan,

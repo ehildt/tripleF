@@ -9,8 +9,16 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div class="tab" :class="{ 'tab--active': isActive }">
-    <button type="button" class="tab__select" @click="emit('select')">
+  <div
+    class="tab"
+    :class="{ 'tab--active': isActive, 'tab--disabled': disabled }"
+  >
+    <button
+      type="button"
+      class="tab__select"
+      :disabled="disabled"
+      @click="emit('select')"
+    >
       <span class="tab__icon">
         <slot />
       </span>
@@ -49,11 +57,11 @@ const emit = defineEmits<{
   transition: opacity 0.2s ease;
 }
 
-.tab:hover {
+.tab:not(.tab--disabled):hover {
   color: var(--color-fg-primary);
 }
 
-.tab:hover::before {
+.tab:not(.tab--disabled):hover::before {
   opacity: 1;
 }
 
@@ -82,6 +90,10 @@ const emit = defineEmits<{
   font-family: inherit;
   font-size: inherit;
   cursor: pointer;
+}
+
+.tab__select:disabled {
+  cursor: default;
 }
 
 .tab__icon {

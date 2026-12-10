@@ -15,4 +15,10 @@ export interface BuildClassifyMessagesParams {
   domainCapabilities: readonly IntentDomainCapability[];
   /** Caller-supplied current timestamp; the pure helper never reads the clock. */
   currentTimestamp: string;
+  /** Display title captured before the current request was seeded. */
+  conversationTitle?: string;
+  /** Whether the conversation had no exchanges before this request. */
+  conversationFirstTurn?: boolean;
+  /** Whether this request replays a failed turn and must omit metadata. */
+  conversationRetry?: boolean;
 }

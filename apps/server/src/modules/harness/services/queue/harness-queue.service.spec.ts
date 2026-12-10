@@ -44,7 +44,6 @@ describe('HarnessQueueService', () => {
           provide: ObjectStorageService,
           useValue: {
             uploadBuffers: vi.fn(),
-            deleteBuffers: vi.fn(),
           },
         },
         {
@@ -141,7 +140,7 @@ describe('HarnessQueueService', () => {
     expect(queue.add).not.toHaveBeenCalled();
   });
 
-  it('rolls back object-storage upload when queue add fails', async () => {
+  it('returns undefined when queue add fails', async () => {
     queue.add.mockRejectedValue(new Error('queue down'));
 
     const req = {
@@ -152,7 +151,6 @@ describe('HarnessQueueService', () => {
 
     const job = await service.emit(req);
 
-    expect(objectStorage.deleteBuffers).toHaveBeenCalledWith('req-1');
     expect(job).toBeUndefined();
   });
 
@@ -216,7 +214,6 @@ describe('HarnessQueueService', () => {
     expect(cancellationRelay.cancel).not.toHaveBeenCalled();
     expect(queue.getJobs).not.toHaveBeenCalled();
     expect(queue.add).not.toHaveBeenCalled();
-    expect(objectStorage.deleteBuffers).not.toHaveBeenCalled();
   });
 
   it('cancels detached reactive work for a completed parent without requeueing it', async () => {
@@ -256,7 +253,6 @@ describe('HarnessQueueService', () => {
       'req-1',
       false,
     );
-    expect(objectStorage.deleteBuffers).toHaveBeenCalledWith('req-1');
   });
 
   it('cancels a queued Active replacement while its previous run is failed', async () => {
@@ -291,10 +287,9 @@ describe('HarnessQueueService', () => {
       'req-1',
       true,
     );
-    expect(objectStorage.deleteBuffers).toHaveBeenCalledWith('req-1');
   });
 
-  it('does not release buffers when terminal cancellation loses to a running replacement', async () => {
+  it('keeps terminal cancellation unsettled when a running replacement wins', async () => {
     vi.mocked(runCancellation.request).mockResolvedValue(true);
     vi.mocked(runCancellation.finalizeTerminal).mockResolvedValue(false);
     vi.mocked(runs.findRun).mockResolvedValue({
@@ -316,20 +311,6 @@ describe('HarnessQueueService', () => {
       'req-1',
       true,
     );
-    expect(objectStorage.deleteBuffers).not.toHaveBeenCalled();
-  });
-
-  it('cleans buffers when lifecycle already removed the cancelled parent', async () => {
-    vi.mocked(runs.findRun).mockResolvedValue({
-      requestId: 'req-1',
-      rootJobId: 'root-1',
-      status: 'cancelled',
-      cancelRequestedAt: new Date(),
-    } as never);
-
-    await service.cancel('req-1');
-
-    expect(objectStorage.deleteBuffers).toHaveBeenCalledWith('req-1');
   });
 
   it('reconciles a failed root after its active attached child settles', async () => {
@@ -483,7 +464,6 @@ describe('HarnessQueueService', () => {
     expect(queue.add).toHaveBeenCalledWith('req-1', parentPayload, {
       jobId: 'root-1',
     });
-    expect(objectStorage.deleteBuffers).not.toHaveBeenCalled();
   });
 
   it('reconciles a settled child only when its durable marker exists', async () => {
@@ -502,17 +482,6 @@ describe('HarnessQueueService', () => {
     } as never);
     await service.recoverRequestCancellation('req-1');
     expect(cancel).toHaveBeenCalledTimes(1);
-  });
-
-  it('releases buffers after a requeued parent reaches cancelled', async () => {
-    vi.mocked(runs.findRun).mockResolvedValue({
-      requestId: 'req-1',
-      status: 'cancelled',
-    } as never);
-
-    await service.recoverRequestCancellation('req-1');
-
-    expect(objectStorage.deleteBuffers).toHaveBeenCalledWith('req-1');
   });
 
   it('reconciles each durable cancellation request sequentially', async () => {
@@ -560,7 +529,7 @@ describe('HarnessQueueService', () => {
     expect(runCancellation.findRequested).toHaveBeenNthCalledWith(2, 'req-099');
   });
 
-  it('removes a waiting job and cleans up object storage on cancel', async () => {
+  it('removes a waiting job on cancel', async () => {
     const mockJob = {
       id: 'job-1',
       name: 'req-1',
@@ -573,7 +542,6 @@ describe('HarnessQueueService', () => {
     const result = await service.cancel('req-1');
 
     expect(mockJob.remove).toHaveBeenCalled();
-    expect(objectStorage.deleteBuffers).toHaveBeenCalledWith('req-1');
     expect(result).toBe(true);
   });
 });

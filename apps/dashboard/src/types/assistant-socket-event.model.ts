@@ -98,6 +98,23 @@ interface AssistantTokenUsage {
  * authoritative final text/JSON; `data` is the validated structured payload;
  * `usage` carries the Ollama token tallies.
  */
+export interface AssistantConversationTitleActionData {
+  type: 'set' | 'regenerate';
+  title: string;
+}
+
+export interface AssistantTopicDriftData {
+  title: string;
+  topic: string;
+}
+
+export interface AssistantConversationCompletionData {
+  sourceTitle: string;
+  initialTitle?: string;
+  titleAction?: AssistantConversationTitleActionData;
+  topicDrift?: AssistantTopicDriftData;
+}
+
 export interface AssistantCompletedData {
   /** Response template that produced the terminal result. */
   template: string;
@@ -115,6 +132,8 @@ export interface AssistantCompletedData {
   prompt?: string;
   /** Token accounting reported for the completed turn. */
   usage?: AssistantTokenUsage;
+  /** Policy-filtered title and topic metadata for this completed request. */
+  conversation?: AssistantConversationCompletionData;
 }
 
 /** A terminal harness failure (`harness:failed`). */

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CoreLoggerService } from '@triplef/core-logger';
+import { UnrecoverableError } from 'bullmq';
 
 import { ProviderOverridesService } from '../../../provider-overrides/services/provider-overrides.service.js';
 import { DomainWorkerExecutorService } from '../registry/domain-worker-executor.service.js';
@@ -11,6 +12,7 @@ import { parseObsidianClarification } from './helpers/parse-obsidian-clarificati
 import { resolveObsidianConversationFolder } from './helpers/resolve-obsidian-conversation-folder.helper.js';
 import { resolveObsidianWorkingNote } from './helpers/resolve-obsidian-working-note.helper.js';
 import { OBSIDIAN_DOMAIN_DEFINITION } from './obsidian.definition.js';
+import { ObsidianContextBudgetError } from './obsidian-context-budget.error.js';
 import type {
   CurateObsidianParams,
   ObsidianCurationResult,
@@ -56,16 +58,23 @@ export class ObsidianCurationService {
     if (Object.keys(tools).length === 0)
       throw new Error('Obsidian unit has no executable granted tools');
 
-    const messages = buildObsidianCurationMessages({
-      messages: ctx.request.messages,
-      task: unit.task,
-      inputs: ctx.inputs,
-      autoSave,
-      workingNotePath: ctx.filters.obsidianWorkingNotePath,
-      defaultFolder: config.vaultFolder,
-      conversationId: ctx.filters.conversationId,
-      conversationFolder: ctx.filters.obsidianConversationFolder,
-    });
+    let messages: ReturnType<typeof buildObsidianCurationMessages>;
+    try {
+      messages = buildObsidianCurationMessages({
+        messages: ctx.request.messages,
+        task: unit.task,
+        inputs: ctx.inputs,
+        autoSave,
+        workingNotePath: ctx.filters.obsidianWorkingNotePath,
+        defaultFolder: config.vaultFolder,
+        conversationId: ctx.filters.conversationId,
+        conversationFolder: ctx.filters.obsidianConversationFolder,
+      });
+    } catch (error) {
+      if (error instanceof ObsidianContextBudgetError)
+        throw new UnrecoverableError(error.message);
+      throw error;
+    }
 
     const result = await this.executor.execute({
       ctx,

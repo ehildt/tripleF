@@ -9,6 +9,7 @@ import { HarnessRunLifecycleService } from '../runs/lifecycle/harness-run-lifecy
 import { resolveHarnessRunStatus } from '../runs/lifecycle/helpers/resolve-harness-run-status.helper.js';
 
 import { DurableParentContextService } from './durable-parent-context.service.js';
+import { ParentAssistantResponsePublicationService } from './parent-assistant-response-publication.service.js';
 import { ParentSuspensionService } from './parent-suspension.service.js';
 
 /** Executes one parent request from durable start through terminal streaming. */
@@ -22,6 +23,7 @@ export class ParentRequestExecutionService {
     private readonly runLifecycle: HarnessRunLifecycleService,
     private readonly suspension: ParentSuspensionService,
     private readonly publicationRecovery: PublicationRecoveryService,
+    private readonly assistantResponses: ParentAssistantResponsePublicationService,
   ) {}
 
   /** Execute, suspend, or resume a parent after payload validation. */
@@ -72,6 +74,26 @@ export class ParentRequestExecutionService {
       cancelledByUser,
       ctx.outputs.finalContent,
     );
+
+    if (runStatus === 'completed' && ctx.doneReason !== 'clarification') {
+      try {
+        const published = await this.assistantResponses.publish({
+          ctx,
+          rootJobId: run.rootJobId,
+          attempt: run.attempt,
+          occurredAt: run.createdAt.toISOString(),
+        });
+        if (published) await this.publicationRecovery.reconcile('commit');
+      } catch (error) {
+        // Optional curation must not replace the primary terminal outcome.
+        this.logger.warn(ParentRequestExecutionService.name, {
+          msg: 'Optional Assistant response publication failed',
+          requestId: ctx.requestId,
+          step: 'respond',
+          err: error instanceof Error ? error : new Error(String(error)),
+        });
+      }
+    }
 
     await this.runLifecycle.finishAndStream(ctx, {
       requestId: run.requestId,

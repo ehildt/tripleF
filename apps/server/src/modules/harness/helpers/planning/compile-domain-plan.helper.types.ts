@@ -11,8 +11,8 @@ import type { DomainCapability } from './domain-capability.model.js';
 export interface CompiledDomainUnit extends DomainExecutionUnit {
   /** Required units block final composition; reactive units never do. */
   required: boolean;
-  /** Whether the classifier requested the unit or a compatible output derived it. */
-  activation: 'classifier' | 'subscription';
+  /** Whether the parent, classifier, or a compatible output owns activation. */
+  activation: 'parent' | 'classifier' | 'subscription';
 }
 
 /** Request-local control dependency between two selected units. */

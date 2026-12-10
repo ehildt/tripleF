@@ -72,14 +72,24 @@ describe('useNewConversationForm', () => {
     expect(newConversationRoomId.value).toBe('');
   });
 
-  it('generates a fresh event id when the event field is blank', () => {
-    const { newConversationEvent, createConversation } =
+  it('creates an unnamed conversation with a fresh event id when fields are blank', () => {
+    const { newConversationName, newConversationEvent, createConversation } =
       useNewConversationForm();
+    newConversationName.value = '   ';
     newConversationEvent.value = '';
 
     createConversation('temporary');
 
     expect(state.listenToEvent).toHaveBeenCalledWith(expect.any(String));
+    expect(state.createNewConversation).toHaveBeenCalledWith(
+      'temporary',
+      expect.any(String),
+      undefined,
+      {
+        subscriptions: [{ event: expect.any(String), roomId: '' }],
+        stream: true,
+      },
+    );
   });
 
   it('inherits the stream mode from a matching subscription', () => {

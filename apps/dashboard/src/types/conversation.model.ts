@@ -1,5 +1,6 @@
 import type {
   ConversationSubscription,
+  ConversationTopicDriftState,
   ConversationType,
   Exchange,
   SavedFileInfo,
@@ -55,6 +56,10 @@ export interface ConversationContent {
   updatedAt?: number;
   /** Stored context-usage percentage used by the sidebar. */
   contextUsagePercent?: string | null;
+  /** Durable per-conversation topic-drift suggestion state. */
+  topicDrift?: ConversationTopicDriftState;
+  /** Persisted tombstones preventing stale request recreation. */
+  discardedRequestIds?: string[];
 }
 
 /**
