@@ -233,8 +233,8 @@ importers:
   .:
     dependencies:
       '@aws-sdk/client-s3':
-        specifier: 3.1188.0
-        version: 3.1188.0
+        specifier: 3.1189.0
+        version: 3.1189.0
       '@fastify/compress':
         specifier: ^9.3.1
         version: 9.3.1
@@ -537,10 +537,10 @@ packages:
       }
     engines: { node: '>=20.0.0' }
 
-  '@aws-sdk/client-s3@3.1188.0':
+  '@aws-sdk/client-s3@3.1189.0':
     resolution:
       {
-        integrity: sha512-2apHZPRwVkIP6akXzalCs0aJZ1WvFHrbukEyDw8atFdEQQEiuf5z3Il+bFB3wv3ccOG45xmVowzJk5+yJ6vvaw==,
+        integrity: sha512-0eiho1SqL66v6bTkXPr5wliyB+OYvvlXbF9/Xp9TuOPyF80UipPiU2sU4fbMkM9EIfrJyocCIfzFNMfZpod3iQ==,
       }
     engines: { node: '>=20.0.0' }
 
@@ -607,10 +607,10 @@ packages:
       }
     engines: { node: '>=20.0.0' }
 
-  '@aws-sdk/middleware-sdk-s3@3.972.94':
+  '@aws-sdk/middleware-sdk-s3@3.972.95':
     resolution:
       {
-        integrity: sha512-gkzeashbCxqLOi5fG+666vKGcr+GbLGMgj+gQuD0MyD560D6aPM58kclBbfh7K2Er9RIXM3LowPFh3qSuaWvFg==,
+        integrity: sha512-i4UnQrMlqcYDgor/Rl0g795ONG2IbPRjH2b1g0Rr7p5WBQJ9n2tbcCRGNRk9fNqVmjk8t0uA+qW5drOP+WpNJA==,
       }
     engines: { node: '>=20.0.0' }
 
@@ -7915,12 +7915,12 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.9.1
 
-  '@aws-sdk/client-s3@3.1188.0':
+  '@aws-sdk/client-s3@3.1189.0':
     dependencies:
       '@aws-sdk/checksums': 3.1002.9
       '@aws-sdk/core': 3.981.4
       '@aws-sdk/credential-provider-node': 3.972.102
-      '@aws-sdk/middleware-sdk-s3': 3.972.94
+      '@aws-sdk/middleware-sdk-s3': 3.972.95
       '@aws-sdk/signature-v4-multi-region': 3.996.53
       '@aws-sdk/types': 3.975.2
       '@smithy/core': 3.42.0
@@ -8024,7 +8024,7 @@ snapshots:
       '@smithy/types': 4.21.0
       tslib: 2.9.1
 
-  '@aws-sdk/middleware-sdk-s3@3.972.94':
+  '@aws-sdk/middleware-sdk-s3@3.972.95':
     dependencies:
       '@aws-sdk/core': 3.981.4
       '@aws-sdk/signature-v4-multi-region': 3.996.53
