@@ -55,14 +55,19 @@ export function restoreDomainPlan(
       .sort((left, right) =>
         left.subscriptionId.localeCompare(right.subscriptionId),
       )
-      .map((subscription) => ({
-        id: subscription.subscriptionId,
-        producerUnitId: subscription.producerUnitId,
-        consumerUnitId: subscription.consumerUnitId,
-        outputType: subscription.outputType,
-        schemaVersion: subscription.schemaVersion,
-        activation: subscription.activation,
-        active: subscription.active,
-      })),
+      .map((subscription) => {
+        if (subscription.activation === 'parent')
+          throw new Error('Parent activation cannot own a domain subscription');
+
+        return {
+          id: subscription.subscriptionId,
+          producerUnitId: subscription.producerUnitId,
+          consumerUnitId: subscription.consumerUnitId,
+          outputType: subscription.outputType,
+          schemaVersion: subscription.schemaVersion,
+          activation: subscription.activation,
+          active: subscription.active,
+        };
+      }),
   };
 }

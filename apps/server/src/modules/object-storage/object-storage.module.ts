@@ -4,7 +4,9 @@ import { TerminusModule } from '@nestjs/terminus';
 import { ObjectStorageConfigService } from './configs/object-storage-config.service.js';
 import { OBJECT_STORAGE_CONFIG } from './constants/object-storage.constants.js';
 import { ObjectStorageController } from './controllers/object-storage.controller.js';
+import { ConversationObjectStorageService } from './services/conversation-object-storage.service.js';
 import { ObjectStorageService } from './services/object-storage.service.js';
+import { ObjectStorageClientService } from './services/object-storage-client.service.js';
 import { ObjectStorageHealthIndicator } from './services/object-storage-health-indicator.service.js';
 
 /**
@@ -18,13 +20,16 @@ export class ObjectStorageModule {
     controllers: [ObjectStorageController],
     exports: [
       ObjectStorageService,
+      ConversationObjectStorageService,
       ObjectStorageConfigService,
       OBJECT_STORAGE_CONFIG,
       ObjectStorageHealthIndicator,
     ],
     imports: [TerminusModule.forRoot({ errorLogStyle: 'pretty' })],
     providers: [
+      ObjectStorageClientService,
       ObjectStorageService,
+      ConversationObjectStorageService,
       ObjectStorageConfigService,
       ObjectStorageHealthIndicator,
       {

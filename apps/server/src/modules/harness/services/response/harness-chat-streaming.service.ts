@@ -14,6 +14,7 @@ import type { GalleryItem } from '../../helpers/media/build-gallery-items.helper
 import { extractImageCountFromToolResults } from '../../helpers/media/extract-image-count-from-tool-results.helper.js';
 import { extractVideoCountFromToolResults } from '../../helpers/media/extract-video-count-from-tool-results.helper.js';
 import { filterExistingGalleryItems } from '../../helpers/media/filter-existing-gallery-items.helper.js';
+import { buildConversationCompletionMetadata } from '../../helpers/respond/build-conversation-completion-metadata.helper.js';
 import { HarnessContext } from '../context/harness-context.types.js';
 import { mapStreamMeta } from '../helpers/map-stream-meta.helper.js';
 import { resolveHarnessRunStatus } from '../runs/lifecycle/helpers/resolve-harness-run-status.helper.js';
@@ -124,6 +125,10 @@ export class HarnessChatStreamingService {
       : images;
 
     const metaForStream = images.map(mapStreamMeta);
+    const conversation = buildConversationCompletionMetadata({
+      intent: ctx.outputs.intent,
+      filters: ctx.filters,
+    });
 
     this.logger.info(HarnessChatStreamingService.name, {
       msg: 'Stream harness result',
@@ -160,6 +165,7 @@ export class HarnessChatStreamingService {
       toolResults: ctx.outputs.toolResults,
       meta: metaForStream,
       prompt: ctx.lastUserPrompt,
+      ...(conversation ? { conversation } : {}),
       usage: {
         promptEvalCount: ctx.outputs.inputTokens,
         evalCount: ctx.outputs.outputTokens,

@@ -9,6 +9,7 @@ import { RunCoordinationModule } from '../runs/run-coordination.module.js';
 import { RunsModule } from '../runs/runs.module.js';
 
 import { DurableParentContextService } from './durable-parent-context.service.js';
+import { ParentAssistantResponsePublicationService } from './parent-assistant-response-publication.service.js';
 import { ParentCheckpointService } from './parent-checkpoint.service.js';
 import { ParentRequestExecutionService } from './parent-request-execution.service.js';
 import { ParentSuspensionService } from './parent-suspension.service.js';
@@ -30,6 +31,7 @@ export class ParentRequestModule {
     ],
     providers: [
       DurableParentContextService,
+      ParentAssistantResponsePublicationService,
       ParentCheckpointService,
       ParentRequestExecutionService,
       ParentSuspensionService,

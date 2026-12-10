@@ -61,8 +61,8 @@
     "ts-unused-exports": "^11.0.1",
     "turndown": "^7.2.5",
     "vue": "^3.5.47",
-    "vue-i18n": "^11.4.27",
-    "vue-router": "^5.6.1",
+    "vue-i18n": "^11.4.28",
+    "vue-router": "^5.7.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -85,7 +85,7 @@
     "@types/d3-zoom": "^3.0.9",
     "@types/dompurify": "^3.2.0",
     "@types/markdown-it": "^14.2.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "5.1.2",

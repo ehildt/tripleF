@@ -48,6 +48,8 @@ export function toPersistedConversation(
     updatedAt: conversation.updatedAt,
     expiresAt: conversation.expiresAt,
     graceExpiresAt: conversation.graceExpiresAt,
+    topicDrift: conversation.topicDrift,
+    discardedRequestIds: conversation.discardedRequestIds,
     // Stored so the sidebar can show context usage without loading the full
     // conversation. Recalculated on every save (prompt add/delete/numCtx …).
     contextUsagePercent: calcTotalContextPercentage(

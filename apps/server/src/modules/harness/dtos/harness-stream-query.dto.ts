@@ -72,6 +72,41 @@ export class HarnessStreamQueryDto {
   conversationId?: string;
 
   @ApiPropertyOptional({
+    name: 'conversationTitle',
+    type: String,
+    description:
+      'Current display title captured before the request adds its turn.',
+  })
+  @IsString()
+  @IsOptional()
+  @MaxLength(240)
+  conversationTitle?: string;
+
+  @ApiPropertyOptional({
+    name: 'conversationFirstTurn',
+    type: Boolean,
+    default: false,
+    description:
+      'Whether the conversation had no exchanges before this request.',
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(parseBoolean)
+  conversationFirstTurn?: boolean;
+
+  @ApiPropertyOptional({
+    name: 'conversationRetry',
+    type: Boolean,
+    default: false,
+    description:
+      'Whether this request replays a failed turn and must omit conversation metadata.',
+  })
+  @IsBoolean()
+  @IsOptional()
+  @Transform(parseBoolean)
+  conversationRetry?: boolean;
+
+  @ApiPropertyOptional({
     name: 'roomId',
     type: String,
     example: 'a1b2c3',

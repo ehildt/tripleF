@@ -30,6 +30,7 @@ const { leftToolbarView, selectLeftToolbarView, areSocketsVisible } =
     <TabStrip>
       <Tab
         :is-active="leftToolbarView === 'conversations'"
+        :disabled="!areSocketsVisible"
         :label="$t('common.conversations')"
         @select="selectLeftToolbarView('conversations')"
       >

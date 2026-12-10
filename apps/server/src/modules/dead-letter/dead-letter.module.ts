@@ -3,7 +3,6 @@ import { DynamicModule, Module } from '@nestjs/common';
 import { DatabaseModule } from '../database/database.module.js';
 import { HarnessQueueModule } from '../harness/services/queue/harness-queue.module.js';
 import { RunsModule } from '../harness/services/runs/runs.module.js';
-import { ObjectStorageModule } from '../object-storage/object-storage.module.js';
 
 import { DeadLetterController } from './controllers/dead-letter.controller.js';
 import { DeadLetterRepository } from './services/dead-letter.repository.js';
@@ -37,7 +36,6 @@ export class DeadLetterModule {
     ],
     imports: [
       DatabaseModule.register(),
-      ObjectStorageModule.register(),
       HarnessQueueModule.register(),
       RunsModule.register(),
     ],

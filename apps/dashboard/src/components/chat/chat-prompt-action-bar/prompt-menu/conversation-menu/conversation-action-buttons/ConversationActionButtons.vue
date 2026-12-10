@@ -1,8 +1,4 @@
 <script setup lang="ts">
-import type { ConversationActionButtonsProps } from './ConversationActionButtons.types';
-
-defineProps<ConversationActionButtonsProps>();
-
 const emit = defineEmits<{
   create: [type: 'temporary' | 'persistent'];
 }>();
@@ -11,25 +7,15 @@ const emit = defineEmits<{
 <template>
   <div class="conversation-action-buttons">
     <button
+      type="button"
       class="conversation-action-buttons__button"
-      :class="
-        canCreate
-          ? 'conversation-action-buttons__button--enabled'
-          : 'conversation-action-buttons__button--disabled'
-      "
-      :disabled="!canCreate"
       @click.stop="emit('create', 'temporary')"
     >
       {{ $t('common.temporary') }}
     </button>
     <button
+      type="button"
       class="conversation-action-buttons__button"
-      :class="
-        canCreate
-          ? 'conversation-action-buttons__button--enabled'
-          : 'conversation-action-buttons__button--disabled'
-      "
-      :disabled="!canCreate"
       @click.stop="emit('create', 'persistent')"
     >
       {{ $t('common.persistent') }}
@@ -54,23 +40,13 @@ const emit = defineEmits<{
     background-color 0.3s ease,
     border-color 0.3s ease;
   border: 1px solid var(--color-divider);
-}
-
-.conversation-action-buttons__button--enabled {
   cursor: pointer;
   background-color: var(--color-bg-tertiary);
   color: var(--color-fg-muted);
 }
 
-.conversation-action-buttons__button--enabled:hover {
+.conversation-action-buttons__button:hover {
   background-color: var(--color-accent-primary);
   color: var(--color-fg-inverse);
-}
-
-.conversation-action-buttons__button--disabled {
-  cursor: default;
-  opacity: 0.5;
-  background-color: var(--color-bg-tertiary);
-  color: var(--color-fg-muted);
 }
 </style>

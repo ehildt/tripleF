@@ -4,6 +4,8 @@ import { DEFAULT_MEDIA_COUNT } from '../constants/media-counts.constant.js';
 import { DomainExecutionPlanSchema } from '../domain-contracts/domain-execution.schema.js';
 import { VARIANT_NAMES } from '../helpers/tools/tool-registry.constant.js';
 
+import { ConversationTitleActionSchema, ConversationTopicDriftSchema } from './conversation-metadata.schema.js';
+
 /** Default prompt variant used when the user selects no explicit style. */
 export const DEFAULT_VARIANT_ID = 'default';
 
@@ -144,6 +146,24 @@ export const IntentSchema = z.object({
 
   executionPlan: DomainExecutionPlanSchema.describe(
     'Optional domain work required by the request. Keep empty for ordinary Assistant-only chat.',
+  ),
+
+  initialTitle: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .optional()
+    .describe(
+      'Concise plain-text title of at most 80 characters for the genuine first turn only. Omit otherwise or when an explicit title action exists.',
+    ),
+
+  titleAction: ConversationTitleActionSchema.optional().describe(
+    'Explicit user-requested exact-title assignment or model-authored title regeneration. Never infer for ordinary prompts.',
+  ),
+
+  topicDrift: ConversationTopicDriftSchema.optional().describe(
+    'Non-executable rename/fork suggestion after strong topic drift. Omit for continuations, first turns, merges, clarifications, and explicit title actions.',
   ),
 
   plan: z

@@ -14,6 +14,7 @@ import type {
 } from '@/stores/chat/conversation/conversation.model';
 import { useConversationStore } from '@/stores/chat/conversation/conversation.store';
 import { createConversation } from '@/stores/chat/conversation/factories/create-conversation.factory';
+import { clearPendingTopicDrift } from '@/stores/chat/conversation/helpers/clear-pending-topic-drift.helper';
 import { fromPersistedConversation } from '@/stores/chat/conversation/helpers/from-persisted-conversation.helper';
 import { getTemporaryConversationExpiry } from '@/stores/chat/conversation/helpers/get-temporary-conversation-expiry.helper';
 import { getTemporaryRetentionState } from '@/stores/chat/conversation/helpers/get-temporary-retention-state.helper';
@@ -281,6 +282,10 @@ export function useConversationCatalog(): ConversationCatalogSurface {
       : await loadConversationForWrite(conversationStoreId);
     if (!conversation) return;
     conversationStore.renameConversation(conversationStoreId, title);
+    conversationStore.setTopicDrift(
+      conversationStoreId,
+      clearPendingTopicDrift(conversation.topicDrift),
+    );
     await persistence.persistConversation(conversation);
   }
 

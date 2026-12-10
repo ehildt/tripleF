@@ -1,24 +1,14 @@
 import type { Readable } from 'node:stream';
 
 import {
-  CreateBucketCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
   GetObjectCommand,
-  HeadBucketCommand,
   HeadObjectCommand,
   type HeadObjectOutput,
-  ListObjectsV2Command,
-  PutBucketLifecycleConfigurationCommand,
   PutObjectCommand,
-  S3Client,
 } from '@aws-sdk/client-s3';
-import {
-  Inject,
-  Injectable,
-  OnModuleDestroy,
-  OnModuleInit,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CoreLoggerService } from '@triplef/core-logger';
 import { hashPayload } from '@triplef/helpers/hash-payload';
 
@@ -26,111 +16,18 @@ import type {
   FastifyMultipartMeta,
   HarnessJobPayload,
 } from '../../harness/dtos/harness-job.dto.js';
-import type { ObjectStorageConfig } from '../configs/object-storage-config.adapter.js';
-import { OBJECT_STORAGE_CONFIG } from '../constants/object-storage.constants.js';
 
 import { downloadEntryBuffer } from './helpers/download-entry-buffer.helper.js';
 import { isObjectNotFoundError } from './helpers/is-object-not-found-error.helper.js';
+import { ObjectStorageClientService } from './object-storage-client.service.js';
 
+/** Performs keyed operations on conversation-scoped immutable objects. */
 @Injectable()
-export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
-  private _client: S3Client | null = null;
-
+export class ObjectStorageService {
   constructor(
     private readonly logger: CoreLoggerService,
-    @Inject(OBJECT_STORAGE_CONFIG)
-    private readonly _config: ObjectStorageConfig,
+    private readonly clientService: ObjectStorageClientService,
   ) {}
-
-  private get client(): S3Client {
-    if (!this._client)
-      throw new Error('Object storage client is not initialized');
-
-    return this._client;
-  }
-
-  get config() {
-    return this._config;
-  }
-
-  async onModuleInit() {
-    if (!this._client) {
-      this._client = new S3Client({
-        endpoint: this._config.endpoint,
-        region: this._config.region,
-        credentials: {
-          accessKeyId: this._config.accessKeyId,
-          secretAccessKey: this._config.secretAccessKey,
-        },
-        forcePathStyle: true,
-      });
-    }
-
-    try {
-      await this.client.send(
-        new HeadBucketCommand({ Bucket: this._config.bucket }),
-      );
-    } catch (error) {
-      const name = (error as { name?: unknown })?.name;
-      if (!isObjectNotFoundError(error) && name !== 'NoSuchBucket') throw error;
-      await this.client.send(
-        new CreateBucketCommand({ Bucket: this._config.bucket }),
-      );
-    }
-
-    await this.setBucketLifecycle();
-  }
-
-  private async setBucketLifecycle(): Promise<void> {
-    try {
-      await this.client.send(
-        new PutBucketLifecycleConfigurationCommand({
-          Bucket: this._config.bucket,
-          LifecycleConfiguration: {
-            Rules: [
-              {
-                ID: `expire-job-buffers-${this._config.imageTtlDays}d`,
-                Status: 'Enabled',
-                Filter: { Prefix: 'images/' },
-                Expiration: { Days: this._config.imageTtlDays },
-              },
-            ],
-          },
-        }),
-      );
-    } catch (error) {
-      // Lifecycle configuration is best-effort for S3-compatible local stores.
-      this.logger.warn(ObjectStorageService.name, {
-        msg: 'Failed to set bucket lifecycle policy',
-        err: error instanceof Error ? error : new Error(String(error)),
-      });
-    }
-  }
-
-  onModuleDestroy() {
-    this._client?.destroy();
-    this._client = null;
-  }
-
-  private getObjectKey(
-    sessionId: string | undefined,
-    conversationId: string | undefined,
-    hash: string,
-  ): string {
-    return `images/${sessionId ?? 'unknown-session'}/${conversationId ?? 'unknown-conversation'}/${hash}.bin`;
-  }
-
-  private getObjectContentType(meta: FastifyMultipartMeta | undefined): string {
-    return meta?.type ?? 'application/octet-stream';
-  }
-
-  private buildObjectStorageUrl(
-    sessionId: string,
-    conversationId: string,
-    hash: string,
-  ): string {
-    return `/api/v1/object-storage/${sessionId}/${conversationId}/${hash}`;
-  }
 
   async uploadBuffers(
     sessionId: string | undefined,
@@ -138,30 +35,33 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
     requestId: string,
     buffers: Buffer[],
     meta?: FastifyMultipartMeta[],
-  ) {
-    const results = await Promise.all(
+  ): Promise<string[]> {
+    return Promise.all(
       buffers.map(async (buffer, index) => {
         const entryMeta = meta?.[index];
         const hash = entryMeta?.hash ?? `${hashPayload(buffer, 'sha256')}`;
         const objectName = this.getObjectKey(sessionId, conversationId, hash);
 
         try {
-          await this.client.send(
+          await this.clientService.client.send(
             new HeadObjectCommand({
-              Bucket: this._config.bucket,
+              Bucket: this.clientService.config.bucket,
               Key: objectName,
             }),
           );
           return objectName;
-        } catch {
-          await this.client.send(
+        } catch (error) {
+          if (!isObjectNotFoundError(error)) throw error;
+
+          await this.clientService.client.send(
             new PutObjectCommand({
-              Bucket: this._config.bucket,
+              Bucket: this.clientService.config.bucket,
               Key: objectName,
               Body: buffer,
               ContentLength: buffer.length,
               ContentType: this.getObjectContentType(entryMeta),
               Metadata: {
+                // Provenance only: the conversation prefix owns retention.
                 requestid: requestId,
                 hash,
                 // Header values must stay printable ASCII: unicode filenames
@@ -176,8 +76,6 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
         }
       }),
     );
-
-    return results;
   }
 
   async downloadBuffers(
@@ -197,8 +95,8 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
         );
         return downloadEntryBuffer(entry, {
           objectName,
-          client: this.client,
-          bucket: this._config.bucket,
+          client: this.clientService.client,
+          bucket: this.clientService.config.bucket,
           logger: this.logger,
           context: ObjectStorageService.name,
         });
@@ -221,8 +119,11 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
   ): Promise<Buffer | null> {
     const objectName = this.getObjectKey(sessionId, conversationId, hash);
     try {
-      const output = await this.client.send(
-        new GetObjectCommand({ Bucket: this._config.bucket, Key: objectName }),
+      const output = await this.clientService.client.send(
+        new GetObjectCommand({
+          Bucket: this.clientService.config.bucket,
+          Key: objectName,
+        }),
       );
 
       if (!output.Body)
@@ -255,15 +156,16 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
   ): Promise<string | null> {
     const objectName = this.getObjectKey(sessionId, conversationId, hash);
     try {
-      await this.client.send(
+      await this.clientService.client.send(
         new HeadObjectCommand({
-          Bucket: this._config.bucket,
+          Bucket: this.clientService.config.bucket,
           Key: objectName,
         }),
       );
       return this.buildObjectStorageUrl(sessionId, conversationId, hash);
-    } catch {
-      return null;
+    } catch (error) {
+      if (isObjectNotFoundError(error)) return null;
+      throw error;
     }
   }
 
@@ -276,36 +178,24 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
     meta: HeadObjectOutput;
   }> {
     const objectName = this.getObjectKey(sessionId, conversationId, hash);
-    const meta = await this.client.send(
+    const meta = await this.clientService.client.send(
       new HeadObjectCommand({
-        Bucket: this._config.bucket,
+        Bucket: this.clientService.config.bucket,
         Key: objectName,
       }),
     );
 
-    const output = await this.client.send(
-      new GetObjectCommand({ Bucket: this._config.bucket, Key: objectName }),
+    const output = await this.clientService.client.send(
+      new GetObjectCommand({
+        Bucket: this.clientService.config.bucket,
+        Key: objectName,
+      }),
     );
 
     if (!output.Body)
       throw new Error(`Object ${objectName} returned no response body`);
 
     return { stream: output.Body as Readable, meta };
-  }
-
-  async deleteBuffers(requestId: string) {
-    const objectKeys = await this.listObjectKeys('images/');
-    const matchingKeys: string[] = [];
-
-    for (const key of objectKeys) {
-      const output = await this.client.send(
-        new HeadObjectCommand({ Bucket: this._config.bucket, Key: key }),
-      );
-
-      if (output.Metadata?.requestid === requestId) matchingKeys.push(key);
-    }
-
-    await this.deleteObjectKeys(matchingKeys);
   }
 
   async objectExists(
@@ -315,15 +205,16 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
   ): Promise<boolean> {
     const objectName = this.getObjectKey(sessionId, conversationId, hash);
     try {
-      await this.client.send(
+      await this.clientService.client.send(
         new HeadObjectCommand({
-          Bucket: this._config.bucket,
+          Bucket: this.clientService.config.bucket,
           Key: objectName,
         }),
       );
       return true;
-    } catch {
-      return false;
+    } catch (error) {
+      if (isObjectNotFoundError(error)) return false;
+      throw error;
     }
   }
 
@@ -333,56 +224,58 @@ export class ObjectStorageService implements OnModuleInit, OnModuleDestroy {
     hash: string,
   ): Promise<void> {
     const objectName = this.getObjectKey(sessionId, conversationId, hash);
-    await this.client.send(
+    await this.clientService.client.send(
       new DeleteObjectCommand({
-        Bucket: this._config.bucket,
+        Bucket: this.clientService.config.bucket,
         Key: objectName,
       }),
     );
   }
 
-  async listObjectKeys(prefix: string): Promise<string[]> {
-    const keys: string[] = [];
-    let continuationToken: string | undefined;
-
-    do {
-      const output = await this.client.send(
-        new ListObjectsV2Command({
-          Bucket: this._config.bucket,
-          Prefix: prefix,
-          ContinuationToken: continuationToken,
-        }),
-      );
-
-      for (const object of output.Contents ?? [])
-        if (object.Key) keys.push(object.Key);
-
-      continuationToken = output.IsTruncated
-        ? output.NextContinuationToken
-        : undefined;
-    } while (continuationToken);
-
-    return keys;
-  }
-
   async deleteObjectKeys(objectKeys: string[]): Promise<void> {
     for (let index = 0; index < objectKeys.length; index += 1000) {
       const batch = objectKeys.slice(index, index + 1000);
-      await this.client.send(
+      const output = await this.clientService.client.send(
         new DeleteObjectsCommand({
-          Bucket: this._config.bucket,
+          Bucket: this.clientService.config.bucket,
           Delete: {
             Objects: batch.map((Key) => ({ Key })),
             Quiet: true,
           },
         }),
       );
+      const errors = output.Errors ?? [];
+      if (errors.length > 0) {
+        const details = errors
+          .slice(0, 10)
+          .map((error) =>
+            `${error.Key ?? '<unknown>'}: ${error.Code ?? 'Unknown'} ${error.Message ?? ''}`.trim(),
+          )
+          .join('; ');
+        throw new Error(
+          `Object storage failed to delete ${errors.length} object(s): ${details}`,
+        );
+      }
     }
   }
 
-  async ping() {
-    await this.client.send(
-      new HeadBucketCommand({ Bucket: this._config.bucket }),
-    );
+  private getObjectKey(
+    sessionId: string | undefined,
+    conversationId: string | undefined,
+    hash: string,
+  ): string {
+    return `images/${sessionId ?? 'unknown-session'}/${conversationId ?? 'unknown-conversation'}/${hash}.bin`;
+  }
+
+  private getObjectContentType(meta: FastifyMultipartMeta | undefined): string {
+    return meta?.type ?? 'application/octet-stream';
+  }
+
+  private buildObjectStorageUrl(
+    sessionId: string,
+    conversationId: string,
+    hash: string,
+  ): string {
+    return `/api/v1/object-storage/${sessionId}/${conversationId}/${hash}`;
   }
 }

@@ -6,6 +6,7 @@ import {
   TEMPLATE_RULES,
 } from './intent-selection/classification.prompt.js';
 import { CONTEXT_SUMMARY_RULES, TOPIC_SWITCH_RULES } from './intent-selection/context-summary.prompt.js';
+import { CONVERSATION_METADATA_RULES } from './intent-selection/conversation-metadata.prompt.js';
 import { buildDomainDecompositionPrompt } from './intent-selection/domain-decomposition.prompt.js';
 import type { IntentDomainCapability } from './intent-selection/domain-decomposition.prompt.types.js';
 import { TEMPLATE_SELECTION_EXAMPLES } from './intent-selection/examples.prompt.js';
@@ -70,6 +71,8 @@ ${CONTEXT_SUMMARY_RULES}
 
 ${TOPIC_SWITCH_RULES}
 
+${CONVERSATION_METADATA_RULES}
+
 ${buildIntentLanguageRules(language)}
 
 OUTPUT OBJECTIVES
@@ -79,6 +82,7 @@ You must determine:
 3 primary user intent
 4 additional domain execution units when an enabled domain pipeline is required
 5 image processing plan (resize + optional variants) when images are attached
+6 conversation title metadata when the supplied conversation state explicitly allows it
 
 ${buildDomainDecompositionPrompt(domainCapabilities)}
 

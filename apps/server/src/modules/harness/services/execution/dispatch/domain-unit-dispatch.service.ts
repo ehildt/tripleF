@@ -204,6 +204,7 @@ export class DomainUnitDispatchService {
       where: { requestId: params.requestId, consumerUnitId: params.unitId },
       orderBy: { producerUnitId: 'asc' },
     });
+    if (dependencies.length === 0) return true;
 
     const producers = await transaction.harnessDomainUnit.findMany({
       where: {
@@ -214,15 +215,31 @@ export class DomainUnitDispatchService {
       },
     });
 
+    const subscriptions = await transaction.harnessDomainSubscription.findMany({
+      where: {
+        requestId: params.requestId,
+        consumerUnitId: params.unitId,
+      },
+      select: { producerUnitId: true },
+    });
+    const typedProducerIds = new Set(
+      subscriptions.map((subscription) => subscription.producerUnitId),
+    );
+
     const producerById = new Map(
       producers.map((producer) => [producer.unitId, producer]),
     );
 
     return dependencies.every((dependency) => {
       const producer = producerById.get(dependency.producerUnitId);
+      if (!producer || producer.state !== 'done') return false;
+
+      // dependsOn supplies ordering even without a compatible data contract.
+      // Only a typed subscription requires its joined output reference.
+      if (!typedProducerIds.has(dependency.producerUnitId)) return true;
+
       return (
         dependency.outputRef !== null &&
-        producer?.state === 'done' &&
         producer.outputRef === dependency.outputRef
       );
     });

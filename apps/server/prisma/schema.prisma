@@ -93,6 +93,7 @@ enum HarnessDomainUnitState {
 }
 
 enum HarnessDomainActivation {
+  parent
   classifier
   subscription
 }

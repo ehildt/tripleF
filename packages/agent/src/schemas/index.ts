@@ -17,6 +17,7 @@ export * from './encyclopedia/encyclopedia-document.model.js';
 export * from './encyclopedia/encyclopedia-search.model.js';
 export * from './encyclopedia/encyclopedia-select.model.js';
 export * from './finance/finance-result.schema.js';
+export * from './harness/conversation-metadata.schema.js';
 export * from './harness/intent.schema.js';
 export * from './helpers/tools/categorize-tools.helper.js';
 export * from './helpers/tools/tool-registry.constant.js';

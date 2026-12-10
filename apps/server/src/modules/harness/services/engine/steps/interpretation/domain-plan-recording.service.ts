@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { isImageTaskTemplate } from '@triplef/agent/schemas';
 
+import { routeObsidianAssistantResponse } from '../../../../domains/obsidian/helpers/route-obsidian-assistant-response.helper.js';
 import { DomainRegistryService } from '../../../../domains/registry/domain-registry.service.js';
 import { VisionRoutingService } from '../../../../domains/vision/vision-routing.service.js';
 import type { CompiledDomainPlan } from '../../../../helpers/planning/compile-domain-plan.helper.types.js';
@@ -16,7 +17,19 @@ export class DomainPlanRecordingService {
   ) {}
 
   record(ctx: HarnessContext, plan: CompiledDomainPlan): void {
-    const routed = this.visionRouting.route({ ctx, plan });
+    const visionRouted = this.visionRouting.route({ ctx, plan });
+    const routed =
+      ctx.filters.obsidianAutoSave === true
+        ? routeObsidianAssistantResponse({
+            requestId: ctx.requestId,
+            autoSave: true,
+            clarification: ctx.outputs.intent?.needsClarification === true,
+            plan: visionRouted,
+            registry: this.domainRegistry.getSnapshot(
+              createDomainAvailabilityRequest(ctx),
+            ),
+          })
+        : visionRouted;
     const hasNonVisionOutput = routed.units.some(
       (unit) =>
         unit.activation === 'classifier' &&

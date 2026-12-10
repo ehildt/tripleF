@@ -135,6 +135,43 @@ export interface ConversationSubscription {
 
 export type ConversationType = 'temporary' | 'persistent';
 
+export type TopicDriftSuggestionStatus =
+  'pending' | 'dismissed' | 'renamed' | 'forked';
+
+/** One confirmation-only topic-change suggestion owned by a conversation. */
+export interface TopicDriftSuggestion {
+  /** Stable identity derived from the triggering harness request. */
+  id: string;
+  /** Application-derived semantic identity used for repeat suppression. */
+  fingerprint: string;
+  /** Proposed title for the new topic. */
+  title: string;
+  /** Short model-authored new-topic description used by the fingerprint. */
+  topic: string;
+  /** Title captured before the triggering turn. */
+  sourceTitle: string;
+  /** Harness request that produced the suggestion. */
+  requestId: string;
+  /** Assistant exchange associated with the completed triggering turn. */
+  exchangeId: string;
+  /** Creation timestamp in milliseconds. */
+  createdAt: number;
+  /** Current resolution state; only pending entries are visible. */
+  status: TopicDriftSuggestionStatus;
+  /** Resolution timestamp in milliseconds, once settled. */
+  resolvedAt?: number;
+  /** Stable target ID reserved before forking, used to resume after failure. */
+  forkedConversationId?: string;
+}
+
+/** Durable per-conversation drift state with bounded repeat suppression. */
+export interface ConversationTopicDriftState {
+  /** Latest suggestion, retained after resolution to reject stale reopening. */
+  suggestion?: TopicDriftSuggestion;
+  /** Recently dismissed semantic fingerprints, capped by the workflow owner. */
+  dismissedFingerprints: string[];
+}
+
 export type TemporaryRetentionState =
   'active' | 'warning' | 'locked' | 'prunable';
 
@@ -191,6 +228,10 @@ export interface Conversation {
   contextUsagePercent?: string | null;
   /** Client-only flag indicating that full server content has been hydrated. */
   loaded: boolean;
+  /** Pending and recently dismissed topic-drift notifications. */
+  topicDrift?: ConversationTopicDriftState;
+  /** Request IDs whose late events must never recreate deleted turns. */
+  discardedRequestIds?: string[];
 }
 
 export interface PersistedConversation {
@@ -244,4 +285,8 @@ export interface PersistedConversation {
   graceExpiresAt?: number;
   /** Persisted context-usage percentage, when already calculated. */
   contextUsagePercent?: string | null;
+  /** Pending and recently dismissed topic-drift notifications. */
+  topicDrift?: ConversationTopicDriftState;
+  /** Persisted tombstones for deleted, retried, or cancelled request IDs. */
+  discardedRequestIds?: string[];
 }

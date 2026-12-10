@@ -6,7 +6,7 @@ export interface HarnessRunRetentionRecord {
   requestId: string;
 }
 
-/** DLQ deletion count and request scopes whose attachments may be erased. */
+/** DLQ deletion counts and released failed-run scopes. */
 export interface HarnessRunRetentionResult {
   /** Number of selected DLQ rows permanently deleted. */
   deleted: number;

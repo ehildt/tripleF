@@ -34,6 +34,8 @@ export function createConversation(
     type: partial?.type ?? 'temporary',
     task: partial?.task,
     contextUsagePercent: null,
+    topicDrift: partial?.topicDrift,
+    discardedRequestIds: partial?.discardedRequestIds ?? [],
     loaded: true,
     createdAt: now,
     updatedAt: now,

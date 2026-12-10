@@ -22,6 +22,12 @@ export type FastifyMultipartFilter = {
   memoryCognition?: string;
   /** Conversation identifier used to scope stored uploads and context. */
   conversationId?: string;
+  /** Display title captured before the current turn was seeded. */
+  conversationTitle?: string;
+  /** Whether this request is the conversation's genuine first turn. */
+  conversationFirstTurn?: boolean;
+  /** Whether this request replays a failed turn and must omit metadata. */
+  conversationRetry?: boolean;
   /** Socket.IO event name on which responses are emitted. */
   event: string;
   /** Model selected for the harness request. */
