@@ -27,8 +27,8 @@ The tripleF workbench UI: a Vue 3 dashboard for the 3F harness — streaming mul
 # Dependencies
 
 [![@headlessui/vue](https://img.shields.io/badge/_headlessui_vue-v1.7.23-2c60c9.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=2c60c9&logoWidth=40&style=flat-square)](https://github.com/tailwindlabs/headlessui)
-[![@lucide/icons](https://img.shields.io/badge/_lucide_icons-v1.89.0-2b36ab.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=2b36ab&logoWidth=40&style=flat-square)](https://github.com/lucide-icons/lucide)
-[![@lucide/vue](https://img.shields.io/badge/_lucide_vue-v1.89.0-26e3d3.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=26e3d3&logoWidth=40&style=flat-square)](https://github.com/lucide-icons/lucide)
+[![@lucide/icons](https://img.shields.io/badge/_lucide_icons-v1.90.0-2b36ab.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=2b36ab&logoWidth=40&style=flat-square)](https://github.com/lucide-icons/lucide)
+[![@lucide/vue](https://img.shields.io/badge/_lucide_vue-v1.90.0-26e3d3.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=26e3d3&logoWidth=40&style=flat-square)](https://github.com/lucide-icons/lucide)
 [![@paralleldrive/cuid2](https://img.shields.io/badge/_paralleldrive_cuid2-v3.3.0-b36e1a.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=b36e1a&logoWidth=40&style=flat-square)](https://github.com/paralleldrive/cuid2)
 [![@tanstack/vue-query](https://img.shields.io/badge/_tanstack_vue_query-v5.108.7-98d22d.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=98d22d&logoWidth=40&style=flat-square)](https://github.com/tanstack/query)
 [![@types/turndown](https://img.shields.io/badge/_types_turndown-v5.0.6-1ac76d.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=1ac76d&logoWidth=40&style=flat-square)](https://github.com/DefinitelyTyped/DefinitelyTyped)
@@ -52,7 +52,7 @@ The tripleF workbench UI: a Vue 3 dashboard for the 3F harness — streaming mul
 [![ts-unused-exports](https://img.shields.io/badge/ts_unused_exports-v11.0.1-5e26c0.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=5e26c0&logoWidth=40&style=flat-square)](https://github.com/pinterest/ts-unused-exports)
 [![turndown](https://img.shields.io/badge/turndown-v7.2.5-ad7b1f.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=ad7b1f&logoWidth=40&style=flat-square)](https://github.com/mixmark-io/turndown)
 [![vue](https://img.shields.io/badge/vue-v3.5.47-18b928.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=18b928&logoWidth=40&style=flat-square)](https://github.com/vuejs/core)
-[![vue-i18n](https://img.shields.io/badge/vue_i18n-v11.4.28-3897dc.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=3897dc&logoWidth=40&style=flat-square)](https://github.com/intlify/vue-i18n)
+[![vue-i18n](https://img.shields.io/badge/vue_i18n-v11.4.29-3897dc.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=3897dc&logoWidth=40&style=flat-square)](https://github.com/intlify/vue-i18n)
 [![vue-router](https://img.shields.io/badge/vue_router-v5.7.0-c2b724.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=c2b724&logoWidth=40&style=flat-square)](https://github.com/vuejs/router)
 [![zod](https://img.shields.io/badge/zod-v4.6.7-1eabb3.svg?labelColor=333&cacheSeconds=3600&logo=npm&logoColor=1eabb3&logoWidth=40&style=flat-square)](https://github.com/colinhacks/zod)
 

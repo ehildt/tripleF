@@ -1,4 +1,4 @@
-integrity: fd05b181dd251f5d3e78b5d09ee3f044b93042fa0048d21489c5078ee25a969d
+integrity: b73d7bff61eccd363cacf4a20cb18420822f3c01e1f68472e8cff36b57a094c3
 # yaml-language-server: $schema=https://raw.githubusercontent.com/ehildt/depbadge/refs/heads/main/depbadgerc.schema.json
 
 target: README.md
