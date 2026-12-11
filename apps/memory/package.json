@@ -1,7 +1,7 @@
 {
   "name": "@triplef/memory",
   "description": "tripleF (3F) memory app — the outsourced Qdrant/vector-memory service (NestJS + Fastify): semantic memory store, cognition profiles, and the BullMQ vectorize pipeline (embed/extract/store).",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "author": {
